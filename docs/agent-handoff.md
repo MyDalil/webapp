@@ -239,3 +239,11 @@
 - Fermés : contributions, leads, accompagnement, candidatures, signalement d’annonce. Formulaires : `platform/ui/memberGate.ts`.
 - Services : compteur réel (« N professionnels de l’annuaire · Bricolage · Électricité ») ; liste filtrée sur le métier choisi.
 - Consigne de Rad : ne plus lancer la suite de tests en local ; les contrôles tournent dans la CI GitHub.
+
+## 2026-12-04 — finitions-noyau (base de vérité, parité, fonctionnement à la demande)
+- Branche `finitions-noyau` depuis preview (= main après #80).
+- Neon = base de vérité : collections `pages` (68 pages) et `reference-data` (communes, contenus.routes, contenus.shell, annuaire.listings, referentiel.photos-sources) ; lecture Neon d’abord, repli sur les fichiers du code ; migrations `20261204_130000_neon_base_verite` (schéma) et `20261204_140000_import_base_verite` (données, différée, idempotente).
+- Parité : actions génériques `lister_donnees`, `voir_donnee`, `modifier_donnee`, `appliquer_donnee`, `creer_donnee`, `publier_donnee`, `supprimer_donnee`, `voir_reglage`, `modifier_reglage` ; plus aucune entrée « à couvrir » dans `src/parity.ts`.
+- À la demande : `surveillance.yml` supprimé ; une seule tâche planifiée (engagements datés chaque jour, sauvegarde et ménages le dimanche) ; `lancer_tache` pour traductions, photos libres, index, sauvegarde ; plus de cron du bilan.
+- Vérifié en local : `pnpm check` OK, `pnpm test` 108 fichiers OK, base neuve `payload migrate` + `migrate:data` OK (68 pages, 5 référentiels), `pnpm build` OK (190 s).
+- Non vérifié : e2e Playwright, build des extras, comportement sur preview.mydalil.com.

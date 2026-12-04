@@ -23,6 +23,7 @@ import { Controls } from '@/platform/controls/Controls'
 import { Translations } from '@/platform/i18n/Translations'
 import { MetricsDaily } from '@/platform/metrics/Metrics'
 import { WorkThreads } from '@/platform/threads/WorkThreads'
+import { ReferenceData } from '@/platform/data/ReferenceData'
 import { pluginEnabled } from '@/platform/plugins'
 import { AccompagnementRequests, AccompagnementSettings, Packs } from '@/modules/accompagnement/collections'
 import { AgentMessages, AgentNotifications, AgentTasks, Agents } from '@/modules/agents/collections'
@@ -31,7 +32,7 @@ import { Events, FeaturedDestination, Places, Signalements } from '@/modules/ann
 import { ContributionPhotos, Submissions } from '@/modules/messages/collections'
 import { BotSessions, Campaigns, Subscribers, TelegramPosts } from '@/modules/communication/collections'
 import { Members, VisitorSessions } from '@/modules/membres/collections'
-import { Faqs, Moments, Platforms, Procedures, Representations } from '@/modules/contenus/collections'
+import { Faqs, Moments, Pages, Platforms, Procedures, Representations } from '@/modules/contenus/collections'
 import { ClaimDocuments, Claims, Leads, Payments, Pricing, Sponsorships, Subscriptions } from '@/modules/pros/collections'
 import { Appointments, Practitioners } from '@/modules/sante/collections'
 import { MissionMessages, Missions, ProviderDocuments, ProviderReviews, Providers } from '@/modules/services/collections'
@@ -116,7 +117,7 @@ export default buildConfig({
   // Admin en français par défaut ; arabe (RTL) et anglais en un clic (cockpit, lot 1).
   i18n: { supportedLanguages: { fr, ar, en }, fallbackLanguage: 'fr' },
   globals: [FeaturedDestination, Controls, AccompagnementSettings, Pricing],
-  collections: [Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Members, VisitorSessions, Users, ...[Agents, AgentTasks, AgentMessages, AgentNotifications].map(hiddenUnless(agents)), AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads],
+  collections: [Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Pages, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Members, VisitorSessions, Users, ...[Agents, AgentTasks, AgentMessages, AgentNotifications].map(hiddenUnless(agents)), AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads, ReferenceData],
   editor: lexicalEditor(),
   // Emails de l’admin (mot de passe oublié…) envoyés depuis salam@mydalil.com via Resend.
   ...(process.env.RESEND_API_KEY

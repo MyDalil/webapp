@@ -1,12 +1,11 @@
 {
+  "regions": [
+    "fra1"
+  ],
   "crons": [
     {
       "path": "/api/taches",
-      "schedule": "0 16 * * *"
-    },
-    {
-      "path": "/api/bilan",
-      "schedule": "0 7 * * *"
+      "schedule": "0 2 * * *"
     }
   ],
   "git": {
