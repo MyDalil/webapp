@@ -159,7 +159,7 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
                 const photo = p.photo && !p.photo.includes('/images/lieu') ? tilePhoto(p.photo) : null
                 const icon = iconFor(p.category, 'stethoscope')
                 return (
-                  <li key={p.slug} className="pc">
+                  <li key={p.slug} className="pc praticien-card">
                     {photo ? (
                       <span className="pc-ico pc-photo" {...lazyBg(photo)} aria-hidden="true" />
                     ) : (
