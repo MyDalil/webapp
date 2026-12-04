@@ -23,20 +23,32 @@ export async function callClaude(system: string, user: ClaudeContent, maxTokens:
   if (!key) return null
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const post = (withEffort: boolean) =>
+    fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       // Pas de `temperature` (refusée par Haiku 5.5) ; effort faible : tâches courtes et cadrées.
-      body: JSON.stringify({ model, max_tokens: maxTokens + THINKING_MARGIN, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens + THINKING_MARGIN, ...(withEffort ? { output_config: { effort: 'low' } } : {}), system, messages: [{ role: 'user', content: user }] }),
     })
-    if (!res.ok) return null
+  try {
+    let res = await post(true)
+    // Paramètre refusé par ce modèle : on relance une fois sans réglage d’effort.
+    if (res.status === 400) {
+      const body = await res.text()
+      console.error(`[ia] 400 ${model} : ${body.slice(0, 300)}`)
+      res = await post(false)
+    }
+    if (!res.ok) {
+      console.error(`[ia] échec HTTP ${res.status} ${model} : ${(await res.text()).slice(0, 300)}`)
+      return null
+    }
     const d = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } }
     if (d.stop_reason === 'refusal') return null
     const text = (d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('').trim()
     return { text, inputTokens: d.usage?.input_tokens ?? 0, outputTokens: d.usage?.output_tokens ?? 0 }
-  } catch {
+  } catch (e) {
+    console.error(`[ia] appel interrompu ${model} : ${(e as Error).name} ${(e as Error).message}`)
     return null
   } finally {
     clearTimeout(timer)
