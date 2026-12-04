@@ -114,10 +114,26 @@ export const Controls: GlobalConfig = {
       access: { update: isPatronField },
       admin: { description: 'Modifiable par le patron seulement. Le bot doit être administrateur du canal.' },
     },
+    {
+      name: 'notifyRecipients',
+      type: 'array',
+      label: 'Destinataires Telegram (notifications et bilan du matin)',
+      admin: { description: 'Vide = le ou les comptes patron (Saïd). Chaque compte doit avoir son « Identifiant Telegram ». Le champ « Équipe » prépare l’envoi des comptes rendus par équipe (pas encore utilisé).' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'user', type: 'relationship', relationTo: 'users', required: true, label: 'Compte' },
+            { name: 'team', type: 'text', label: 'Équipe (à venir)' },
+          ],
+        },
+      ],
+    },
+    { name: 'morningBrief', type: 'checkbox', label: 'Bilan du matin (8 h, heure d’Alger) sur Telegram', defaultValue: true },
   ],
 }
 
-export type ControlsDoc = { killSwitch: KillSwitch; agentsEnabled?: boolean | null; telegramEnabled?: boolean | null; maintenance?: boolean | null; agentsMonthlyBudgetUsd?: number | null; telegramChannelId?: string | null; offSections?: unknown; offMessage?: string | null }
+export type ControlsDoc = { killSwitch: KillSwitch; agentsEnabled?: boolean | null; telegramEnabled?: boolean | null; maintenance?: boolean | null; agentsMonthlyBudgetUsd?: number | null; telegramChannelId?: string | null; offSections?: unknown; offMessage?: string | null; notifyRecipients?: { user?: number | { id: number } | null; team?: string | null }[] | null; morningBrief?: boolean | null }
 
 /** Lecture serveur des commandes (sans contrôle d’accès). */
 export async function getControls(payload: Payload): Promise<ControlsDoc> {

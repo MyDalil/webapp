@@ -75,6 +75,8 @@ import * as migration_20261124_230000_photos_libres_echecs from './20261124_2300
 import * as migration_20261125_090000_premier_patron from './20261125_090000_premier_patron';
 import * as migration_20261126_090000_media_object_key from './20261126_090000_media_object_key';
 import * as migration_20261204_100000_correctif_mairie_batna from './20261204_100000_correctif_mairie_batna';
+import * as migration_20261204_110000_pilotage_conversationnel from './20261204_110000_pilotage_conversationnel';
+import * as migration_20261204_120000_signalement_mairie_batna from './20261204_120000_signalement_mairie_batna';
 
 export const migrations = [
   {
@@ -461,5 +463,15 @@ export const migrations = [
     up: migration_20261204_100000_correctif_mairie_batna.up,
     down: migration_20261204_100000_correctif_mairie_batna.down,
     name: '20261204_100000_correctif_mairie_batna',
+  },
+  {
+    up: migration_20261204_110000_pilotage_conversationnel.up,
+    down: migration_20261204_110000_pilotage_conversationnel.down,
+    name: '20261204_110000_pilotage_conversationnel',
+  },
+  {
+    up: migration_20261204_120000_signalement_mairie_batna.up,
+    down: migration_20261204_120000_signalement_mairie_batna.down,
+    name: '20261204_120000_signalement_mairie_batna',
   },
 ];

@@ -9,6 +9,9 @@ import { notifyStaff } from '@/platform/telegram/notify'
 import { opsActions } from '@/platform/ops/actions'
 import { controlActions } from '@/platform/controls/actions'
 import { metricsActions } from '@/platform/metrics/actions'
+import { threadActions } from '@/platform/threads/actions'
+import { clearPending, traceAction } from '@/platform/threads/store'
+import { confirmUrl } from '@/platform/telegram/callback'
 import { annoncesActions } from '@/modules/annonces'
 import { annuaireActions } from '@/modules/annuaire'
 import { communicationActions } from '@/modules/communication'
@@ -34,6 +37,7 @@ export function allActions(): ActionDef[] {
     ...metricsActions,
     ...opsActions,
     ...controlActions,
+    ...threadActions,
   ].filter((a) => {
     if (seen.has(a.name)) {
       console.error(`[registre] action en double ignorée : ${a.name} (${a.module})`)
@@ -58,6 +62,17 @@ const run = createRunner({
     const user = ctx.principal.kind === 'staff' ? { collection: 'users', id: ctx.principal.userId, name: ctx.principal.name } : null
     const req = { user, context: { channel: ctx.channel, actionName: def.name } } as unknown as PayloadRequest
     await audit(await payload(), req, { action: def.name, summary: `${ok ? '' : 'échec : '}${def.title} — ${summary}`, actionId: consumed ? undefined : ctx.actionId })
+  },
+  // Continuité multi-canal : toute écriture d’un compte de l’équipe s’inscrit dans son fil de travail, quel que soit le canal.
+  async trace({ def, ctx, ok, summary, result }) {
+    if (ctx.principal.kind !== 'staff' || ctx.channel === 'site' || ctx.channel === 'cron') return
+    const r = result as { collection?: unknown; id?: unknown } | null | undefined
+    const docRef = r && typeof r.collection === 'string' && /^[a-z]+$/.test(r.collection) && Number.isInteger(r.id) ? `${r.collection}-${r.id}` : null
+    const p = await payload()
+    // Brouillon d’un rédacteur ou d’une IA : lien « Publier » en attente. Publication faite : l’attente est levée.
+    const draft = def.access !== 'admin' ? docRef : null
+    if (def.access === 'admin' && ok && docRef) await clearPending(p, ctx.principal.userId, docRef)
+    await traceAction(p, ctx.principal.userId, ctx.channel, { title: def.title, summary, ok, ref: draft ?? docRef, link: draft ? confirmUrl('p', draft) : null })
   },
 })
 

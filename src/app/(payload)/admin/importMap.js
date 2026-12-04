@@ -1,4 +1,5 @@
 import { CoordsHelp as CoordsHelp_4dccec6a5c781bc61bd0b5317332fb3a } from '@/modules/annuaire/admin/CoordsHelp'
+import { SignalementActions as SignalementActions_3a33c08397ae08020d83e8a5cf7db57d } from '@/modules/annuaire/admin/SignalementActions'
 import { DocumentLink as DocumentLink_042494107c5e3c978f53c7e6410c4744 } from '@/modules/services/admin/DocumentLink'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -65,6 +66,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 /** @type import('payload').ImportMap */
 export const importMap = {
   "@/modules/annuaire/admin/CoordsHelp#CoordsHelp": CoordsHelp_4dccec6a5c781bc61bd0b5317332fb3a,
+  "@/modules/annuaire/admin/SignalementActions#SignalementActions": SignalementActions_3a33c08397ae08020d83e8a5cf7db57d,
   "@/modules/services/admin/DocumentLink#DocumentLink": DocumentLink_042494107c5e3c978f53c7e6410c4744,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,

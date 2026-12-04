@@ -1,4 +1,5 @@
 import 'server-only'
+import type { Payload } from 'payload'
 import { getControls } from '@/platform/controls/Controls'
 import { payload } from '@/platform/http'
 import { botToken, telegramApi } from './send'
@@ -6,7 +7,20 @@ import { botToken, telegramApi } from './send'
 export type NotifyButton = { text: string; data: string }
 
 /**
- * Prévient Rad et Saïd (comptes patron/admin reliés à Telegram). Ne lève jamais d’erreur.
+ * Destinataires des notifications de l’équipe (4 déc. 2026, décision de Rad : Saïd seul pour l’instant) :
+ * Commandes › « Destinataires Telegram » si la liste est remplie, sinon le ou les comptes patron.
+ * Prévu : un champ « Équipe » par destinataire pour envoyer plus tard les comptes rendus par équipe.
+ */
+export async function recipientChatIds(p: Payload, controls?: Awaited<ReturnType<typeof getControls>>): Promise<string[]> {
+  const c = controls ?? (await getControls(p))
+  const chosen = (c.notifyRecipients ?? []).map((r) => (typeof r.user === 'object' && r.user ? r.user.id : r.user)).filter((v): v is number => typeof v === 'number')
+  const where = chosen.length ? { and: [{ id: { in: chosen } }, { telegramId: { exists: true } }] } : { and: [{ role: { equals: 'patron' } }, { telegramId: { exists: true } }] }
+  const r = await p.find({ collection: 'users', where: where as never, limit: 10, depth: 0, overrideAccess: true })
+  return [...new Set(r.docs.map((d) => String((d as { telegramId?: string | null }).telegramId ?? '').trim()).filter(Boolean))]
+}
+
+/**
+ * Prévient l’équipe (destinataires ci-dessus, reliés à Telegram). Ne lève jamais d’erreur.
  * Boutons : `data` doit être signé (`signCallback` de ./callback) ; une donnée de plus de 64 octets est écartée.
  * Silencieux si le jeton manque, si Telegram est désactivé ou si tout est coupé (Commandes).
  */
@@ -16,8 +30,7 @@ export async function notifyStaff(text: string, opts?: { actionId?: string; butt
     const p = await payload()
     const c = await getControls(p)
     if (c.killSwitch === 'cut' || c.telegramEnabled === false) return
-    const r = await p.find({ collection: 'users', where: { and: [{ role: { in: ['patron', 'admin'] } }, { telegramId: { exists: true } }] }, limit: 10, depth: 0, overrideAccess: true })
-    const ids = [...new Set(r.docs.map((d) => String((d as { telegramId?: string | null }).telegramId ?? '').trim()).filter(Boolean))]
+    const ids = await recipientChatIds(p, c)
     if (!ids.length) return
     const rows = (opts?.buttons ?? []).map((row) => row.filter((b) => b.text && Buffer.byteLength(b.data) <= 64).map((b) => ({ text: b.text.slice(0, 40), callback_data: b.data }))).filter((row) => row.length)
     const body = `${text}${opts?.actionId ? `\n\nRéf. ${opts.actionId}` : ''}`.slice(0, 4000)
