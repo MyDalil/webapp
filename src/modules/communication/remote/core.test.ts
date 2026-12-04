@@ -21,7 +21,9 @@ const notify = vi.fn(async () => {})
 vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...(a as [])) }))
 vi.mock('./media', () => ({ transcriptionConfigured: () => false, transcribe: async () => null }))
 const understand = vi.fn()
-vi.mock('./understand', () => ({ understand: (...a: unknown[]) => understand(...a) }))
+// Agent conversationnel : IA indisponible par défaut (repli sur `understand`) ; un test la branche.
+const budgetedCall = vi.fn(async (..._a: unknown[]): Promise<string | null> => null)
+vi.mock('./understand', () => ({ understand: (...a: unknown[]) => understand(...a), budgetedCall: (...a: unknown[]) => budgetedCall(...a), agentModel: () => 'test' }))
 
 const { handleInbound } = await import('./core')
 const { memorySessions } = await import('./sessions')
@@ -215,5 +217,51 @@ describe('arrêt général par la télécommande', () => {
     expect(readConfirmRef('h-cut')).toBeNull()
     expect(readConfirmRef('l')).toEqual({ name: 'relancer_le_site', input: { confirmer: true } })
     expect(readConfirmRef('h-12')).toBeNull()
+  })
+})
+
+describe('agent conversationnel (4 déc. 2026)', () => {
+  afterEach(() => budgetedCall.mockReset())
+  it('plusieurs étapes en un message : lire, préparer un brouillon ; publier = proposé, jamais exécuté', async () => {
+    const turns = ['{"action":"rechercher","input":{"q":"mairie Batna"}}', '{"action":"creer_brouillon_lieu","input":{"q":"x"}}', '{"action":"publier_fiche","input":{"collection":"places","id":12}}', '{"final":"Brouillon prêt. Publication à confirmer."}']
+    budgetedCall.mockImplementation(async () => turns.shift() ?? null)
+    const t = setup()
+    await handleInbound(payload, msg('111', { text: 'Corrige la fiche de la mairie de Batna' }), t.deps, t.out)
+    expect(t.calls.map((c) => c.name)).toEqual(['rechercher', 'creer_brouillon_lieu'])
+    expect(understand).not.toHaveBeenCalled()
+    expect(t.sent[0].text).toBe('Brouillon prêt. Publication à confirmer.')
+    const all = t.sent.map((s) => s.text).join('\n')
+    expect(all).toContain('/api/confirmer?d=')
+    expect(t.sent.flatMap((s) => s.buttons?.flat() ?? []).map((b) => b.text)).toContain('Publier')
+  })
+  it('IA indisponible : repli sur l’ancien mode (une action choisie)', async () => {
+    understand.mockResolvedValueOnce({ action: 'rechercher', input: { q: 'x' } })
+    const t = setup()
+    await handleInbound(payload, msg('111', { text: 'cherche x' }), t.deps, t.out)
+    expect(budgetedCall).toHaveBeenCalled()
+    expect(t.calls.map((c) => c.name)).toEqual(['rechercher'])
+  })
+})
+
+describe('confirmation universelle : bouton ET lien signé', () => {
+  it('askConfirm : libellé dédié, bouton signé et lien /api/confirmer', async () => {
+    const { askConfirm } = await import('./core')
+    const a = askConfirm({ name: 'envoyer_reponse_signalement', title: 'Envoyer la réponse au signaleur' }, { id: 7 })
+    expect(a.buttons?.[0]?.[0]?.text).toBe('Envoyer la réponse')
+    expect(a.link).toMatch(/^https:\/\/www\.mydalil\.com\/api\/confirmer\?d=/)
+    expect(verifyCallback(decodeURIComponent(a.link!.split('d=')[1]))?.op).toBe('x')
+    const p = askConfirm({ name: 'publier_fiche', title: 'Publier' }, { collection: 'places', id: 12 })
+    expect(p.ref).toBe('places-12')
+    expect(verifyCallback(p.buttons![0][0].data)).toEqual({ op: 'p', ref: 'places-12' })
+  })
+  it('après publication d’une correction signalée : réponse proposée + « Envoyer la réponse », ou adresse demandée', async () => {
+    const { reportFollowUp } = await import('./core')
+    const withMail = reportFollowUp({ signalement: { id: 3, email: 'a@b.dz', reponse: 'Madame, Monsieur…' } })!
+    expect(withMail.text).toContain('a@b.dz')
+    expect(withMail.buttons?.[0]?.[0]?.text).toBe('Envoyer la réponse')
+    const without = reportFollowUp({ signalement: { id: 3, email: null, reponse: 'Madame, Monsieur…' } })!
+    expect(without.text).toContain('/reponse 3')
+    expect(without.buttons).toBeUndefined()
+    expect(reportFollowUp({ summary: 'ok' })).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 export { handleUpdate, type TelegramUpdate } from './telegram/bot'
 export { publishDue, publishPost } from './telegram/channel'
-export { handleInbound, identify, type Inbound, type RemoteDeps } from './remote/core'
+export { handleInbound, identify, applySigned, askConfirm, reportFollowUp, type Inbound, type RemoteDeps, type SignedResult } from './remote/core'
+export { runAgent, type AgentOutcome, type AgentDeps } from './remote/agent'
 export { parseRemote, AIDE_EQUIPE, AIDE_PUBLIC } from './remote/parse'
 export { whatsappConfigured, verifySignature, verifyChallenge, handleWhatsapp } from './whatsapp/webhook'
 export { actions as communicationActions } from './actions'

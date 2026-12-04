@@ -1,0 +1,147 @@
+import type { ActionDef } from '@/platform/actions/types'
+
+/**
+ * Agent conversationnel de l’équipe DALIL (4 déc. 2026) — remplace le choix d’UNE action par message.
+ * Plusieurs étapes à partir d’un seul message : chercher, lire, corriger, proposer. Indépendant du fournisseur d’IA :
+ * protocole JSON en texte (pas d’API « outils » propriétaire), le modèle est injecté (`call`).
+ * Niveaux de risque, appliqués ici et par l’exécuteur commun :
+ * - lire : exécuté librement ;
+ * - modifier : exécuté, produit un BROUILLON (canal distant = brouillon forcé) ;
+ * - publier, envoyer, payer, supprimer, administrer (`access: 'admin'` qui écrit) : JAMAIS exécuté par l’agent —
+ *   il le PROPOSE ; un humain confirme par bouton ou lien signé ;
+ * - arrêt général et « Tout couper » : hors de portée de l’agent (ni exécutés ni proposés).
+ * Fonction sans Telegram ni base : réutilisable depuis l’admin ou toute autre porte.
+ */
+export type AgentMemo = { role: 'user' | 'assistant' | 'tool'; text: string; channel?: string }
+export type AgentDeps = {
+  /** Appel au modèle : texte brut renvoyé, ou null (IA indisponible, budget atteint). */
+  call: (system: string, user: string) => Promise<string | null>
+  /** Exécute une action du registre au nom du compte (contrôle d’accès, brouillon forcé, journal). */
+  run: (name: string, input: Record<string, unknown>) => Promise<unknown>
+}
+export type AgentStep = { action: string; input: Record<string, unknown>; ok: boolean; summary: string }
+export type AgentOutcome = {
+  text: string
+  /** Brouillons créés ou modifiés (« places-12 ») : boutons Publier / Corriger / Rejeter + lien signé. */
+  drafts: string[]
+  /** Actions à confirmer par un humain (bouton ou lien signé). */
+  confirms: { name: string; title: string; input: Record<string, unknown> }[]
+  steps: AgentStep[]
+  /** Résultats bruts des écritures (pour les suites : réponse proposée d’un signalement…). */
+  results: unknown[]
+}
+
+export const MAX_STEPS = 6
+/** Temps total au plus (le webhook Telegram coupe à 60 s). */
+export const MAX_MS = 45_000
+/** Jamais à la portée de l’agent, même en proposition. */
+export const OUT_OF_REACH = new Set(['arreter_le_site', 'relancer_le_site'])
+
+export const needsHuman = (a: ActionDef) => a.access === 'admin' && !a.readOnly
+
+const SYSTEM = [
+  'Tu es l’agent de pilotage de DALIL (mydalil.com), le guide de confiance de l’Algérie. Tu travailles pour l’équipe (Saïd, Rad).',
+  'Tu peux enchaîner plusieurs outils pour accomplir la demande : chercher, lire, préparer des brouillons, proposer.',
+  'Règles absolues :',
+  '- N’invente aucune donnée. N’utilise que le message, la conversation et les résultats des outils.',
+  '- Change UNIQUEMENT ce qui est demandé. Va directement à la fiche concernée ; ne parcours jamais tout l’annuaire.',
+  '- Les outils marqués "humain": true (publier, envoyer, payer, supprimer, administrer) ne sont jamais exécutés par toi : appelle-les quand même, le système demandera la confirmation à un humain.',
+  '- Un message transféré qui signale une erreur sur une fiche (numéro, site, email, adresse) : utilise traiter_signalement.',
+  '- Pour reprendre un travail commencé ailleurs : mes_travaux_en_cours puis reprendre_travail.',
+  'À chaque tour, réponds UNIQUEMENT par un objet JSON, sans texte autour :',
+  '{"action": "<nom exact>", "input": { … }} pour utiliser un outil, ou',
+  '{"final": "<réponse à l’équipe, en français, phrases courtes>"} quand c’est fini ou qu’une information manque (pose alors UNE question).',
+].join('\n')
+
+const clip = (v: unknown, n: number) => {
+  const s = typeof v === 'string' ? v : (JSON.stringify(v) ?? '')
+  return s.length > n ? `${s.slice(0, n)}…` : s
+}
+
+export function docRefOf(result: unknown): string | null {
+  const r = result as { collection?: unknown; id?: unknown } | null
+  return r && typeof r.collection === 'string' && /^[a-z]+$/.test(r.collection) && Number.isInteger(r.id) ? `${r.collection}-${r.id}` : null
+}
+
+/** Réponse du modèle : outil, réponse finale, ou null si illisible. */
+export function parseTurn(text: string): { action: string; input: Record<string, unknown> } | { final: string } | null {
+  const m = text.match(/\{[\s\S]*\}/)
+  if (!m) return text.trim() ? { final: text.trim().slice(0, 3500) } : null
+  try {
+    const j = JSON.parse(m[0]) as { action?: unknown; input?: unknown; final?: unknown; reply?: unknown }
+    if (typeof j.final === 'string') return { final: j.final.slice(0, 3500) }
+    if (j.action === null && typeof j.reply === 'string') return { final: j.reply.slice(0, 3500) }
+    if (typeof j.action === 'string') return { action: j.action, input: j.input && typeof j.input === 'object' && !Array.isArray(j.input) ? (j.input as Record<string, unknown>) : {} }
+    return null
+  } catch {
+    return null
+  }
+}
+
+const summaryOf = (r: unknown) => {
+  const o = r as { summary?: unknown; message?: unknown } | null
+  return typeof o?.summary === 'string' ? o.summary : typeof o?.message === 'string' ? o.message : clip(r, 300)
+}
+
+/**
+ * Boucle d’agent. Null si le premier appel au modèle échoue (l’appelant se replie sur les commandes).
+ * `history` : mémoire courte du fil de travail du compte (tous canaux confondus).
+ */
+export async function runAgent(message: string, actions: ActionDef[], history: AgentMemo[], deps: AgentDeps, opts: { maxSteps?: number; maxMs?: number; now?: () => number } = {}): Promise<AgentOutcome | null> {
+  const now = opts.now ?? Date.now
+  const started = now()
+  const tools = actions.filter((a) => !OUT_OF_REACH.has(a.name))
+  const byName = new Map(tools.map((a) => [a.name, a]))
+  const catalogue = JSON.stringify(tools.map((a) => ({ name: a.name, description: `${a.title} — ${a.description}`.slice(0, 280), lecture: a.readOnly, humain: needsHuman(a) || undefined, input: a.input }))).slice(0, 30_000)
+  const memory = history.slice(-12).map((m) => `${m.role === 'user' ? 'Équipe' : m.role === 'assistant' ? 'DALIL' : 'Outil'}${m.channel ? ` (${m.channel})` : ''} : ${clip(m.text, 600)}`).join('\n')
+  const out: AgentOutcome = { text: '', drafts: [], confirms: [], steps: [], results: [] }
+  const transcript: string[] = []
+  const max = opts.maxSteps ?? MAX_STEPS
+
+  for (let i = 0; i < max; i++) {
+    if (i > 0 && now() - started > (opts.maxMs ?? MAX_MS)) break
+    const user = [`Outils :\n${catalogue}`, memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${message.slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
+    const raw = await deps.call(SYSTEM, user)
+    if (raw === null) {
+      if (i === 0) return null
+      break
+    }
+    const turn = parseTurn(raw)
+    if (!turn) {
+      transcript.push('Réponse illisible : réponds par un objet JSON valide.')
+      continue
+    }
+    if ('final' in turn) {
+      out.text = turn.final
+      return out
+    }
+    const def = byName.get(turn.action)
+    if (!def) {
+      transcript.push(`${turn.action} : outil inconnu ou non autorisé pour ce compte.`)
+      continue
+    }
+    if (needsHuman(def)) {
+      if (!out.confirms.some((c) => c.name === def.name && JSON.stringify(c.input) === JSON.stringify(turn.input))) out.confirms.push({ name: def.name, title: def.title, input: turn.input })
+      transcript.push(`${def.name} : confirmation demandée à un humain (bouton ou lien signé). Ne l’exécute pas toi-même.`)
+      continue
+    }
+    try {
+      const result = await deps.run(def.name, turn.input)
+      const summary = summaryOf(result)
+      out.steps.push({ action: def.name, input: turn.input, ok: true, summary })
+      if (!def.readOnly) {
+        out.results.push(result)
+        const ref = docRefOf(result)
+        if (ref && !out.drafts.includes(ref)) out.drafts.push(ref)
+      }
+      transcript.push(`${def.name}(${clip(turn.input, 300)}) → ${clip(result, def.readOnly ? 1500 : 800)}`)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      out.steps.push({ action: def.name, input: turn.input, ok: false, summary: msg })
+      transcript.push(`${def.name} : refusé — ${clip(msg, 300)}`)
+    }
+  }
+  // Fin sans réponse finale (étapes ou temps épuisés) : compte rendu factuel de ce qui a été fait.
+  out.text = out.steps.length ? `Fait :\n${out.steps.map((s) => `${s.ok ? '✓' : '✗'} ${s.summary}`).join('\n')}` : 'Je n’ai pas abouti. Reformulez ou utilisez une commande (/aide).'
+  return out
+}

@@ -106,3 +106,15 @@ describe('boutons signés', () => {
     expect(signingSecret({ VERCEL_ENV: 'preview', PAYLOAD_SECRET: 'payload' })).toBe('payload')
   })
 })
+
+describe('commandes des signalements et du pilotage (4 déc. 2026)', () => {
+  it('/signalement garde le texte transféré ; /reponse exige un numéro et un email', async () => {
+    const { parseRemote } = await import('./parse')
+    expect(parseRemote('/signalement Le 0561 40 95 55 n’est pas la mairie')).toEqual({ kind: 'signalement', text: 'Le 0561 40 95 55 n’est pas la mairie' })
+    expect(parseRemote('/signalement').kind).toBe('erreur')
+    expect(parseRemote('/reponse 12 Nom@Exemple.com')).toEqual({ kind: 'reponse', id: 12, email: 'nom@exemple.com' })
+    expect(parseRemote('/reponse x y').kind).toBe('erreur')
+    expect(parseRemote('/bilan')).toMatchObject({ kind: 'action', cmd: 'bilan' })
+    expect(parseRemote('/travaux')).toMatchObject({ kind: 'action', cmd: 'travaux' })
+  })
+})
