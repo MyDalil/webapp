@@ -5,6 +5,7 @@ import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { criteriaFor, requireProof, verificationTab } from '@/modules/confiance'
 import { scorePlace } from './ranking'
 import { indexPlace, unindexPlace } from './search'
+import { markReportsPublished } from './Signalements'
 import { LANGUAGES } from '@/platform/referentiel/languages'
 import { slugify } from '@/platform/referentiel/slug'
 import { splitPlaceName } from '@/platform/referentiel/accents'
@@ -57,7 +58,7 @@ export const Places: CollectionConfig = {
   trash: true,
   defaultSort: 'name',
   access: { read: publishedOrStaff, create: isStaff, update: isStaff, delete: isAdmin },
-  hooks: { beforeOperation: [markTechnicalUpdate], beforeValidate: [prepare], beforeChange: [guardPublication('_status'), keepPublishedBase, requireProof], afterChange: [refresh, indexPlace, translateOnPublish('_status')], afterDelete: [unindexPlace] },
+  hooks: { beforeOperation: [markTechnicalUpdate], beforeValidate: [prepare], beforeChange: [guardPublication('_status'), keepPublishedBase, requireProof], afterChange: [refresh, indexPlace, translateOnPublish('_status'), markReportsPublished], afterDelete: [unindexPlace] },
   fields: [
     {
       type: 'tabs',

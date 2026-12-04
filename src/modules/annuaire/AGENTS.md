@@ -59,3 +59,9 @@ Neon (lecture), Vercel Blob (photos).
 - Bouton carte sur mobile (à valider avec Rad).
 
 Décisions et erreurs à ne pas refaire : `DECISIONS.md`.
+
+## Signalements d’erreur (4 déc. 2026)
+- Collection `signalements` (/admin › Annuaire › Signalements) : fiche, champs changés (ancienne → nouvelle valeur), texte reçu, réponse proposée, envoi unique. Gestes /admin = gestes Telegram (liens signés `/api/confirmer`).
+- Actions `traiter_signalement` (recherche ciblée par la valeur fautive, brouillon des seuls champs fautifs), `modifier_signalement`, `envoyer_reponse_signalement` (admin, bouton ou lien signé). Règles pures : `signalementRules.ts`.
+- `importPlaces` ne remet jamais une valeur retirée par un signalement publié ou répondu.
+- Skill : `skills/traiter-un-signalement`.
