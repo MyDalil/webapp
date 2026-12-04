@@ -2,7 +2,7 @@ import 'server-only'
 import { SPECIALTIES, specialtyLabel } from '@/modules/sante'
 import { ACTIVITIES, CATEGORIES, activityLabel, categoryLabel } from '@/modules/services'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
-import { COMMUNES } from '@/platform/referentiel/communes'
+import { communesAll } from '@/platform/referentiel/communes'
 import { LANGUAGES, languageLabel } from '@/platform/referentiel/languages'
 
 /**
@@ -28,7 +28,7 @@ const findWilaya = (v: unknown) => {
 const findCommune = (v: unknown, wilaya?: number) => {
   const s = norm(String(v ?? ''))
   if (!s) return null
-  const all = COMMUNES.filter((c) => norm(c.name) === s)
+  const all = communesAll().filter((c) => norm(c.name) === s)
   return all.find((c) => !wilaya || c.wilaya === wilaya) ?? all[0] ?? null
 }
 const pick = <T extends string>(v: unknown, allowed: readonly T[]) => (allowed.includes(v as T) ? (v as T) : null)
@@ -103,7 +103,7 @@ export function localIntent(text: string, defaults: { wilaya?: string | null } =
   const seen = new Set(words(text).map(stem))
   const all = (label: string) => words(label).length > 0 && words(label).every((w) => seen.has(stem(w)))
   const any = (label: string) => words(label).some((w) => seen.has(stem(w)))
-  const commune = COMMUNES.find((c) => norm(c.name).length > 3 && t.includes(` ${norm(c.name)} `))
+  const commune = communesAll().find((c) => norm(c.name).length > 3 && t.includes(` ${norm(c.name)} `))
   const wilaya = commune ? null : WILAYA_LIST.find((w) => t.includes(` ${norm(w.name)} `))
   // Sans lieu dans la demande : la wilaya choisie dans l’en-tête (facultative).
   const filtres = { commune: commune?.name, wilaya: wilaya?.name ?? (commune ? undefined : (defaults.wilaya ?? undefined)) }

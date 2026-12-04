@@ -88,6 +88,7 @@ export interface Config {
     representations: Representation;
     faqs: Faq;
     moments: Moment;
+    pages: Page;
     translations: Translation;
     sponsorships: Sponsorship;
     payments: Payment;
@@ -116,6 +117,7 @@ export interface Config {
     'email-deliveries': EmailDelivery;
     'audit-log': AuditLog;
     'work-threads': WorkThread;
+    'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -146,6 +148,7 @@ export interface Config {
     representations: RepresentationsSelect<false> | RepresentationsSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     moments: MomentsSelect<false> | MomentsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
     sponsorships: SponsorshipsSelect<false> | SponsorshipsSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
@@ -174,6 +177,7 @@ export interface Config {
     'email-deliveries': EmailDeliveriesSelect<false> | EmailDeliveriesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
+    'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1935,6 +1939,32 @@ export interface Moment {
   createdAt: string;
 }
 /**
+ * Textes des pages du site. Modifier = brouillon ; publier = administrateur (la page est rafraîchie).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  /**
+   * Ex. /vivre/sante
+   */
+  route: string;
+  titre?: string | null;
+  contenu:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translations".
  */
@@ -2702,6 +2732,29 @@ export interface WorkThread {
   createdAt: string;
 }
 /**
+ * Données de référence du site (communes, liste des pages, en-tête et pied de page…). Modifier = brouillon ; publier = administrateur.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reference-data".
+ */
+export interface ReferenceDatum {
+  id: number;
+  cle: string;
+  libelle?: string | null;
+  donnees:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2800,6 +2853,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'moments';
         value: number | Moment;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'translations';
@@ -2912,6 +2969,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'work-threads';
         value: number | WorkThread;
+      } | null)
+    | ({
+        relationTo: 'reference-data';
+        value: number | ReferenceDatum;
       } | null);
   globalSlug?: string | null;
   user:
@@ -3628,6 +3689,18 @@ export interface MomentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  route?: T;
+  titre?: T;
+  contenu?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translations_select".
  */
 export interface TranslationsSelect<T extends boolean = true> {
@@ -4258,6 +4331,18 @@ export interface WorkThreadsSelect<T extends boolean = true> {
   pending?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reference-data_select".
+ */
+export interface ReferenceDataSelect<T extends boolean = true> {
+  cle?: T;
+  libelle?: T;
+  donnees?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

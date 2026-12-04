@@ -1,5 +1,5 @@
 import type { Lang } from '@/platform/i18n'
-import { SHELL } from './content'
+import { SHELL, shellNow } from './content'
 
 /** Pied de page en anglais et en arabe : même structure, mêmes liens, textes traduits. */
 const T: Record<string, [en: string, ar: string]> = {
@@ -48,5 +48,6 @@ function translate(n: unknown, i: 0 | 1): unknown {
 }
 
 export function footerFor(l: Lang): typeof SHELL.footer {
-  return l === 'fr' ? SHELL.footer : (translate(SHELL.footer, l === 'en' ? 0 : 1) as typeof SHELL.footer)
+  const footer = shellNow().footer
+  return l === 'fr' ? footer : (translate(footer, l === 'en' ? 0 : 1) as typeof SHELL.footer)
 }

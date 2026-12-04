@@ -83,10 +83,21 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Discipline GitHub Free : avant toute fusion, relire manuellement les statuts « Frontières, types et tests unitaires », « Build et parcours essentiels » (configuration de production, `DALIL_PLUGINS` absent) et « Build et parcours des extras (cockpit, agents) » (`DALIL_PLUGINS=agents,cockpit,communication`) ; la promotion vers `main` exige aussi « Vercel », « Parcours sur le déploiement » et le feu vert de Rad. Les agents ouvrent une pull request et ne fusionnent pas leur propre travail sans validation explicite.
 - Un parcours essentiel nouveau (page, formulaire, paiement…) = un test dans `e2e/`. Un test qui écrit en base porte `@ecriture` dans son titre.
 
-## Surveillance
-- `.github/workflows/surveillance.yml` (depuis `main`, toutes les heures) : accueil, `/api/sante` (application + base, JSON validé), plan du site ; panne confirmée → issue « Site indisponible » (email GitHub), fermée au retour ; sauvegarde de plus de 36 h → issue « Tâche quotidienne en retard ».
-- Tâche quotidienne : /admin › Pilotage › Tâches planifiées (état, durée, volume, erreur de chaque tâche). Emails : /admin › Pilotage › Emails envoyés.
-- Erreurs serveur : /admin › Pilotage › Erreurs du site, alerte email à la première occurrence et quand une erreur résolue revient.
+## Fonctionnement « à la demande » et surveillance (4 déc. 2026, décision de Rad)
+- Modèle : statique d’abord, événements plutôt que planifications, base Neon qui dort quand personne ne s’en sert (mise en veille après 5 min, `neon-economie.yml`).
+- Plus de sonde horaire ni de `/?veille` (ancien `surveillance.yml` supprimé). Alertes sur événement : erreur serveur → email à la première occurrence (/admin › Pilotage › Erreurs du site).
+- Une seule tâche planifiée Vercel (`vercel.json`, 2 h UTC) : chaque jour, uniquement les engagements datés envers les utilisateurs (rappels de rendez-vous, publications du canal à échéance, fins d’abonnements et de sponsorisations, clôtures) ; le dimanche, en plus, sauvegarde et ménages. Liste : `src/taches.ts`.
+- À la demande (action `lancer_tache`, bouton ou lien signé) : traductions manquantes, photos libres, reconstruction de l’index de recherche, sauvegarde immédiate.
+- Bilan : commande `/bilan` (Telegram) ou action `bilan_du_jour`, plus d’envoi planifié.
+- Pages publiques servies depuis le cache (ISR, 7 à 30 jours) et rafraîchies à la publication ; recherche, comptes et formulaires restent dynamiques.
+- `/api/sante` reste disponible à la demande (une requête `SELECT 1`), jamais appelé automatiquement.
+- Journal des tâches : /admin › Pilotage › Tâches planifiées. Emails : /admin › Pilotage › Emails envoyés.
+
+## Neon = base de vérité (4 déc. 2026, décision de Rad)
+- Tout le fonctionnement vit dans Neon : fiches, comptes, abonnements, paiements, contenus, **textes des pages** (collection `pages`) et **référentiels** (collection `reference-data` : communes, liste des pages, en-tête et pied de page, photos de catégories, sources de photos).
+- Lecture : Neon d’abord ; le code garde une copie de secours identique, servie si la donnée n’est pas en base ou si la base ne répond pas (rendu inchangé). Référentiels en cache mémoire 5 min (`src/platform/data/`).
+- Modifier = brouillon ; publier = administrateur (bouton ou lien signé, ou /admin) ; la page publiée est rafraîchie.
+- Restent hors de Neon, à juste titre : fichiers photos (Vercel Blob, Neon garde la référence), sauvegardes chiffrées (Vercel Blob), secrets (variables Vercel), code (GitHub).
 
 ## Migrations de données
 - Une migration qui écrit des données (`payload.create`, `importPlaces`…) enveloppe son `up` dans `deferred('<nom>', …)` (`src/platform/deferredData.ts`).

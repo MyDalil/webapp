@@ -1,4 +1,4 @@
-import { COMMUNES } from '@/platform/referentiel/communes'
+import { communesAll } from '@/platform/referentiel/communes'
 
 /**
  * Nom de ville lisible en français pour une valeur importée en arabe ou en écritures mêlées (OpenStreetMap).
@@ -12,7 +12,7 @@ const norm = (s: string) =>
 
 const byWilaya = new Map<string, string>()
 const unique = new Map<string, string | null>()
-for (const c of COMMUNES) {
+for (const c of communesAll()) {
   if (!c.ar) continue
   const k = norm(c.ar.split(/[،,]/)[0]) // « القنطرة، بسكرة » : la précision de wilaya n’est pas dans les données importées
   byWilaya.set(`${c.wilaya}|${k}`, c.name)
