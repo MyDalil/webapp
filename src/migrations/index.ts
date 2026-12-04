@@ -77,6 +77,8 @@ import * as migration_20261126_090000_media_object_key from './20261126_090000_m
 import * as migration_20261204_100000_correctif_mairie_batna from './20261204_100000_correctif_mairie_batna';
 import * as migration_20261204_110000_pilotage_conversationnel from './20261204_110000_pilotage_conversationnel';
 import * as migration_20261204_120000_signalement_mairie_batna from './20261204_120000_signalement_mairie_batna';
+import * as migration_20261204_130000_neon_base_verite from './20261204_130000_neon_base_verite';
+import * as migration_20261204_140000_import_base_verite from './20261204_140000_import_base_verite';
 
 export const migrations = [
   {
@@ -447,7 +449,7 @@ export const migrations = [
   {
     up: migration_20261124_230000_photos_libres_echecs.up,
     down: migration_20261124_230000_photos_libres_echecs.down,
-    name: '20261124_230000_photos_libres_echecs'
+    name: '20261124_230000_photos_libres_echecs',
   },
   {
     up: migration_20261125_090000_premier_patron.up,
@@ -472,6 +474,16 @@ export const migrations = [
   {
     up: migration_20261204_120000_signalement_mairie_batna.up,
     down: migration_20261204_120000_signalement_mairie_batna.down,
-    name: '20261204_120000_signalement_mairie_batna',
+    name: '20261204_120000_signalement_mairie_batna'
+  },
+  {
+    up: migration_20261204_130000_neon_base_verite.up,
+    down: migration_20261204_130000_neon_base_verite.down,
+    name: '20261204_130000_neon_base_verite',
+  },
+  {
+    up: migration_20261204_140000_import_base_verite.up,
+    down: migration_20261204_140000_import_base_verite.down,
+    name: '20261204_140000_import_base_verite',
   },
 ];

@@ -1,4 +1,6 @@
 import 'server-only'
+import { payload } from '@/platform/http'
+import { referenceSync } from '@/platform/data/store'
 import routes from './routes.json'
 import shell from './shell.json'
 
@@ -6,13 +8,26 @@ export type Node = string | number | null | ['el', string, Record<string, unknow
 
 export type PageContent = { content: Node[] }
 
-export const ROUTES = routes as string[]
-export const SHELL = shell as { header: Node; footer: Node }
+/** Copies de secours du code ; la source de vérité est Neon (`reference-data` : contenus.routes, contenus.shell). */
+export const ROUTES = referenceSync<string[]>('contenus.routes', routes as string[])
+type Shell = { header: Node; footer: Node }
+export const SHELL: Shell = shell as Shell
+/** En-tête et pied de page : Neon d'abord, copie du code sinon. */
+export const shellNow = (): Shell => referenceSync<Shell>('contenus.shell', SHELL)
 
 const fileFor = (route: string) => (route === '/' ? 'index' : route.replace(/^\//, '').replace(/\//g, '__'))
 
+/** Page publiée dans Neon (collection `pages`), sinon copie du code. Une base absente ou lente ne casse jamais la page. */
 export async function getPage(route: string): Promise<PageContent | null> {
   if (!ROUTES.includes(route)) return null
+  try {
+    const p = await payload()
+    const { docs } = await p.find({ collection: 'pages' as never, overrideAccess: true, depth: 0, limit: 1, pagination: false, select: { contenu: true } as never, where: { and: [{ route: { equals: route } }, { _status: { equals: 'published' } }] } as never })
+    const contenu = (docs[0] as unknown as { contenu?: unknown } | undefined)?.contenu
+    if (Array.isArray(contenu)) return { content: contenu as Node[] }
+  } catch {
+    /* base indisponible : copie du code */
+  }
   const mod = await import(`./pages/${fileFor(route)}.json`)
   return mod.default as PageContent
 }

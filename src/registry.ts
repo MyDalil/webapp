@@ -10,6 +10,8 @@ import { opsActions } from '@/platform/ops/actions'
 import { controlActions } from '@/platform/controls/actions'
 import { metricsActions } from '@/platform/metrics/actions'
 import { threadActions } from '@/platform/threads/actions'
+import { dataActions } from '@/platform/data/actions'
+import { taskActions } from '@/taches'
 import { clearPending, traceAction } from '@/platform/threads/store'
 import { confirmUrl } from '@/platform/telegram/callback'
 import { annoncesActions } from '@/modules/annonces'
@@ -38,6 +40,8 @@ export function allActions(): ActionDef[] {
     ...opsActions,
     ...controlActions,
     ...threadActions,
+    ...dataActions,
+    ...taskActions,
   ].filter((a) => {
     if (seen.has(a.name)) {
       console.error(`[registre] action en double ignorée : ${a.name} (${a.module})`)

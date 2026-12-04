@@ -1,5 +1,5 @@
 import { WILAYAS } from '@/platform/referentiel/catalog'
-import { COMMUNES } from '@/platform/referentiel/communes'
+import { communesAll } from '@/platform/referentiel/communes'
 import { WILAYA_VARIANTS, looseWordMatch, placeWords } from '@/platform/referentiel/placeNames'
 
 const OPEN = WILAYAS
@@ -16,7 +16,7 @@ export function detectPlace(q: string): { wilaya: string | null; label: string |
   const text = ` ${words.join(' ')} `
   const candidates = [
     ...WILAYA_NAMES.map((w) => ({ name: w.label, wilaya: w.wilaya, rank: 1, lat: null as number | null, lng: null as number | null, n: w.n.join(' ') })),
-    ...COMMUNES.map((c) => ({ name: c.name, wilaya: String(c.wilaya), rank: 0, lat: c.lat, lng: c.lng, n: placeWords(c.name).join(' ') })),
+    ...communesAll().map((c) => ({ name: c.name, wilaya: String(c.wilaya), rank: 0, lat: c.lat, lng: c.lng, n: placeWords(c.name).join(' ') })),
   ]
     .filter((c) => c.n.length > 2 && text.includes(` ${c.n} `))
     // Nom le plus long d’abord ; à égalité, la wilaya l’emporte sur une commune homonyme.
