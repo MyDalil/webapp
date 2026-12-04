@@ -7,6 +7,7 @@ import { SECTORS } from '@/platform/referentiel/catalog'
 import { offSet } from '@/platform/controls/offSections'
 import { offKeyForPlace } from '@/platform/controls/sections'
 import { getPublishedPlace, searchPlaces as searchAll, type PlaceCard } from './queries'
+import { pendingReportFor, signalementActions } from './actionsSignalements'
 
 /** Recherche des actions : sans les fiches d’une rubrique ou catégorie coupée (/admin/rubriques). */
 async function searchPlaces(...a: Parameters<typeof searchAll>) {
@@ -215,7 +216,9 @@ const publierFiche: ActionDef<{ collection: Coll; id: number }> = {
     const c = COLLECTIONS[input.collection]
     const { payload, opts } = await payloadFor(ctx)
     const doc = (await payload.update({ collection: input.collection, id: input.id, data: { [c.field]: c.publish }, ...opts })) as unknown as Record<string, unknown>
-    return { summary: `Publié : ${input.collection} n° ${input.id}`, collection: input.collection, id: input.id, statut: c.publish, url: absoluteUrl(c.path(doc), ctx.lang) }
+    // Correction issue d’un signalement : la réponse proposée suit la publication (envoi par bouton ou lien signé).
+    const signalement = input.collection === 'places' ? await pendingReportFor(payload, input.id) : null
+    return { summary: `Publié : ${input.collection} n° ${input.id}`, collection: input.collection, id: input.id, statut: c.publish, url: absoluteUrl(c.path(doc), ctx.lang), ...(signalement ? { signalement } : {}) }
   },
 }
 
@@ -273,4 +276,4 @@ const modifierBrouillon: ActionDef<{ collection: Coll; id: number; champs: Recor
   },
 }
 
-export const actions: ActionDef[] = [chercherLieu, chercherEcole, voirFiche, creerBrouillonLieu, modifierBrouillon, publierFiche, rejeterFiche]
+export const actions: ActionDef[] = [chercherLieu, chercherEcole, voirFiche, creerBrouillonLieu, modifierBrouillon, publierFiche, rejeterFiche, ...signalementActions]

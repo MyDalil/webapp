@@ -70,6 +70,7 @@ export interface Config {
   blocks: {};
   collections: {
     places: Place;
+    signalements: Signalement;
     events: Event;
     practitioners: Practitioner;
     appointments: Appointment;
@@ -114,6 +115,7 @@ export interface Config {
     'task-runs': TaskRun;
     'email-deliveries': EmailDelivery;
     'audit-log': AuditLog;
+    'work-threads': WorkThread;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -126,6 +128,7 @@ export interface Config {
   };
   collectionsSelect: {
     places: PlacesSelect<false> | PlacesSelect<true>;
+    signalements: SignalementsSelect<false> | SignalementsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     practitioners: PractitionersSelect<false> | PractitionersSelect<true>;
     appointments: AppointmentsSelect<false> | AppointmentsSelect<true>;
@@ -170,6 +173,7 @@ export interface Config {
     'task-runs': TaskRunsSelect<false> | TaskRunsSelect<true>;
     'email-deliveries': EmailDeliveriesSelect<false> | EmailDeliveriesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -540,7 +544,6 @@ export interface Media {
    */
   thumbhash?: string | null;
   uploadedBy?: (number | null) | Member;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -651,6 +654,73 @@ export interface Member {
     | null;
   password?: string | null;
   collection: 'members';
+}
+/**
+ * Erreurs signalées sur une fiche : correction ciblée, publication, réponse au signaleur. Mêmes gestes que sur Telegram.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "signalements".
+ */
+export interface Signalement {
+  id: number;
+  resume?: string | null;
+  place: number | Place;
+  statut: 'brouillon' | 'publie' | 'repondu' | 'rejete';
+  champs?:
+    | {
+        champ?: string | null;
+        ancienneValeur?: string | null;
+        nouvelleValeur?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  texte?: string | null;
+  emailSignaleur?: string | null;
+  /**
+   * Modifiable avant l’envoi. Envoyée une seule fois depuis salam@mydalil.com.
+   */
+  reponse?: string | null;
+  reponseEnvoyeeAt?: string | null;
+  canal?: string | null;
+  traitePar?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name: string;
+  /**
+   * Nombre fourni par Telegram (pas le nom d’utilisateur). Autorise ce compte à parler à l’agent CEO.
+   */
+  telegramId?: string | null;
+  /**
+   * Format international E.164, ex. +213551234567. Autorise ce compte à écrire au bot WhatsApp.
+   */
+  whatsappPhone?: string | null;
+  role: 'patron' | 'admin' | 'editor' | 'conseiller';
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1665,42 +1735,6 @@ export interface DemandesAccompagnement {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name: string;
-  /**
-   * Nombre fourni par Telegram (pas le nom d’utilisateur). Autorise ce compte à parler à l’agent CEO.
-   */
-  telegramId?: string | null;
-  /**
-   * Format international E.164, ex. +213551234567. Autorise ce compte à écrire au bot WhatsApp.
-   */
-  whatsappPhone?: string | null;
-  role: 'patron' | 'admin' | 'editor' | 'conseiller';
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
  * Garde-fous : src/rubriques/demarches/<thème>/AGENTS.md. Sources officielles seulement.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2623,6 +2657,51 @@ export interface AuditLog {
   createdAt: string;
 }
 /**
+ * Travail en cours de chaque compte, commun à Telegram, WhatsApp et aux IA (MCP).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-threads".
+ */
+export interface WorkThread {
+  id: number;
+  user: number | User;
+  title?: string | null;
+  status?: ('open' | 'done') | null;
+  originChannel?: string | null;
+  lastChannel?: string | null;
+  steps?:
+    | {
+        at?: string | null;
+        channel?: string | null;
+        kind?: string | null;
+        ref?: string | null;
+        text?: string | null;
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  memory?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pending?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2649,6 +2728,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'places';
         value: number | Place;
+      } | null)
+    | ({
+        relationTo: 'signalements';
+        value: number | Signalement;
       } | null)
     | ({
         relationTo: 'events';
@@ -2825,6 +2908,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-log';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'work-threads';
+        value: number | WorkThread;
       } | null);
   globalSlug?: string | null;
   user:
@@ -2995,6 +3082,31 @@ export interface PlacesSelect<T extends boolean = true> {
   createdAt?: T;
   deletedAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "signalements_select".
+ */
+export interface SignalementsSelect<T extends boolean = true> {
+  resume?: T;
+  place?: T;
+  statut?: T;
+  champs?:
+    | T
+    | {
+        champ?: T;
+        ancienneValeur?: T;
+        nouvelleValeur?: T;
+        id?: T;
+      };
+  texte?: T;
+  emailSignaleur?: T;
+  reponse?: T;
+  reponseEnvoyeeAt?: T;
+  canal?: T;
+  traitePar?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3669,7 +3781,6 @@ export interface MediaSelect<T extends boolean = true> {
   hash?: T;
   thumbhash?: T;
   uploadedBy?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -4124,6 +4235,32 @@ export interface AuditLogSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-threads_select".
+ */
+export interface WorkThreadsSelect<T extends boolean = true> {
+  user?: T;
+  title?: T;
+  status?: T;
+  originChannel?: T;
+  lastChannel?: T;
+  steps?:
+    | T
+    | {
+        at?: T;
+        channel?: T;
+        kind?: T;
+        ref?: T;
+        text?: T;
+        link?: T;
+        id?: T;
+      };
+  memory?: T;
+  pending?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -4230,6 +4367,17 @@ export interface Control {
    * Modifiable par le patron seulement. Le bot doit être administrateur du canal.
    */
   telegramChannelId?: string | null;
+  /**
+   * Vide = le ou les comptes patron (Saïd). Chaque compte doit avoir son « Identifiant Telegram ». Le champ « Équipe » prépare l’envoi des comptes rendus par équipe (pas encore utilisé).
+   */
+  notifyRecipients?:
+    | {
+        user: number | User;
+        team?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  morningBrief?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4349,6 +4497,14 @@ export interface ControlsSelect<T extends boolean = true> {
   offSections?: T;
   offMessage?: T;
   telegramChannelId?: T;
+  notifyRecipients?:
+    | T
+    | {
+        user?: T;
+        team?: T;
+        id?: T;
+      };
+  morningBrief?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

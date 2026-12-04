@@ -20,6 +20,8 @@ export type RunnerDeps = {
   actions: () => ActionDef[]
   notify: (text: string, opts: { actionId: string }) => Promise<void>
   audit: (entry: ActionAudit) => Promise<void>
+  /** Facultatif : trace d’une écriture dans le fil de travail du compte (continuité multi-canal). Ne bloque jamais. */
+  trace?: (entry: ActionAudit & { result?: unknown }) => Promise<void>
 }
 
 /** Champs de publication retirés d’une écriture venue d’une IA, de Telegram, de WhatsApp ou d’un import. */
@@ -78,12 +80,14 @@ export function createRunner(deps: RunnerDeps) {
       const summary = summaryOf(result)
       await safely(() => deps.notify(`Terminé : « ${def.title} » — ${summary}`, { actionId: ctx.actionId }))
       await safely(() => deps.audit({ def, ctx, ok: true, summary, consumed }))
+      if (deps.trace) await safely(() => deps.trace!({ def, ctx, ok: true, summary, consumed, result }))
       return result
     } catch (e) {
       const { consumed } = closeReqContext(ctx.actionId)
       const msg = e instanceof Error ? e.message : String(e)
       await safely(() => deps.notify(`Échec : « ${def.title} » — ${msg}`, { actionId: ctx.actionId }))
       await safely(() => deps.audit({ def, ctx, ok: false, summary: msg, consumed }))
+      if (deps.trace) await safely(() => deps.trace!({ def, ctx, ok: false, summary: msg, consumed }))
       if (e instanceof ActionError) throw e
       console.error('[actions] échec', def.name, e)
       throw new ActionError('failed', 'Erreur interne : action non effectuée. L’équipe est prévenue.')

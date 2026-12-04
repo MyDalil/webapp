@@ -8,11 +8,13 @@ import { MAX_CSV_BYTES, MAX_CSV_LABEL } from '@/platform/ops/csv'
 import { SITE } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
-import { confirmRef, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp } from '@/platform/telegram/callback'
+import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
+import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
+import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from './media'
 import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, resolveAction, textInput } from './parse'
 import type { SessionStore } from './sessions'
-import { understand } from './understand'
+import { agentModel, budgetedCall, understand } from './understand'
 import { visitor } from './visitor'
 
 /**
@@ -50,9 +52,9 @@ export type Inbound = {
   lang?: string
 }
 
-type UserRow = { id: number; name?: string | null; role?: string | null }
+export type UserRow = { id: number; name?: string | null; role?: string | null }
 const STAFF: readonly StaffRole[] = ['patron', 'admin', 'editor', 'conseiller']
-const LABEL: Record<RemoteChannel, string> = { telegram: 'Telegram', whatsapp: 'WhatsApp' }
+const LABEL: Partial<Record<Channel, string>> = { telegram: 'Telegram', whatsapp: 'WhatsApp', admin: 'l’admin (lien signé)' }
 /** Seuls les refus métier sont montrés ; une erreur technique (SQL…) n’est jamais renvoyée au correspondant. */
 const errText = (e: unknown) => {
   if (e instanceof ActionError) return e.message.slice(0, 300)
@@ -113,17 +115,16 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
   const run = async (a: ActionDef, input: Record<string, unknown>) => {
     if (needsClick(a)) {
       if (principal.kind !== 'staff' || !isPublisher(principal)) return reply('Réservé aux comptes patron et admin.')
-      const ref = confirmRef(a.name, input)
-      const data = ref ? signCallback('x', ref) : null
-      if (data) return reply(`Confirmer : ${a.title} (${ref}) ?`, [[{ text: 'Confirmer', data }]])
-      return reply(ref ? SIGNING_OFF : `« ${a.title} » se fait dans /admin : ${SITE}/admin`)
+      const ask = askConfirm(a, input)
+      return reply(ask.text, ask.buttons)
     }
     const c = ctx()
     try {
       const result = await deps.runAction(a.name, input, c)
       if (a.readOnly) return reply(formatOutcome(result))
       const ref = docRef(result) ?? c.actionId
-      return reply(`Brouillon : ${a.title}\n${formatOutcome(result)}\n\nRéf. ${ref}`, docRef(result) ? draftButtons(ref, principal) : undefined)
+      const link = docRef(result) && isPublisher(principal) ? confirmUrl('p', ref) : null
+      return reply(`Brouillon : ${a.title}\n${formatOutcome(result)}\n\nRéf. ${ref}${link ? `\nLien de publication (tout appareil, 7 jours) : ${link}` : ''}`, docRef(result) ? draftButtons(ref, principal) : undefined)
     } catch (e) {
       return reply(`Refusé : ${errText(e)}`)
     }
@@ -182,14 +183,101 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
       return run(a, { ...choice.input, collection: ref.collection, id: ref.id })
     }
     case 'defi': return defi(payload, msg, principal, user, cmd.wilaya, cmd.theme, actions(), run, reply)
+    case 'reponse': {
+      const a = resolveAction(actions(), COMMAND_ACTIONS.reponse)
+      if (!a) return reply('Action « reponse » indisponible pour votre compte.')
+      return run(a, { id: cmd.id, emailSignaleur: cmd.email })
+    }
+    case 'signalement':
     case 'texte': {
-      // L’IA ne voit jamais les actions d’administration qui écrivent : elle ne peut que les proposer via un bouton.
-      const choice = await understand(cmd.text, actions().filter((x) => !needsClick(x)))
+      const hint = cmd.kind === 'signalement' ? 'Signalement d’erreur reçu, à traiter avec traiter_signalement (message transféré tel quel) :\n' : ''
+      const done = await agentTurn(payload, msg, principal, `${hint}${cmd.text}`, actions(), deps, ctx, reply)
+      if (done !== null) return done
+      if (cmd.kind === 'signalement') {
+        // IA indisponible : l’action repère seule numéros, sites et emails dans le texte.
+        const a = resolveAction(actions(), COMMAND_ACTIONS.signalement)
+        return a ? run(a, { texte: cmd.text }) : reply('Action « signalement » indisponible pour votre compte.')
+      }
+      // Repli : une seule action choisie par l’IA (ancien mode). L’IA ne voit jamais les actions d’administration qui écrivent.
+      const choice = await understand(cmd.text, actions().filter((x) => !needsClick(x) && !OUT_OF_REACH.has(x.name)))
       if (!choice) return reply('IA indisponible : utilisez les commandes. Tapez /aide.')
       if (choice.action === null) return reply(choice.reply)
       const a = actions().find((x) => x.name === choice.action)!
       return run(a, choice.input)
     }
+  }
+}
+
+/** Libellé du bouton d’une confirmation humaine. */
+const confirmLabel = (name: string) => (name === 'envoyer_reponse_signalement' ? 'Envoyer la réponse' : name === 'publier_fiche' ? 'Publier' : 'Confirmer')
+
+/**
+ * Confirmation humaine d’une action d’administration : bouton signé (Telegram, WhatsApp) ET lien signé (tout appareil,
+ * toute IA). Publier une fiche passe par le bouton « p » (garde « fiche modifiée depuis »).
+ */
+export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<string, unknown>): { text: string; buttons?: Button[][]; link: string | null; ref: string | null } {
+  const publish = a.name === 'publier_fiche' && typeof input.collection === 'string' && Number.isInteger(input.id)
+  const op: CallbackOp = publish ? 'p' : 'x'
+  const ref = publish ? `${input.collection}-${input.id}` : confirmRef(a.name, input)
+  const data = ref ? signCallback(op, ref) : null
+  const link = ref ? confirmUrl(op, ref) : null
+  if (data) return { text: `À confirmer : ${a.title} (${ref}).${link ? `\nOu par lien (tout appareil, 7 jours, usage unique) : ${link}` : ''}`, buttons: [[{ text: confirmLabel(a.name), data }]], link, ref }
+  return { text: ref ? SIGNING_OFF : `« ${a.title} » se fait dans /admin : ${SITE}/admin`, link: null, ref }
+}
+
+/**
+ * Tour de l’agent conversationnel pour un compte de l’équipe. Le fil de travail du COMPTE (pas du chat) donne la
+ * mémoire : une conversation commencée sur Telegram continue dans Claude, ChatGPT ou Gemini (MCP), et l’inverse.
+ * Null si l’IA est indisponible (repli sur l’ancien mode).
+ */
+async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
+  let thread: Thread | null = await currentThread(payload, principal.userId, msg.channel, text.slice(0, 80)).catch(() => null)
+  if (thread) thread = await record(payload, thread, { channel: msg.channel, title: text.slice(0, 80), memo: { role: 'user', text, channel: msg.channel }, step: { kind: 'message', channel: msg.channel, text } }).catch(() => thread)
+  const outcome = await runAgent(text, actions, (thread?.memory ?? []).slice(0, -1), {
+    call: (system, user) => budgetedCall(system, user, 800, agentModel(), 8000),
+    run: (name, input) => deps.runAction(name, input, ctx()),
+  })
+  if (!outcome) return null
+  return deliver(payload, msg, principal, outcome, thread, reply)
+}
+
+async function deliver(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, outcome: AgentOutcome, thread: Thread | null, reply: Reply): Promise<string> {
+  let last = await reply(outcome.text)
+  const pending: { label: string; link: string; ref: string }[] = []
+  for (const ref of outcome.drafts) {
+    const link = isPublisher(principal) ? confirmUrl('p', ref) : null
+    if (link) pending.push({ label: `Publier ${ref}`, link, ref })
+    last = await reply(`Brouillon ${ref} à relire.${link ? `\nLien de publication (tout appareil, 7 jours) : ${link}` : ''}`, draftButtons(ref, principal))
+  }
+  for (const r of outcome.results) {
+    const proposal = (r as { reponseProposee?: unknown; signalement?: unknown } | null)?.reponseProposee
+    if (typeof proposal === 'string') last = await reply(`Réponse proposée (à envoyer après publication de la correction) :\n\n${proposal}`)
+  }
+  for (const c of outcome.confirms) {
+    if (!isPublisher(principal)) {
+      last = await reply(`« ${c.title} » : réservé aux comptes patron et admin.`)
+      continue
+    }
+    const ask = askConfirm(c, c.input)
+    if (ask.link && ask.ref) pending.push({ label: c.title, link: ask.link, ref: ask.ref })
+    last = await reply(ask.text, ask.buttons)
+  }
+  if (thread) await record(payload, thread, { channel: msg.channel, memo: { role: 'assistant', text: outcome.text, channel: msg.channel }, step: { kind: 'reponse', channel: msg.channel, text: outcome.text }, pending }).catch(() => null)
+  return last
+}
+
+/** Suite d’une publication issue d’un signalement : réponse proposée, puis envoi (bouton + lien) ou adresse à fournir. */
+export function reportFollowUp(result: unknown): { text: string; buttons?: Button[][] } | null {
+  const s = (result as { signalement?: { id?: unknown; email?: unknown; reponse?: unknown; lienEnvoyer?: unknown } } | null)?.signalement
+  if (!s || !Number.isInteger(s.id) || typeof s.reponse !== 'string') return null
+  const id = s.id as number
+  if (typeof s.email !== 'string' || !s.email) return { text: `Réponse proposée (signalement n° ${id}) :\n\n${s.reponse}\n\nAdresse du signaleur manquante. Envoyez : /reponse ${id} nom@exemple.com\nOu copiez la réponse et envoyez-la vous-même.` }
+  const ref = confirmRef('envoyer_reponse_signalement', { id })
+  const data = ref ? signCallback('x', ref) : null
+  const link = typeof s.lienEnvoyer === 'string' ? s.lienEnvoyer : null
+  return {
+    text: `Réponse proposée à ${s.email} (signalement n° ${id}) :\n\n${s.reponse}\n\nCopiez-la et envoyez-la vous-même, ou cliquez « Envoyer la réponse » (envoi unique depuis salam@mydalil.com).${link ? `\nLien : ${link}` : ''}`,
+    buttons: data ? [[{ text: 'Envoyer la réponse', data }]] : undefined,
   }
 }
 
@@ -274,51 +362,72 @@ function draftButtons(actionId: string, principal: Principal): Button[][] | unde
 
 type Reply = (text: string, buttons?: Button[][]) => Promise<string>
 
-async function onClick(payload: Payload, msg: Inbound, principal: Principal, user: UserRow | null, deps: RemoteDeps, ctx: (id?: string) => ActionContext, reply: Reply) {
+async function onClick(payload: Payload, msg: Inbound, principal: Principal, user: UserRow | null, deps: RemoteDeps, _ctx: (id?: string) => ActionContext, reply: Reply) {
   const cb = readCallback(msg.callback)
   if (!cb.ok) return reply(cb.reason === 'expire' ? 'Bouton expiré.' : 'Bouton invalide.')
   if (principal.kind !== 'staff' || !user) return reply('Réservé à l’équipe DALIL.')
-  if ((cb.op === 'p' || cb.op === 't') && !isPublisher(principal)) return reply('Publication réservée aux comptes patron et admin.')
   if (cb.op === 'c') return reply(`Envoyez la correction :\n/corriger ${cb.ref} votre correction`)
+  const res = await applySigned(payload, cb, principal, user, deps, msg.channel)
+  let last = await reply(res.text, res.buttons)
+  for (const f of res.followUps ?? []) last = await reply(f.text, f.buttons)
+  return last
+}
+
+export type SignedResult = { ok: boolean; text: string; buttons?: Button[][]; followUps?: { text: string; buttons?: Button[][] }[] }
+
+/**
+ * Exécute une donnée signée valide (bouton Telegram ou WhatsApp, ou lien /api/confirmer ouvert depuis n’importe quel
+ * client) au nom d’un compte de l’équipe : rôle vérifié, fiche inchangée depuis l’émission, usage unique (anti-rejeu
+ * 7 jours), puis l’action du registre avec `confirmed: true`. Même chemin pour tous les canaux.
+ */
+export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { ok: true }>, principal: Extract<Principal, { kind: 'staff' }>, user: UserRow, deps: RemoteDeps, channel: Channel): Promise<SignedResult> {
+  const ctx = (): ActionContext => ({ principal, channel, actionId: deps.newActionId(), lang: 'fr', confirmed: true })
+  if ((cb.op === 'p' || cb.op === 't' || cb.op === 'x') && !isPublisher(principal)) return { ok: false, text: 'Réservé aux comptes patron et admin.' }
+  if (cb.op === 'c') return { ok: false, text: `Correction : /corriger ${cb.ref} votre correction` }
   // Publier : la fiche ne doit pas avoir changé depuis l’émission du bouton.
   const confirmed = cb.op === 'x' ? readConfirmRef(cb.ref) : null
   const target = cb.op === 'p' ? refInput(cb.ref) : confirmed?.name === 'publier_fiche' ? confirmed.input : null
   if (target && typeof target.collection === 'string' && Number.isInteger(target.id)) {
     const changed = await changedSince(payload, target.collection, target.id as number, cb.at)
-    if (changed === 'absent') return reply('Fiche introuvable.')
-    if (changed) return reply('Fiche modifiée depuis : rouvrez-la.')
+    if (changed === 'absent') return { ok: false, text: 'Fiche introuvable.' }
+    if (changed) return { ok: false, text: 'Fiche modifiée depuis : rouvrez-la.' }
   }
   // Usage unique : la signature est consommée au premier clic valide (anti-rejeu, 7 jours).
-  if ((await hit('remote-click', cb.sig, 1, 7 * 24 * 3600 + 300).catch(() => 1)) > 0) return reply('Déjà utilisé.')
+  if ((await hit('remote-click', cb.sig, 1, 7 * 24 * 3600 + 300).catch(() => 1)) > 0) return { ok: false, text: 'Déjà utilisé.' }
+  const done = async (r: SignedResult) => {
+    if (r.ok) await clearPending(payload, principal.userId, cb.ref).catch(() => null)
+    return r
+  }
   if (cb.op === 't') {
     // Défi wilaya : la publication passe par la garde du canal (Saïd seul) et son envoi existant.
     try {
-      const req = await createLocalReq({ user: { ...user, collection: 'users' } as never, context: { channel: msg.channel } }, payload)
+      const req = await createLocalReq({ user: { ...user, collection: 'users' } as never, context: { channel } }, payload)
       await payload.update({ collection: 'telegram-posts', id: Number(cb.ref), data: { status: 'scheduled' } as never, req, overrideAccess: false, depth: 0 })
-      return reply(`Publication #${cb.ref} programmée : envoi sur le canal en cours.`)
+      return done({ ok: true, text: `Publication #${cb.ref} programmée : envoi sur le canal en cours.` })
     } catch (e) {
-      return reply(`Refusé : ${errText(e)}`)
+      return { ok: false, text: `Refusé : ${errText(e)}` }
     }
   }
   const actions = deps.actionsFor(principal)
   if (cb.op === 'x') {
-    const c = readConfirmRef(cb.ref)
-    const def = c ? actions.find((x) => x.name === c.name) : undefined
-    if (!c || !def) return reply('Bouton expiré ou action indisponible.')
+    const def = confirmed ? actions.find((x) => x.name === confirmed.name) : undefined
+    if (!confirmed || !def) return { ok: false, text: 'Bouton expiré ou action indisponible.' }
     try {
-      const result = await deps.runAction(def.name, fitInput(def, c.input), { ...ctx(), confirmed: true })
-      return reply(`Fait : ${def.title} (${cb.ref}).\n${formatOutcome(result)}`)
+      const result = await deps.runAction(def.name, fitInput(def, confirmed.input), ctx())
+      const follow = reportFollowUp(result)
+      return done({ ok: true, text: `Fait : ${def.title} (${cb.ref}).\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
     } catch (e) {
-      return reply(`Refusé : ${errText(e)}`)
+      return { ok: false, text: `Refusé : ${errText(e)}` }
     }
   }
   const a = resolveAction(actions, cb.op === 'p' ? COMMAND_ACTIONS.publier : COMMAND_ACTIONS.rejeter)
-  if (!a) return reply(`Action « ${cb.op === 'p' ? 'publier' : 'rejeter'} » indisponible pour votre compte.`)
+  if (!a) return { ok: false, text: `Action « ${cb.op === 'p' ? 'publier' : 'rejeter'} » indisponible pour votre compte.` }
   try {
-    const result = await deps.runAction(a.name, fitInput(a, { ...refInput(cb.ref), ...(cb.op === 'r' ? { motif: `Rejeté depuis ${LABEL[msg.channel]} par ${principal.name}` } : {}) }), { ...ctx(), confirmed: true })
-    return reply(`${cb.op === 'p' ? 'Publié' : 'Rejeté'} (${cb.ref}).\n${formatOutcome(result)}`)
+    const result = await deps.runAction(a.name, fitInput(a, { ...refInput(cb.ref), ...(cb.op === 'r' ? { motif: `Rejeté depuis ${LABEL[channel] ?? channel} par ${principal.name}` } : {}) }), ctx())
+    const follow = cb.op === 'p' ? reportFollowUp(result) : null
+    return done({ ok: true, text: `${cb.op === 'p' ? 'Publié' : 'Rejeté'} (${cb.ref}).\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
   } catch (e) {
-    return reply(`Refusé : ${errText(e)}`)
+    return { ok: false, text: `Refusé : ${errText(e)}` }
   }
 }
 

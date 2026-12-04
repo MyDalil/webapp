@@ -17,7 +17,8 @@ export type AiReply = { text: string; inputTokens: number; outputTokens: number 
 /** Contenu d’un message : texte seul, ou blocs (texte + image en base64). */
 export type ClaudeContent = string | Array<{ type: 'text'; text: string } | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }>
 
-export async function callClaude(system: string, user: ClaudeContent, maxTokens: number, timeoutMs = 9000): Promise<AiReply | null> {
+/** `model` : modèle à appeler (défaut AI_MODEL) ; l’agent conversationnel le règle par AI_AGENT_MODEL. */
+export async function callClaude(system: string, user: ClaudeContent, maxTokens: number, timeoutMs = 9000, model: string = AI_MODEL): Promise<AiReply | null> {
   const key = process.env.ANTHROPIC_API_KEY
   if (!key) return null
   const ctrl = new AbortController()
@@ -28,7 +29,7 @@ export async function callClaude(system: string, user: ClaudeContent, maxTokens:
       signal: ctrl.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       // Pas de `temperature` (refusée par Haiku 5.5) ; effort faible : tâches courtes et cadrées.
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: maxTokens + THINKING_MARGIN, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens + THINKING_MARGIN, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] }),
     })
     if (!res.ok) return null
     const d = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } }
