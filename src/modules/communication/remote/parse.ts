@@ -12,17 +12,19 @@ export type RemoteCommand =
   | { kind: 'rejeter'; ref: string; motif: string }
   | { kind: 'corriger'; ref: string; text: string }
   | { kind: 'defi'; wilaya: string; theme: string }
+  | { kind: 'signalement'; text: string }
+  | { kind: 'reponse'; id: number; email: string }
   | { kind: 'texte'; text: string }
   | { kind: 'erreur'; message: string }
 
 /** Commandes qui appellent une action du registre avec le reste du message. */
-export type CommandName = 'chercher' | 'fiche' | 'brouillon' | 'csv' | 'controle' | 'newsletter' | 'traduire' | 'restaurer' | 'etat' | 'finir' | 'relancer'
+export type CommandName = 'chercher' | 'fiche' | 'brouillon' | 'csv' | 'controle' | 'newsletter' | 'traduire' | 'restaurer' | 'etat' | 'finir' | 'relancer' | 'bilan' | 'travaux' | 'oubli'
 
 /**
  * Noms d’actions possibles pour chaque commande, par ordre de préférence. Le premier nom présent dans
  * actionsFor(principal) l’emporte (nom exact, puis nom qui commence par le candidat).
  */
-export const COMMAND_ACTIONS: Record<CommandName | 'publier' | 'rejeter' | 'corriger' | 'contribuer', string[]> = {
+export const COMMAND_ACTIONS: Record<CommandName | 'publier' | 'rejeter' | 'corriger' | 'contribuer' | 'signalement' | 'reponse', string[]> = {
   chercher: ['rechercher'],
   fiche: ['voir_fiche'],
   brouillon: ['creer_brouillon_lieu'],
@@ -34,13 +36,18 @@ export const COMMAND_ACTIONS: Record<CommandName | 'publier' | 'rejeter' | 'corr
   etat: ['etat_du_site'],
   finir: ['arreter_le_site'],
   relancer: ['relancer_le_site'],
+  bilan: ['bilan_du_jour'],
+  travaux: ['mes_travaux_en_cours'],
+  oubli: ['terminer_travail'],
   publier: ['publier_fiche'],
   rejeter: ['rejeter_fiche'],
   corriger: ['modifier_brouillon'],
   contribuer: ['proposer_contribution'],
+  signalement: ['traiter_signalement'],
+  reponse: ['modifier_signalement'],
 }
 
-const SIMPLE: readonly CommandName[] = ['chercher', 'fiche', 'brouillon', 'csv', 'controle', 'newsletter', 'traduire', 'restaurer', 'etat', 'finir', 'relancer']
+const SIMPLE: readonly CommandName[] = ['chercher', 'fiche', 'brouillon', 'csv', 'controle', 'newsletter', 'traduire', 'restaurer', 'etat', 'finir', 'relancer', 'bilan', 'travaux', 'oubli']
 const REF = /^[A-Za-z0-9-]{1,40}$/
 
 /** Analyse un message. `botName` : nom du bot (sans @), pour accepter « /chercher@DalilBot ». */
@@ -65,6 +72,11 @@ export function parseRemote(raw: string, botName?: string): RemoteCommand {
     if (cmd === 'publier') return { kind: 'publier', ref }
     if (cmd === 'rejeter') return tail ? { kind: 'rejeter', ref, motif: tail.slice(0, 500) } : { kind: 'erreur', message: `Motif manquant. Exemple : /rejeter ${ref} source trop ancienne` }
     return tail ? { kind: 'corriger', ref, text: tail.slice(0, 2000) } : { kind: 'erreur', message: `Correction manquante. Exemple : /corriger ${ref} horaires : 8h-17h` }
+  }
+  if (cmd === 'signalement') return arg ? { kind: 'signalement', text: arg.slice(0, 6000) } : { kind: 'erreur', message: 'Collez le message reçu après /signalement. Exemple : /signalement Le 0561 40 95 55 n’est pas celui de la mairie de Batna.' }
+  if (cmd === 'reponse') {
+    const [id, email] = rest
+    return /^\d+$/.test(id ?? '') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? '') ? { kind: 'reponse', id: Number(id), email: email.toLowerCase() } : { kind: 'erreur', message: 'Exemple : /reponse 12 nom@exemple.com (adresse du signaleur du signalement n° 12).' }
   }
   if (cmd === 'defi') {
     const [wilaya, ...theme] = rest
@@ -199,7 +211,11 @@ export const AIDE_EQUIPE = [
   '/controle · /newsletter · /traduire · /restaurer',
   '/etat — état du site · /finir — arrêt général (finir puis arrêter) · /relancer — lever l’arrêt (bouton Confirmer, patron et admin)',
   '/defi Oran pharmacies — défi wilaya pour le canal (Publier après clic)',
-  'Toute écriture crée un brouillon. Publication : bouton [Publier], comptes patron et admin seulement.',
+  '/signalement texte reçu — corriger une fiche signalée (seulement les champs fautifs, en brouillon)',
+  '/reponse 12 nom@exemple.com — adresse du signaleur du signalement n° 12',
+  '/bilan — bilan du jour · /travaux — mes travaux en cours (tous canaux) · /oubli — clore le fil et repartir de zéro',
+  'Message libre : l’agent enchaîne les étapes (chercher, lire, préparer). Le travail se reprend dans Claude, ChatGPT ou Gemini (MCP équipe).',
+  'Toute écriture crée un brouillon. Publication et envois : bouton ou lien signé, comptes patron et admin seulement.',
 ].join('\n')
 
 export const AIDE_PUBLIC = [

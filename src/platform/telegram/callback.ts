@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { SITE } from '@/platform/site'
 
 /**
  * Données signées des boutons Telegram (callback_data, 64 octets maximum) et WhatsApp (id de bouton « reply »).
@@ -71,6 +72,16 @@ export function readCallback(data: unknown, now = nowSec()): CallbackRead {
   return { ok: true, op: op as CallbackOp, ref, at, sig }
 }
 
+/**
+ * Lien de confirmation signé (même donnée que le bouton : usage unique, 7 jours, garde « fiche modifiée depuis »).
+ * Ouvert dans n’importe quel client (Telegram, Claude, ChatGPT, Gemini…) : la page /api/confirmer exige un compte
+ * patron ou admin connecté à /admin, puis un clic « Confirmer ». Null si la signature est désactivée.
+ */
+export function confirmUrl(op: CallbackOp, ref: string, site = SITE): string | null {
+  const data = signCallback(op, ref)
+  return data ? `${site}/api/confirmer?d=${encodeURIComponent(data)}` : null
+}
+
 /** Raccourci : `{ op, ref }` si la donnée est signée et valide, sinon null. */
 export function verifyCallback(data: unknown, now?: number): { op: CallbackOp; ref: string } | null {
   const r = readCallback(data, now)
@@ -94,6 +105,7 @@ const CONFIRM: Record<string, string> = {
   refuser_abonnement: 'u',
   decider_revendication: 'd',
   valider_paiement: 'v',
+  envoyer_reponse_signalement: 'e',
 }
 const CONFIRM_BACK = Object.fromEntries(Object.entries(CONFIRM).map(([k, v]) => [v, k]))
 /** Actions confirmées sans numéro de document (arrêt général) : la référence porte seulement le mode. */

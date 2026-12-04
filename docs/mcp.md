@@ -22,13 +22,27 @@ Publics (lecture seule) : `rechercher`, `lister_rubriques`, `chercher_lieu`, `ch
 Équipe : les outils publics, plus `creer_brouillon_lieu` et `modifier_brouillon` (patron, admin, editor — toujours
 un brouillon « À vérifier »), et les actions d’équipe des autres lots (import CSV, contrôle de sécurité…) selon le rôle.
 
-**Jamais par MCP : `publier_fiche`, `rejeter_fiche` ni aucune action d’administration qui écrit** (`access: 'admin'`
+**Une IA ne publie jamais seule. Elle ne lance par MCP ni `publier_fiche`, ni `rejeter_fiche`, ni aucune action d’administration qui écrit** (`access: 'admin'`
 et non `readOnly` : newsletter, publication sur le canal, restaurations…). La route `/api/mcp/admin` les retire de
 `tools/list` et `tools/call` les refuse (« Outil inconnu »), même pour un compte patron ou admin. Publier ou refuser
 une fiche se fait seulement :
 - dans `/admin` ;
 - par le clic signé d’un compte patron ou admin sur le bouton envoyé par la télécommande (Telegram, WhatsApp).
-Une IA prépare ; un humain identifié publie.
+- **par le lien de confirmation signé** (4 déc. 2026) : l’outil `lien_de_confirmation` (ou toute réponse d’écriture) renvoie
+  `https://www.mydalil.com/api/confirmer?d=…` ; un compte patron ou admin connecté à /admin l’ouvre dans n’importe quel
+  client (Claude, ChatGPT, Gemini, Telegram, navigateur) et clique « Confirmer ». Même garde que les boutons : usage
+  unique, 7 jours, refus si la fiche a changé, action du registre exécutée avec `confirmed`.
+Règle : **l’IA prépare, l’humain confirme par bouton ou lien signé.**
+
+## Continuité multi-canal (4 déc. 2026)
+Le travail appartient au **compte**, pas au chat : collection `work-threads` (Pilotage › Fils de travail). Toute écriture
+d’un compte de l’équipe, sur tout canal, s’inscrit dans son fil (étapes, brouillons, confirmations en attente, mémoire
+courte de l’agent). Outils (équipe, lecture) : `mes_travaux_en_cours` (à appeler en début de conversation),
+`voir_travail`, `reprendre_travail`, `terminer_travail`, `lien_de_confirmation`. Commencé sur Telegram → repris dans
+Claude, ChatGPT ou Gemini → confirmé par lien ; et l’inverse.
+
+Signalements d’erreur : `traiter_signalement` (brouillon ciblé + réponse proposée) et `modifier_signalement` sont
+ouverts au MCP équipe ; `envoyer_reponse_signalement` (admin, écrit) passe par bouton ou lien signé.
 
 Chaque outil porte les annotations MCP `readOnlyHint`, `destructiveHint: false`, `openWorldHint: false`.
 

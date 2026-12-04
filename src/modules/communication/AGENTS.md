@@ -12,6 +12,7 @@ Newsletter et campagnes : inscription, confirmation, bienvenue, envois, désinsc
 - Routes `/api/subscribers`, `/confirm`, `/unsubscribe` (RFC 8058) ; pages /newsletter/confirmation et /newsletter/desinscription.
 - `ui/NewsletterForm`.
 - `remote/` — télécommande commune (Telegram, WhatsApp) : `parse.ts` (commandes, choix d’action, formats, testé), `core.ts` (identification équipe/visiteur, actions du registre injectées par la route, brouillon + boutons signés, vocal, photo, contribution, testé), `understand.ts` (langage naturel → une action, Claude Haiku, usage IA « channel »), `media.ts` (transcription OpenAI), `visitor.ts` + `visitorText.ts` (bot public fermé sans IA : menu, parcours Chercher et Inscrire, FR/EN/AR, testé), `validate.ts` (wilaya, nom, activité, téléphone, testé), `sessions.ts` (état des parcours, collection `bot-sessions`), `finalize.ts` (`finalizeLink`, `verifyFinalizeToken` : lien signé /finaliser, testé). Aucune logique métier : tout passe par les actions du registre.
+- `remote/agent.ts` — agent conversationnel de l’équipe (4 déc. 2026) : jusqu’à 6 étapes par message, protocole JSON texte indépendant du fournisseur, niveaux de risque (lire libre, modifier = brouillon, publier/envoyer = bouton ou lien signé, arrêt général hors de portée), mémoire = fil de travail du compte (`@/platform/threads`). `core.ts` : `askConfirm` (bouton + lien signé), `applySigned` (même exécution pour boutons et `/api/confirmer`), `reportFollowUp` (réponse au signaleur après publication). Commandes `/signalement`, `/reponse`, `/bilan`, `/travaux`, `/oubli`.
 - `telegram/` — `bot.ts` (adaptateur Telegram : privé, groupe lié au canal en lecture seule, boutons), `channel.ts` (publication sur le canal décidée par Saïd, retrait, échéances).
 - `whatsapp/` — `signature.ts` (signature Meta, vérification GET, testé), `webhook.ts` (adaptateur WhatsApp Cloud API : messages, médias, boutons « reply »).
 - Routes `/api/telegram` (webhook signé `TELEGRAM_WEBHOOK_SECRET`), `/api/telegram/setup` (admin), `/api/whatsapp` (Meta, signé `WHATSAPP_APP_SECRET`). Mise en place : `docs/canaux.md`.
@@ -31,6 +32,7 @@ Inscription → email de confirmation ; confirmation → bienvenue ; campagne «
 Resend. Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_GROUP_ID`, `TELEGRAM_BOT_USERNAME`). WhatsApp (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`). Boutons signés `REMOTE_SIGNING_SECRET` (sinon `PAYLOAD_SECRET`). Vocal `OPENAI_API_KEY`.
 
 ## Skills
+- `skills/piloter-dalil-par-la-conversation` — Piloter DALIL par Telegram, WhatsApp ou une IA (MCP) : fils de travail, confirmation signée, bilan du matin.
 - `skills/envoyer-une-newsletter` — Préparer, tester et envoyer une newsletter DALIL depuis /admin.
 
 ## Prochaines étapes

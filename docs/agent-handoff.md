@@ -1,3 +1,22 @@
+# Reprise — 4 décembre 2026
+
+## Pilotage par la conversation + signalements (branche `signalements-telegram`)
+
+- Base : `preview` 4c63983 + correctif `correctif-mairie-batna` 024b275 (PR #77, migration de données `20261204_100000_correctif_mairie_batna`).
+- Livré (code écrit et testé localement, NON déployé) :
+  - Agent conversationnel multi-étapes (`communication/remote/agent.ts`), repli `understand`, modèle `AI_AGENT_MODEL`.
+  - Fils de travail par compte (`platform/threads`, collection `work-threads`) : continuité Telegram ↔ IA (MCP) ; actions `mes_travaux_en_cours`, `voir_travail`, `reprendre_travail`, `terminer_travail`, `lien_de_confirmation`.
+  - Lien de confirmation signé universel `/api/confirmer` (compte patron/admin connecté, usage unique, 7 jours) ; boutons et liens passent par `applySigned`.
+  - Signalements (`annuaire` : collection `signalements`, `traiter_signalement`, `modifier_signalement`, `envoyer_reponse_signalement`), gestes /admin, blocage des valeurs retirées dans `importPlaces` (défaut corrigé).
+  - Bilan du matin `/api/bilan` (cron 7 h UTC), `/bilan`, destinataires réglables (défaut patron = Saïd), interrupteur dans Commandes.
+  - Parité admin ↔ conversation : `src/parity.ts` + test ; règle 9 dans `AGENTS.md`.
+  - Migrations : schéma `20261204_110000_pilotage_conversationnel` ; données `20261204_120000_signalement_mairie_batna` (signalement historique qui bloque le numéro et le site du commerce).
+- Vérifié en local (Postgres 16 + PostGIS, base neuve) : `payload migrate` OK ; `migrate:data` OK — « Mairie de Batna (n° 11008) : champs vidés — phone, website » puis signalement historique créé ; page `/adresses/mairie-de-batna` sans le numéro ni le site ; `/api/confirmer` 401 sans session ; `/api/bilan` 401 sans clé, `succeeded` avec clé (TELEGRAM_BOT_TOKEN absent en local) ; `/admin/collections/signalements` 200.
+- Commandes : `pnpm check` OK (749 fichiers) ; `pnpm test` 107 fichiers / 711 tests OK ; `pnpm lint` 0 erreur ; `pnpm build` OK (configuration par défaut).
+- Non vérifié : `pnpm test:e2e`, build avec `DALIL_PLUGINS=agents,cockpit,communication` (CI), agent avec une vraie clé IA, envoi Resend réel, boutons Telegram réels.
+- Après déploiement : aucune variable obligatoire nouvelle (`AI_AGENT_MODEL` facultative) ; cron `/api/bilan` ajouté à `vercel.json` ; relier le compte de Saïd à Telegram (Identifiant Telegram) ; activer la validation en deux étapes Telegram (Saïd, Rad).
+- Prochaine action : push unique de la branche, PR vers `preview`, CI, test sur preview.mydalil.com, feu vert de Rad, promotion vers `main`.
+
 # Reprise — 25 novembre 2026
 
 ## Mise à jour — 26 novembre 2026 : deux erreurs de /etat corrigées

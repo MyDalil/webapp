@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ActionContext } from '@/platform/actions/types'
+
+vi.mock('server-only', () => ({}))
+// Base en mémoire : seulement ce que le fil de travail utilise (find par compte et état, create, update, findByID).
+type Row = Record<string, unknown> & { id: number }
+const rows = new Map<number, Row>()
+let seq = 0
+let clock = Date.parse('2026-12-04T09:00:00Z')
+const fake = {
+  find: async ({ where, limit }: { where: { user?: { equals: number }; and?: Record<string, { equals?: unknown }>[] }; limit: number }) => {
+    const conds = where.and ?? [where as Record<string, { equals?: unknown }>]
+    const docs = [...rows.values()]
+      .filter((r) => conds.every((c) => Object.entries(c).every(([k, v]) => (v.equals === undefined ? true : r[k] === v.equals))))
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+      .slice(0, limit)
+    return { docs }
+  },
+  create: async ({ data }: { data: Record<string, unknown> }) => {
+    const r = { ...data, id: ++seq, updatedAt: new Date(clock++).toISOString() } as Row
+    rows.set(r.id, r)
+    return r
+  },
+  update: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
+    const r = { ...rows.get(id)!, ...data, updatedAt: new Date(clock++).toISOString() } as Row
+    rows.set(id, r)
+    return r
+  },
+  findByID: async ({ id }: { id: number }) => rows.get(id) ?? null,
+}
+vi.mock('@/platform/http', () => ({ payload: async () => fake }))
+
+const { threadActions } = await import('./actions')
+const { currentThread, record, traceAction } = await import('./store')
+const act = (n: string) => threadActions.find((a) => a.name === n)!
+const ctx = (channel: string, userId = 1, role: 'patron' | 'editor' = 'patron'): ActionContext => ({ principal: { kind: 'staff', userId, role, name: 'Saïd' }, channel: channel as never, actionId: 'a', lang: 'fr' })
+
+beforeEach(() => {
+  rows.clear()
+  seq = 0
+  process.env.REMOTE_SIGNING_SECRET = 'test-secret-0123456789abcdef0123456789'
+})
+
+describe('continuité multi-canal : le travail appartient au compte, pas au chat', () => {
+  it('commencé sur Telegram → listé et repris par une IA (MCP) → lien de confirmation signé', async () => {
+    const t = await currentThread(fake as never, 1, 'telegram', 'Signalement Mairie de Batna')
+    await record(fake as never, t, { channel: 'telegram', memo: { role: 'user', text: 'Corrige la mairie de Batna', channel: 'telegram' } })
+    await traceAction(fake as never, 1, 'telegram', { title: 'Traiter un signalement', summary: 'Brouillon places-11008', ok: true, ref: 'places-11008', link: 'https://www.mydalil.com/api/confirmer?d=x' })
+
+    const list = (await act('mes_travaux_en_cours').run({}, ctx('mcp'))) as { total: number; fils: { id: number; commenceSur: string; enAttente: { ref: string }[] }[] }
+    expect(list.total).toBe(1)
+    expect(list.fils[0].commenceSur).toBe('telegram')
+    expect(list.fils[0].enAttente.map((p) => p.ref)).toEqual(['places-11008'])
+
+    const resumed = (await act('reprendre_travail').run({ id: list.fils[0].id }, ctx('mcp'))) as { dernierCanal: string; conversation: string[]; etapes: string[] }
+    expect(resumed.dernierCanal).toBe('mcp')
+    expect(resumed.conversation.join('\n')).toContain('[telegram] Équipe : Corrige la mairie de Batna')
+    expect(resumed.etapes.at(-1)).toContain('Repris sur mcp')
+
+    const link = (await act('lien_de_confirmation').run({ action: 'publier_fiche', collection: 'places', id: 11008 }, ctx('mcp'))) as { lien: string }
+    expect(link.lien).toMatch(/\/api\/confirmer\?d=/)
+  })
+  it('et l’inverse : commencé dans une IA, repris sur Telegram ; le fil d’un autre compte est refusé à un rédacteur', async () => {
+    const t = await currentThread(fake as never, 2, 'mcp', 'Newsletter')
+    const back = (await act('reprendre_travail').run({ id: t.id }, ctx('telegram', 2, 'editor'))) as { commenceSur: string; dernierCanal: string }
+    expect(back).toMatchObject({ commenceSur: 'mcp', dernierCanal: 'telegram' })
+    await expect(act('voir_travail').run({ id: t.id }, ctx('telegram', 3, 'editor'))).rejects.toThrow(/autre compte/)
+  })
+  it('/oubli : le fil est clos, la conversation suivante repart d’un fil neuf', async () => {
+    const t = await currentThread(fake as never, 1, 'telegram', 'A')
+    await act('terminer_travail').run({}, ctx('telegram'))
+    const next = await currentThread(fake as never, 1, 'telegram', 'B')
+    expect(next.id).not.toBe(t.id)
+  })
+})

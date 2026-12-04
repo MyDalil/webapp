@@ -6,6 +6,7 @@ import { payload } from '@/platform/http'
 import { getControls, type KillSwitch } from './Controls'
 import { killSwitchUpdate, siteState, type StateInput } from './state'
 import { isSectionKey, normalizeOff, toggleOff } from './sections'
+import { briefCounts, briefText } from './brief'
 
 /**
  * Actions de l’arrêt général (global « Commandes et sécurité ») : état, arrêt, relance.
@@ -67,6 +68,20 @@ export const controlActions: ActionDef[] = [
     readOnly: true,
     input: { type: 'object', properties: {} },
     run: async () => siteState(await gather(await payload())),
+  },
+  {
+    name: 'bilan_du_jour',
+    title: 'Bilan du jour',
+    description: 'Bilan court de DALIL : signalements à corriger et réponses à envoyer, adresses en brouillon, contributions et candidatures des dernières 24 h, confirmations en attente, puis état du site (sauvegarde, erreurs, IA). Lecture seule. Envoyé chaque matin à 8 h (heure d’Alger) sur Telegram.',
+    module: 'platform',
+    access: 'staff',
+    readOnly: true,
+    input: { type: 'object', properties: {} },
+    run: async () => {
+      const p = await payload()
+      const [counts, state] = await Promise.all([briefCounts(p), gather(p).then(siteState)])
+      return { summary: briefText(counts, state.summary), ...counts }
+    },
   },
   {
     name: 'arreter_le_site',

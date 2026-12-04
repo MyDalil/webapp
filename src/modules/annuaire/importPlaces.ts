@@ -1,4 +1,5 @@
 import { latinize } from '@/platform/referentiel/slug'
+import { buildBlockMap, isBlocked, type BlockMap } from './signalementRules'
 import type { Payload, PayloadRequest } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
 import { scorePlace } from './ranking'
@@ -98,6 +99,19 @@ async function bulkCreate(db: Db, rows: Record<string, unknown>[]) {
   }
 }
 
+/** Valeurs bloquées par les signalements publiés ou répondus. Table absente (base en retard) : rien de bloqué. */
+async function loadBlocked(payload: Payload, req: PayloadRequest | undefined): Promise<BlockMap> {
+  try {
+    const r = await payload.find({ collection: 'signalements' as never, req, overrideAccess: true, depth: 0, limit: 10000, pagination: false, where: { statut: { in: ['publie', 'repondu'] } } as never, select: { place: true, champs: true } as never })
+    const rows = (r.docs as unknown as { place: number | { id: number }; champs?: { champ?: string | null; ancienneValeur?: string | null }[] | null }[]).flatMap((d) =>
+      (d.champs ?? []).map((c) => ({ place: typeof d.place === 'object' ? d.place.id : d.place, champ: String(c.champ ?? ''), ancienneValeur: c.ancienneValeur ?? null })),
+    )
+    return buildBlockMap(rows)
+  } catch {
+    return new Map()
+  }
+}
+
 export async function importPlaces(payload: Payload, req: PayloadRequest | undefined, records: ImportRecord[], db?: Db) {
   const ctx = { skipRevalidate: true, skipAudit: true }
   const existing = await payload.find({ collection: 'places', req, overrideAccess: true, limit: 100000, depth: 0, pagination: false, select: { name: true, wilaya: true, sector: true, slug: true, source: true, lat: true, lng: true } as never })
@@ -113,6 +127,8 @@ export async function importPlaces(payload: Payload, req: PayloadRequest | undef
     if (d.lat != null && d.lng != null) where.set(d.id, { lat: Number(d.lat), lng: Number(d.lng) })
     if (d.slug) slugs.add(d.slug)
   }
+  // Valeurs retirées par un signalement publié (petite table, une seule lecture) : jamais remises par un import.
+  const blocked = await loadBlocked(payload, req)
   let created = 0
   let completed = 0
   let skipped = 0
@@ -160,7 +176,7 @@ export async function importPlaces(payload: Payload, req: PayloadRequest | undef
     try {
       if (id) {
         const cur = (await payload.findByID({ collection: 'places', id, req, overrideAccess: true, depth: 0 })) as unknown as Record<string, unknown>
-        const fill = Object.fromEntries(Object.entries(facts).filter(([k, v]) => v !== undefined && (cur[k] === null || cur[k] === undefined || cur[k] === '' || (Array.isArray(cur[k]) && !(cur[k] as unknown[]).length))))
+        const fill = Object.fromEntries(Object.entries(facts).filter(([k, v]) => v !== undefined && !isBlocked(blocked, id, k, v) && (cur[k] === null || cur[k] === undefined || cur[k] === '' || (Array.isArray(cur[k]) && !(cur[k] as unknown[]).length))))
         if (Object.keys(fill).length) {
           await payload.update({ collection: 'places', id, req, overrideAccess: true, context: ctx, data: { ...fill, ...(r.publicBody ? { showContacts: true } : {}) } as never })
           completed++

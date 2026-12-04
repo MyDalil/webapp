@@ -95,3 +95,40 @@ Meta facture les conversations selon le pays et la catégorie du message. Les r�
 ## Vocal et IA
 - `OPENAI_API_KEY` : transcription des vocaux (modèle `gpt-4o-mini-transcribe`). Sans clé : « Vocal non disponible, écrivez votre message. »
 - `ANTHROPIC_API_KEY` : compréhension du langage naturel (équipe seulement ; un visiteur n’appelle jamais l’IA ni la transcription), dans le plafond IA mensuel (`AI_MONTHLY_BUDGET_USD`) ; usage visible dans /admin › Pilotage › Usage IA (« channel »). Sans clé ou au plafond : commandes seulement.
+
+## Pilotage par la conversation (4 déc. 2026)
+
+### Agent à plusieurs étapes
+Un message libre de l’équipe est traité par l’agent (`remote/agent.ts`) : jusqu’à 6 étapes (chercher, lire, préparer,
+proposer) en un seul message. Protocole JSON en texte, indépendant du fournisseur ; modèle réglable par
+`AI_AGENT_MODEL` (défaut : modèle du site, Claude Haiku) ; plafond IA mensuel et usage « channel » comptés. IA
+indisponible : repli sur l’ancien mode (une action), puis commandes seules. Le visiteur reste sans IA.
+
+### Trois niveaux de risque
+- **Lire** : libre.
+- **Modifier** : brouillon seulement (canal distant = brouillon forcé).
+- **Publier, envoyer, payer, supprimer, administrer** : jamais exécuté par l’agent ni par une IA ; bouton signé ou
+  lien signé, compte patron ou admin.
+- **Arrêt général, relance, « Tout couper »** : hors de portée de l’agent (ni exécutés ni proposés).
+- **Obligatoire** : validation en deux étapes activée sur Telegram pour Saïd et Rad (Telegram › Réglages ›
+  Confidentialité › Validation en deux étapes). Un compte Telegram volé donnerait la main sur l’équipe.
+
+### Continuité entre canaux
+Le fil de travail suit le compte (Telegram, WhatsApp, Claude, ChatGPT, Gemini). `/travaux` liste les fils et les
+confirmations en attente ; `/oubli` clôt le fil actif. Détail : `docs/mcp.md`.
+
+### Signalements d’erreur
+- Saïd transfère le message reçu au bot, tel quel (ou `/signalement <texte>`).
+- L’agent appelle `traiter_signalement` : fiche trouvée par la valeur fautive (9 derniers chiffres d’un numéro, hôte
+  d’un site, email), sans relire l’annuaire ; seuls les champs fautifs changent, en brouillon ; signalement enregistré
+  (/admin › Annuaire › Signalements) ; réponse proposée par gabarit fixe.
+- [Publier] (ou lien signé) → « Publié », puis la réponse proposée : la copier et l’envoyer soi-même, ou cliquer
+  « Envoyer la réponse » (envoi unique depuis salam@mydalil.com). Adresse inconnue : `/reponse <n°> nom@exemple.com`.
+- La valeur retirée est bloquée : aucun import ne la remet sur cette fiche.
+- Mêmes gestes dans /admin › Signalements (liens « Publier la correction », « Envoyer la réponse »).
+
+### Bilan du matin et notifications
+- `/api/bilan` (Vercel Cron, 7 h UTC = 8 h à Alger) : signalements, réponses à envoyer, brouillons, contributions et
+  candidatures 24 h, confirmations en attente, état du site. `/bilan` à la demande.
+- Destinataires : /admin › Commandes › « Destinataires Telegram ». Vide = le patron (Saïd) seul. Champ « Équipe »
+  prévu pour les comptes rendus par équipe (pas encore utilisé). Interrupteur « Bilan du matin ».

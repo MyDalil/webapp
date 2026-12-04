@@ -3,6 +3,10 @@
     {
       "path": "/api/taches",
       "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/bilan",
+      "schedule": "0 7 * * *"
     }
   ],
   "git": {
