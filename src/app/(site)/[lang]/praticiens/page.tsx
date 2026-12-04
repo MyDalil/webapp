@@ -9,6 +9,8 @@ import { WILAYAS } from '@/platform/referentiel/catalog'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { tilePhoto } from '@/platform/referentiel/photos'
+import { Icon, iconFor, iconTone } from '@/platform/ui/Icon'
+import { unstable_cache } from 'next/cache'
 
 export const metadata: Metadata = { title: 'Trouver un praticien', description: 'Trouvez un professionnel de santé près de vous : coordonnées, et rendez-vous en ligne chez les praticiens qui le proposent.' }
 export const dynamic = 'force-dynamic'
@@ -17,6 +19,10 @@ type Q = { specialite?: string; wilaya?: string; mode?: string; langue?: string;
 const TZ = 'Africa/Algiers'
 const nextLabel = (iso: string) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso))
 const groups = [...new Set(SPECIALTIES.map((s) => s.group))]
+const shortNext = (iso: string) => new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso))
+/** Ville affichée proprement (« oran » → « Oran », « ain oussara » → « Ain Oussara ») ; la base n’est pas modifiée. */
+const cityLabel = (c?: string | null) => (c ?? '').trim().replace(/(^|[\s'’-])(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase())
+const meta = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ')
 /**
  * Aucun praticien réservable : jamais une page vide (décision de Rad, 2026-10-26).
  * On montre de vrais établissements de santé de l’annuaire (sources ouvertes, statut affiché) : la wilaya choisie d’abord.
@@ -29,19 +35,22 @@ async function healthPlaces(wilaya?: string, specialty?: string): Promise<PlaceC
     const doctor = (p: PlaceCard) => ['Médecins', 'Dentistes'].includes(p.category)
     return [...kept.filter(doctor), ...kept.filter((p) => !doctor(p))].slice(0, 12)
   }
-  const local = wilaya ? pick((await searchPlaces({ sector: 'sante-soins', category, wilaya }, 120)).places) : []
+  const local = wilaya ? pick((await searchPlaces({ sector: 'sante-soins', category, wilaya }, 60)).places) : []
   if (local.length) return local
-  return pick((await searchPlaces({ sector: 'sante-soins', category }, 120)).places)
+  return pick((await searchPlaces({ sector: 'sante-soins', category }, 60)).places)
 }
+// Listes mises en cache : la base n’est lue qu’une fois par heure (lieux) ou toutes les 5 min (créneaux), pas à chaque visite.
+const cachedHealthPlaces = unstable_cache(healthPlaces, ['sante-lieux-v2'], { revalidate: 3600, tags: ['places'] })
+const cachedPractitioners = unstable_cache((q: Parameters<typeof searchPractitioners>[0]) => searchPractitioners(q), ['sante-praticiens-v2'], { revalidate: 300, tags: ['practitioners'] })
 
 async function Practitioners({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<Q> }) {
   const q = await searchParams
   const { lang: raw } = await params
   const lang = isLang(raw) ? raw : 'fr'
-  const results = await searchPractitioners({ specialty: q.specialite, wilaya: q.wilaya, mode: q.mode, language: q.langue, text: q.q?.slice(0, 80) })
+  const results = await cachedPractitioners({ specialty: q.specialite, wilaya: q.wilaya, mode: q.mode, language: q.langue, text: q.q?.slice(0, 80) })
   const wilaya = q.wilaya ? WILAYAS.find((w) => String(w.code) === q.wilaya)?.name : null
   // Une seule liste (Rad, 2026-11-15) : les praticiens réservables en ligne, puis les médecins de l’annuaire. Jamais de page vide.
-  const nearby = await healthPlaces(q.wilaya, q.specialite)
+  const nearby = await cachedHealthPlaces(q.wilaya, q.specialite)
   return (
     <div className="praticiens">
       <section className="praticiens-hero">
@@ -110,38 +119,32 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
           </p>
         )}
         {results.length > 0 && (
-          <ul className="praticien-list">
+          <ul className="pc-list">
             {results.map((p) => (
-              <li key={p.slug} className="praticien-card">
-                <div className="praticien-photo" {...lazyBg(tilePhoto(p.photo))} aria-hidden="true">
-                  {!p.photo && p.name.replace(/^Dr\.?\s*/i, '').charAt(0)}
-                </div>
-                <div className="praticien-body">
-                  <Link href={`/praticiens/${p.slug}`}>
-                    <h2>{p.name}</h2>
+              <li key={p.slug} className="pc pc-bookable">
+                {p.photo ? (
+                  <span className="pc-ico pc-photo" {...lazyBg(tilePhoto(p.photo))} aria-hidden="true" />
+                ) : (
+                  <span className="pc-ico ico-dot" style={{ ['--ic' as string]: iconTone('stethoscope') }} aria-hidden="true">
+                    <Icon name="stethoscope" />
+                  </span>
+                )}
+                <div className="pc-body">
+                  <Link className="pc-link" href={`/praticiens/${p.slug}`}>
+                    <h3 className="pc-name">{p.name}</h3>
                   </Link>
-                  <p>{p.specialties.map(specialtyLabel).join(' · ')}{p.specialties.some(isComplementary) ? ' (pratique complémentaire)' : ''}</p>
-                  <p className="muted-line">{[p.address, p.city].filter(Boolean).join(', ')}</p>
-                  <div className="praticien-tags">
-                    {p.demo && <span className="chip chip-plain">Exemple</span>}
-                    {p.verified && <span className="chip">Identité et diplôme vérifiés</span>}
-                    {p.modes.includes('visio') && <span className="chip">Visio</span>}
-                    {p.fee && <span className="chip chip-plain">{p.fee}</span>}
-                    {!!p.languages.length && <span className="chip chip-plain">{p.languages.map(languageLabel).join(' · ')}</span>}
-                  </div>
+                  <p className="pc-meta">{meta(p.specialties.map(specialtyLabel).join(', ') + (p.specialties.some(isComplementary) ? ' (complémentaire)' : ''), cityLabel(p.city))}</p>
+                  <p className="pc-tags">
+                    {p.demo && <span className="pc-tag">Exemple</span>}
+                    {p.verified && <span className="pc-tag pc-tag-ok">Vérifié</span>}
+                    {p.modes.includes('visio') && <span className="pc-tag">Visio</span>}
+                    {p.fee && <span className="pc-tag">{p.fee}</span>}
+                    {!!p.languages.length && <span className="pc-tag">{p.languages.map(languageLabel).join(' · ')}</span>}
+                  </p>
                 </div>
-                <div className="praticien-next">
-                  {p.next ? (
-                    <>
-                      <small>Prochaine disponibilité</small>
-                      <b>{nextLabel(p.next)}</b>
-                    </>
-                  ) : (
-                    <small>Pas de disponibilité dans les 30 jours</small>
-                  )}
-                  <Link className="button primary" href={`/praticiens/${p.slug}`}>
-                    Prendre rendez-vous
-                  </Link>
+                <div className="pc-side">
+                  {p.next ? <small className="pc-next" title={nextLabel(p.next)}>{shortNext(p.next)}</small> : <small className="pc-next pc-next-none">Complet 30 j</small>}
+                  <span className="pc-cta"><span className="pc-cta-t">Rendez-vous</span></span>
                 </div>
               </li>
             ))}
@@ -151,32 +154,31 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
           <h2>{wilaya ? `Médecins et établissements à ${wilaya}` : 'Médecins et établissements de santé'}</h2>
           <p>Appelez directement ou préparez votre visite. Le rendez-vous en ligne s’ajoute dès qu’un praticien rejoint DALIL.</p>
           {!!nearby.length && (
-            <ul className="praticien-list">
-              {nearby.map((p) => (
-                <li key={p.slug} className="praticien-card">
-                  <div className="praticien-photo" {...lazyBg(p.photo && !p.photo.includes('/images/lieu') ? tilePhoto(p.photo) : null)} aria-hidden="true">
-                    {(!p.photo || p.photo.includes('/images/lieu')) && p.name.replace(/^(Dr\.?|Docteur|Cabinet|Clinique)\s*/i, '').charAt(0).toUpperCase()}
-                  </div>
-                  <div className="praticien-body">
-                    <Link href={`/adresses/${p.slug}`}>
-                      <h3>{p.name}</h3>
-                    </Link>
-                    <p>{p.category}</p>
-                    <p className="muted-line">{p.city}</p>
-                    <div className="praticien-tags">
-                      <span className="chip chip-plain">Annuaire DALIL</span>
-                      {!!p.languages.length && <span className="chip chip-plain">{p.languages.map(languageLabel).join(' · ')}</span>}
+            <ul className="pc-list">
+              {nearby.map((p) => {
+                const photo = p.photo && !p.photo.includes('/images/lieu') ? tilePhoto(p.photo) : null
+                const icon = iconFor(p.category, 'stethoscope')
+                return (
+                  <li key={p.slug} className="pc praticien-card">
+                    {photo ? (
+                      <span className="pc-ico pc-photo" {...lazyBg(photo)} aria-hidden="true" />
+                    ) : (
+                      <span className="pc-ico ico-dot" style={{ ['--ic' as string]: iconTone(icon) }} aria-hidden="true">
+                        <Icon name={icon} />
+                      </span>
+                    )}
+                    <div className="pc-body">
+                      <Link className="pc-link" href={`/adresses/${p.slug}`}>
+                        <h3 className="pc-name">{p.name}</h3>
+                      </Link>
+                      <p className="pc-meta">{meta(p.category === 'Médecins' ? null : p.category, cityLabel(p.city))}</p>
                     </div>
-                  </div>
-                  <div className="praticien-next">
-                    <small>Prise de contact</small>
-                    <b>Sur appel</b>
-                    <Link className="button primary" href={`/adresses/${p.slug}`}>
-                      Voir la fiche et appeler
-                    </Link>
-                  </div>
-                </li>
-              ))}
+                    <div className="pc-side">
+                      <span className="pc-cta"><span className="pc-cta-t">Voir</span></span>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
           <p>

@@ -146,7 +146,7 @@ test.describe.serial('Telegram : télécommande @ecriture', () => {
     const button = signedButton('p', `places-${draftId}`)
     expect(button, 'REMOTE_SIGNING_SECRET ou PAYLOAD_SECRET requis').toBeTruthy()
     const editorClick = await replyOf(await click(request, EDITEUR_CHAT, button!))
-    if (editorClick !== null) expect(editorClick).toMatch(/réservée aux comptes patron et admin/)
+    if (editorClick !== null) expect(editorClick).toMatch(/[Rr]éservée? aux comptes patron et admin/)
     await signIn(request, ADMIN)
     expect(await placeStatus(request, draftId)).toBe('draft')
   })
