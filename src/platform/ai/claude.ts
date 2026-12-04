@@ -1,4 +1,5 @@
 import 'server-only'
+import { getVercelOidcToken } from '@vercel/oidc'
 
 /**
  * Appel minimal à l’API d’Anthropic (sans SDK) : un message, réponse courte, délai maximal.
@@ -10,7 +11,23 @@ export const PRICE_MICROS = { input: 0.1, output: 0.5 }
 /** Haiku 5.5 réfléchit avant de répondre : marge de jetons pour la réflexion, en plus de la réponse. */
 const THINKING_MARGIN = 1024
 
-export const aiConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY)
+/** Sur Vercel : passerelle IA de Vercel, authentifiée par le jeton OIDC du projet (aucune clé à gérer, facturée sur le compte Vercel). Ailleurs : clé Anthropic directe. */
+export const aiConfigured = () => Boolean(process.env.VERCEL || process.env.ANTHROPIC_API_KEY)
+
+/** Identifiant passerelle : claude-haiku-5-5 → anthropic/claude-haiku-5.5. */
+export const gatewayModel = (m: string) => (m.includes('/') ? m : `anthropic/${m.replace(/-(\d+)-(\d+)$/, '-$1.$2')}`)
+
+async function endpoint(model: string): Promise<{ url: string; key: string; model: string } | null> {
+  if (process.env.VERCEL) {
+    try {
+      return { url: 'https://ai-gateway.vercel.sh/v1/messages', key: await getVercelOidcToken(), model: gatewayModel(model) }
+    } catch (e) {
+      console.error(`[ia] jeton OIDC indisponible : ${(e as Error).message}`)
+    }
+  }
+  const key = process.env.ANTHROPIC_API_KEY
+  return key ? { url: 'https://api.anthropic.com/v1/messages', key, model } : null
+}
 
 export type AiReply = { text: string; inputTokens: number; outputTokens: number }
 
@@ -19,36 +36,24 @@ export type ClaudeContent = string | Array<{ type: 'text'; text: string } | { ty
 
 /** `model` : modèle à appeler (défaut AI_MODEL) ; l’agent conversationnel le règle par AI_AGENT_MODEL. */
 export async function callClaude(system: string, user: ClaudeContent, maxTokens: number, timeoutMs = 9000, model: string = AI_MODEL): Promise<AiReply | null> {
-  const key = process.env.ANTHROPIC_API_KEY
-  if (!key) return null
+  const ep = await endpoint(model)
+  if (!ep) return null
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-  const post = (withEffort: boolean) =>
-    fetch('https://api.anthropic.com/v1/messages', {
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      headers: { 'content-type': 'application/json', 'x-api-key': ep.key, authorization: `Bearer ${ep.key}`, 'anthropic-version': '2023-06-01' },
       // Pas de `temperature` (refusée par Haiku 5.5) ; effort faible : tâches courtes et cadrées.
-      body: JSON.stringify({ model, max_tokens: maxTokens + THINKING_MARGIN, ...(withEffort ? { output_config: { effort: 'low' } } : {}), system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model: ep.model, max_tokens: maxTokens + THINKING_MARGIN, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] }),
     })
-  try {
-    let res = await post(true)
-    // Paramètre refusé par ce modèle : on relance une fois sans réglage d’effort.
-    if (res.status === 400) {
-      const body = await res.text()
-      console.error(`[ia] 400 ${model} : ${body.slice(0, 300)}`)
-      res = await post(false)
-    }
-    if (!res.ok) {
-      console.error(`[ia] échec HTTP ${res.status} ${model} : ${(await res.text()).slice(0, 300)}`)
-      return null
-    }
+    if (!res.ok) return null
     const d = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } }
     if (d.stop_reason === 'refusal') return null
     const text = (d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('').trim()
     return { text, inputTokens: d.usage?.input_tokens ?? 0, outputTokens: d.usage?.output_tokens ?? 0 }
-  } catch (e) {
-    console.error(`[ia] appel interrompu ${model} : ${(e as Error).name} ${(e as Error).message}`)
+  } catch {
     return null
   } finally {
     clearTimeout(timer)
