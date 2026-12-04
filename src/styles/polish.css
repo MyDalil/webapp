@@ -17,7 +17,7 @@
   .chat .chat-form { grid-template-columns: 1fr; }
   .chat .chat-form .button { width: 100%; }
   .praticiens-search { grid-template-columns: 1fr; }
-  .praticiens-empty { padding: 32px 20px; }
+  .praticiens-empty { padding: 28px 12px; }
   .praticiens-empty h2 { font-size: 1.45rem; line-height: 1.15; }
   .place-row .place-type { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
@@ -88,3 +88,11 @@
 /* Contribuer : cases à cocher à leur taille, texte à côté (les styles du prototype élargissent tous les champs) */
 .contribution-form .contribution-check { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; }
 .contribution-form .contribution-check input[type="checkbox"] { width: 20px !important; height: 20px !important; min-height: 0 !important; margin: 2px 0 0 !important; padding: 0 !important; flex: 0 0 20px; accent-color: var(--green); }
+
+/* Bouton « Demandez à DALIL » sur mobile (4 déc. 2026) : plus petit, au-dessus de la zone sûre iOS ; le contenu garde une marge pour ne jamais être caché en fin de page. */
+@media (max-width: 760px) {
+  .assistant-dock:not(.expanded) { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .assistant-orb { width: 46px; height: 46px; font-size: 1rem; opacity: .94; }
+  .assistant-orb svg { width: 20px; height: 20px; }
+  body:not([data-route="admin"]):not([data-route="operations"]) { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+}
