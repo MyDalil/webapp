@@ -3,7 +3,7 @@ import { isAdmin, isAdminUser, isStaff } from '@/platform/access'
 import { SITE, TEAM, esc, layout, send, sendBatch, unsubscribe } from '@/platform/mail'
 import { renderBody } from './digest'
 
-const render = (doc: { title: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }, footer?: string) =>
+export const renderCampaign = (doc: { title: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }, footer?: string) =>
   layout(
     esc(doc.title),
     renderBody(doc.body),
@@ -15,7 +15,7 @@ const render = (doc: { title: string; body: string; ctaLabel?: string | null; ct
 const dispatch: CollectionAfterChangeHook = async ({ doc, req, context }) => {
   if (context.dispatching) return doc
   if (doc.sendTest) {
-    await send(TEAM, `[TEST] ${doc.subject}`, render(doc, 'Ceci est un envoi de test.'))
+    await send(TEAM, `[TEST] ${doc.subject}`, renderCampaign(doc, 'Ceci est un envoi de test.'))
     await req.payload.update({ collection: 'campaigns', id: doc.id, data: { sendTest: false }, context: { dispatching: true }, req, overrideAccess: true })
   }
   if (doc.sendNow && !doc.sentAt) {
@@ -31,7 +31,7 @@ const dispatch: CollectionAfterChangeHook = async ({ doc, req, context }) => {
       .filter((s) => s.unsubToken)
       .map((s) => {
         const u = unsubscribe(s.unsubToken as string)
-        return { to: s.email, subject: doc.subject, html: render(doc, u.footer), headers: u.headers }
+        return { to: s.email, subject: doc.subject, html: renderCampaign(doc, u.footer), headers: u.headers }
       })
     const sent = await sendBatch(messages)
     await req.payload.update({
