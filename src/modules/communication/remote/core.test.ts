@@ -265,3 +265,14 @@ describe('confirmation universelle : bouton ET lien signé', () => {
     expect(reportFollowUp({ summary: 'ok' })).toBeNull()
   })
 })
+
+describe('boutons de liens', () => {
+  it('fiche + itinéraire pour 3 lieux au plus, puis tous les résultats', async () => {
+    const { linkButtons } = await import('./core')
+    const r = { page_conseillee: 'https://www.mydalil.com/recherche?q=x', resultats: [1, 2, 3, 4].map((i) => ({ titre: `Lieu ${i}`, url: `https://www.mydalil.com/adresses/l${i}`, itineraire: `https://www.google.com/maps/dir/?api=1&destination=l${i}` })) }
+    const rows = linkButtons([r])
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toEqual([{ text: '📍 Lieu 1', url: 'https://www.mydalil.com/adresses/l1' }, { text: '🧭 Itinéraire', url: 'https://www.google.com/maps/dir/?api=1&destination=l1' }])
+    expect(rows[3]).toEqual([{ text: '🔎 Tous les résultats', url: 'https://www.mydalil.com/recherche?q=x' }])
+  })
+})
