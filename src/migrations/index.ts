@@ -79,6 +79,7 @@ import * as migration_20261204_110000_pilotage_conversationnel from './20261204_
 import * as migration_20261204_120000_signalement_mairie_batna from './20261204_120000_signalement_mairie_batna';
 import * as migration_20261204_130000_neon_base_verite from './20261204_130000_neon_base_verite';
 import * as migration_20261204_140000_import_base_verite from './20261204_140000_import_base_verite';
+import * as migration_20261205_114942_rappels_equipe from './20261205_114942_rappels_equipe';
 
 export const migrations = [
   {
@@ -474,7 +475,7 @@ export const migrations = [
   {
     up: migration_20261204_120000_signalement_mairie_batna.up,
     down: migration_20261204_120000_signalement_mairie_batna.down,
-    name: '20261204_120000_signalement_mairie_batna'
+    name: '20261204_120000_signalement_mairie_batna',
   },
   {
     up: migration_20261204_130000_neon_base_verite.up,
@@ -485,5 +486,10 @@ export const migrations = [
     up: migration_20261204_140000_import_base_verite.up,
     down: migration_20261204_140000_import_base_verite.down,
     name: '20261204_140000_import_base_verite',
+  },
+  {
+    up: migration_20261205_114942_rappels_equipe.up,
+    down: migration_20261205_114942_rappels_equipe.down,
+    name: '20261205_114942_rappels_equipe'
   },
 ];

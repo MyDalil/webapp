@@ -4,6 +4,9 @@ export { handleInbound, identify, applySigned, askConfirm, reportFollowUp, type 
 export { runAgent, type AgentOutcome, type AgentDeps } from './remote/agent'
 export { parseRemote, AIDE_EQUIPE, AIDE_PUBLIC } from './remote/parse'
 export { whatsappConfigured, verifySignature, verifyChallenge, handleWhatsapp } from './whatsapp/webhook'
-export { actions as communicationActions } from './actions'
+import { actions } from './actions'
+import { reminderActions } from './rappels'
+export const communicationActions = [...actions, ...reminderActions]
+export { sendDueReminders } from './rappels'
 export { finalizeLink, verifyFinalizeToken, finalizePhoneHash, type FinalizeToken } from './remote/finalize'
 export { normalizePhone } from './remote/validate'
