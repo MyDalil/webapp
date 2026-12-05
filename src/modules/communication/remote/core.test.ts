@@ -136,6 +136,20 @@ describe('confirmation des actions d’administration', () => {
     expect(readConfirmRef('d-no-9')).toEqual({ name: 'decider_revendication', input: { id: 9, decision: 'refusee', confirmer: true } })
     expect(readConfirmRef('d-oui-9')).toBeNull()
     expect(readConfirmRef('v-3')).toEqual({ name: 'valider_paiement', input: { id: 3, confirmer: true } })
+    expect(confirmRef('valider_savoir_faire', { id: 7 })).toBe('g-7')
+    expect(readConfirmRef('o-7')).toEqual({ name: 'refuser_savoir_faire', input: { id: 7, confirmer: true } })
+    expect(readConfirmRef('i-7')).toEqual({ name: 'retirer_savoir_faire', input: { id: 7, confirmer: true } })
+  })
+  it('savoir-faire proposé : question, boutons signés Oui (valider) et Non (refuser), lien', async () => {
+    const { askConfirm } = await import('./core')
+    const ask = askConfirm({ name: 'valider_savoir_faire', title: 'Corriger un numéro signalé' }, { id: 7 })
+    expect(ask.text).toMatch(/^Souhaites-tu que je mette ça en place \?\n« Corriger un numéro signalé » \(n° 7\)/)
+    expect(ask.ref).toBe('g-7')
+    expect(ask.link).toContain('/api/confirmer')
+    const [oui, non] = ask.buttons![0]
+    expect(oui.text).toContain('Oui')
+    expect(verifyCallback(oui.data)).toEqual({ op: 'x', ref: 'g-7' })
+    expect(verifyCallback(non.data)).toEqual({ op: 'x', ref: 'o-7' })
   })
 })
 

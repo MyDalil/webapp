@@ -62,6 +62,7 @@ Les métiers communiquent par leurs portes et par les hooks Payload (événement
 - Chaque module apprend en enrichissant **son** `DECISIONS.md` et **ses** `skills/` au fil des chantiers.
 - Une règle qui concerne plusieurs modules remonte dans ce fichier.
 - Toute évolution de mémoire passe par un commit relu (preview), jamais modifiée silencieusement.
+- Exception (5 déc. 2026, décision de Rad) : le **savoir-faire de l’agent** de pilotage vit dans Neon (collection `savoir-faire`, `src/platform/savoir/`). L’agent propose, Rad ou Saïd valide d’un clic signé : ce clic tient lieu de relecture. Texte simple, lu par tout modèle (Telegram, WhatsApp, MCP). Il guide l’agent sans lui donner de droit ; publier, envoyer, payer restent confirmés par un humain.
 
 ## Skills
 - Format ouvert `SKILL.md` (dossier par skill, en-tête `name` + `description`).

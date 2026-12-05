@@ -10,6 +10,7 @@ import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
 import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
+import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from './media'
 import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, resolveAction, textInput } from './parse'
@@ -216,6 +217,7 @@ const confirmLabel = (name: string) => (name === 'envoyer_reponse_signalement' ?
  * toute IA). Publier une fiche passe par le bouton « p » (garde « fiche modifiée depuis »).
  */
 export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<string, unknown>): { text: string; buttons?: Button[][]; link: string | null; ref: string | null } {
+  if (a.name === 'valider_savoir_faire') return askSavoir(a.title, input)
   const publish = a.name === 'publier_fiche' && typeof input.collection === 'string' && Number.isInteger(input.id)
   const op: CallbackOp = publish ? 'p' : 'x'
   const ref = publish ? `${input.collection}-${input.id}` : confirmRef(a.name, input)
@@ -223,6 +225,32 @@ export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<s
   const link = ref ? confirmUrl(op, ref) : null
   if (data) return { text: `À confirmer : ${a.title} (${ref}).${link ? `\nOu par lien (tout appareil, 7 jours, usage unique) : ${link}` : ''}`, buttons: [[{ text: confirmLabel(a.name), data }]], link, ref }
   return { text: ref ? SIGNING_OFF : `« ${a.title} » se fait dans /admin : ${SITE}/admin`, link: null, ref }
+}
+
+/**
+ * Savoir-faire proposé par l’agent : « Souhaites-tu que je mette ça en place ? » avec [Oui] [Non] signés
+ * (valider_savoir_faire / refuser_savoir_faire) et le lien signé pour tout autre appareil.
+ */
+export function askSavoir(titre: string, input: Record<string, unknown>): { text: string; buttons?: Button[][]; link: string | null; ref: string | null } {
+  const ref = confirmRef('valider_savoir_faire', input)
+  const no = confirmRef('refuser_savoir_faire', input)
+  const yes = ref ? signCallback('x', ref) : null
+  const nope = no ? signCallback('x', no) : null
+  const link = ref ? confirmUrl('x', ref) : null
+  if (!yes) return { text: ref ? SIGNING_OFF : `Savoir-faire à valider dans /admin : ${SITE}/admin/collections/savoir-faire`, link: null, ref }
+  const row: Button[] = [{ text: '✅ Oui, mets-le en place', data: yes }]
+  if (nope) row.push({ text: 'Non', data: nope })
+  return { text: `Souhaites-tu que je mette ça en place ?\n« ${titre} » (n° ${String(input.id)})${link ? `\nOu par lien (tout appareil, 7 jours, usage unique) : ${link}` : ''}`, buttons: [row], link, ref }
+}
+
+/** Savoir-faire validés utiles pour ce message (jamais bloquant : liste vide en cas d’erreur). */
+async function savoirFor(payload: Payload, text: string): Promise<Savoir[]> {
+  try {
+    return pertinents(await valides(payload), text)
+  } catch (e) {
+    console.error('[agent] savoir-faire illisibles', e)
+    return []
+  }
 }
 
 /**
@@ -234,6 +262,7 @@ async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Prin
   let thread: Thread | null = await currentThread(payload, principal.userId, msg.channel, text.slice(0, 80)).catch(() => null)
   if (thread) thread = await record(payload, thread, { channel: msg.channel, title: text.slice(0, 80), memo: { role: 'user', text, channel: msg.channel }, step: { kind: 'message', channel: msg.channel, text } }).catch(() => thread)
   const seen: unknown[] = []
+  const savoir = await savoirFor(payload, text)
   const outcome = await runAgent(text, actions, (thread?.memory ?? []).slice(0, -1), {
     call: (system, user) => budgetedCall(system, user, 800, agentModel(), 8000),
     run: async (name, input) => {
@@ -241,8 +270,9 @@ async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Prin
       seen.push(r)
       return r
     },
-  })
+  }, { savoir: savoir.map((s) => ({ id: s.id, texte: bloc(s) })) })
   if (!outcome) return null
+  if (outcome.applied.length) await noterUsages(payload, outcome.applied, savoir).catch((e) => console.error('[agent] usage savoir-faire non noté', e))
   return deliver(payload, msg, principal, outcome, thread, reply, linkButtons(seen))
 }
 

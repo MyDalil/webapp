@@ -1,3 +1,19 @@
+# Reprise — 5 décembre 2026 (fin d'après-midi)
+
+## Bot pilote, livraison 1 : mémoire et savoir-faire — branche `bot-savoir-faire`
+
+- Base : `preview` 5fd0e86. Décision de Rad : savoir-faire dans Neon, le clic signé tient lieu de relecture (règle ajoutée à `AGENTS.md`).
+- Code écrit (NON poussé, NON déployé) :
+  - `src/platform/savoir/` : collection `savoir-faire` (proposé → validé, refusé, retiré), actions `proposer_savoir_faire`, `valider_savoir_faire`, `refuser_savoir_faire`, `retirer_savoir_faire`, `lister_savoir_faire` ; sélection sans IA pour un message ; cache 5 min ; compteur d'utilisations.
+  - Orchestrateur unique `remote/agent.ts` : savoir-faire validés ajoutés à la consigne ; une proposition au plus par demande ; confirmation demandée par l'action (`aConfirmer`) ; usages = numéros cités par le modèle.
+  - `core.ts` : `askSavoir` — « Souhaites-tu que je mette ça en place ? » + [Oui, mets-le en place] [Non] signés + lien `/api/confirmer`.
+  - Codes signés `g` (valider), `o` (refuser), `i` (retirer) ; `lien_de_confirmation` accepte valider et retirer ; parité `savoir-faire` ; consignes MCP équipe.
+  - Migration additive `20261205_122025_savoir_faire_agent` (table, 2 énumérations, colonne `payload_locked_documents_rels`) ; `payload-types.ts` régénéré.
+- Vérifié en local : `pnpm check` OK ; tests ciblés OK (savoir, remote, parité, actions). Non lancé en local (consigne de Rad) : suite complète, build, e2e → CI.
+- Non vérifié : migration sur base neuve (CI), tour réel avec l'IA (passerelle Vercel), boutons Telegram réels.
+- Prochaine action : feu vert de Rad → un seul push, PR vers `preview`, CI, essai sur preview (« corrige le numéro de … » puis [Oui]), puis promotion vers `main` regroupée avec #105 si Rad le décide.
+- Livraisons suivantes (à cadrer avec Rad) : savoir-faire par domaine/rubrique, actions déclenchées par un savoir-faire, revue hebdomadaire des savoir-faire peu utilisés.
+
 # Reprise — 5 décembre 2026 (après-midi)
 
 ## Coûts Vercel + rappels de l'équipe — branche `couts-fiches-rappels`
