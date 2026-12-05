@@ -52,7 +52,21 @@ export type OgFiche = {
   rtl?: boolean
 }
 
-export async function ficheOgImage(f: OgFiche) {
+/**
+ * Rendu protégé : un caractère que le moteur d’image ne sait pas tracer faisait planter l’aperçu (erreur 500, « codePointAt »).
+ * En cas d’échec, on rend l’aperçu sans photo ni texte de la fiche (marque DALIL seule) plutôt qu’une erreur.
+ */
+export async function ficheOgImage(f: OgFiche): Promise<Response> {
+  try {
+    const buf = await (await renderFiche(f)).arrayBuffer()
+    return new Response(buf, { headers: { 'content-type': OG_CONTENT_TYPE } })
+  } catch (e) {
+    console.error(`[apercu] rendu impossible, aperçu de secours : ${(e as Error).message}`)
+    return renderFiche({ title: 'DALIL — Guide de l’Algérie' })
+  }
+}
+
+async function renderFiche(f: OgFiche) {
   const [fonts, photo, mark] = await Promise.all([fontsReady, photoData(f.photo), markReady])
   const title = f.title.length > 70 ? `${f.title.slice(0, 68)}…` : f.title
   const family = 'Manrope, Inter, "IBM Plex Sans Arabic"'

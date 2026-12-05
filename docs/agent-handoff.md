@@ -1,3 +1,16 @@
+# Reprise — 5 décembre 2026
+
+## IA du bot Telegram en panne (« IA indisponible ») — branche `correctif-ia-passerelle`
+
+- Constat (bot @MyDalil_bot, 4–5 déc.) : toute demande libre → « IA indisponible : utilisez les commandes » ; bilan : « traductions-manquantes en échec : échec de l’IA ».
+- Cause 1 (journaux Vercel production) : `callClaude` préparait l’adresse de la passerelle Vercel (`ai-gateway.vercel.sh`) mais appelait toujours `api.anthropic.com` → 401 « invalid x-api-key » (jeton OIDC envoyé à Anthropic).
+- Cause 2 : la fusion de la PR #86 avait effacé la journalisation des échecs et la relance sans `output_config` de la PR #84 → échecs muets.
+- Correctif (`src/platform/ai/claude.ts`) : appel à `ep.url` ; passerelle = `Authorization: Bearer`, Anthropic direct = `x-api-key` ; journalisation et relance rétablies. Tests : `claude.gateway.test.ts` (4 tests, 2 échouent sans le correctif).
+- Aperçus de liens des adresses (`codePointAt`, 15 occurrences du 20/11 au 01/12) : non reproduit en local ; `ficheOgImage` rend maintenant dans un `try` et sert l’aperçu de secours DALIL en cas d’échec (plus d’erreur 500).
+- Hors périmètre, connu : `modules/agents/runtime/llm.ts` appelle encore Anthropic en direct avec `ANTHROPIC_API_KEY` (extra `agents`, éteint par défaut).
+- Vérifié : `pnpm check` OK (757 fichiers), `pnpm test` 109 fichiers / 718 tests OK, `pnpm lint` 0 erreur. Non vérifié : appel réel à la passerelle (seulement sur Vercel), build, e2e (CI).
+- Prochaine action : feu vert de Rad → push unique, PR vers `preview`, CI, essai d’une phrase libre au bot sur preview, puis promotion vers `main`.
+
 # Reprise — 4 décembre 2026
 
 ## Pilotage par la conversation + signalements (branche `signalements-telegram`)
