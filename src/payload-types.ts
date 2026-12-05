@@ -104,6 +104,7 @@ export interface Config {
     campaigns: Campaign;
     'telegram-posts': TelegramPost;
     'bot-sessions': BotSession;
+    rappels: Rappel;
     members: Member;
     'visitor-sessions': VisitorSession;
     users: User;
@@ -164,6 +165,7 @@ export interface Config {
     campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
     'telegram-posts': TelegramPostsSelect<false> | TelegramPostsSelect<true>;
     'bot-sessions': BotSessionsSelect<false> | BotSessionsSelect<true>;
+    rappels: RappelsSelect<false> | RappelsSelect<true>;
     members: MembersSelect<false> | MembersSelect<true>;
     'visitor-sessions': VisitorSessionsSelect<false> | VisitorSessionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -2230,7 +2232,7 @@ export interface Campaign {
   subject: string;
   title: string;
   /**
-   * Une ligne vide sépare les paragraphes.
+   * Une ligne vide sépare les paragraphes. Une ligne [[carte|…]] devient une carte avec photo et liens (fiche, itinéraire) ; la supprimer retire la carte.
    */
   body: string;
   ctaLabel?: string | null;
@@ -2301,6 +2303,23 @@ export interface BotSession {
     | boolean
     | null;
   expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rappels".
+ */
+export interface Rappel {
+  id: number;
+  texte: string;
+  /**
+   * Envoyé sur Telegram à l’équipe la nuit qui suit cette date (2 h UTC).
+   */
+  echeance: string;
+  statut: 'a_envoyer' | 'envoye' | 'annule';
+  auteur?: string | null;
+  envoyeLe?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2917,6 +2936,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'bot-sessions';
         value: number | BotSession;
+      } | null)
+    | ({
+        relationTo: 'rappels';
+        value: number | Rappel;
       } | null)
     | ({
         relationTo: 'members';
@@ -4036,6 +4059,19 @@ export interface BotSessionsSelect<T extends boolean = true> {
   step?: T;
   data?: T;
   expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rappels_select".
+ */
+export interface RappelsSelect<T extends boolean = true> {
+  texte?: T;
+  echeance?: T;
+  statut?: T;
+  auteur?: T;
+  envoyeLe?: T;
   updatedAt?: T;
   createdAt?: T;
 }

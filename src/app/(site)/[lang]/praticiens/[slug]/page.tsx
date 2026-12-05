@@ -40,6 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           path: `/praticiens/${p.slug ?? slug}`,
           title: `${p.name} — prendre rendez-vous`,
           description: factualDescription([`${(p.specialties ?? []).map(specialtyLabel).join(', ')} à ${p.city}.`, (p.modes ?? []).length ? 'Réservation en ligne.' : null, p.bio]),
+          // Aperçu de lien : photo hébergée, jamais une image calculée par fiche (coût Vercel, 5 déc. 2026).
+          image: absoluteAsset(toCard(p).photo) ?? absoluteAsset('/og.png'),
         }),
         // Praticien d’exemple : visible sur DALIL, jamais proposé à Google.
         ...(p.demo ? { robots: { index: false, follow: true } } : {}),

@@ -1,7 +1,7 @@
 import 'server-only'
 import { purgeContributionPhotos } from '@/modules/messages'
 import { runQueue } from '@/modules/agents'
-import { publishDue } from '@/modules/communication'
+import { publishDue, sendDueReminders } from '@/modules/communication'
 import { annoncesTaxonomyRows, dailyClassifiedTasks, reindexClassifieds } from '@/modules/annonces'
 import { annuaireTaxonomyRows, importFreePhotos, reindexPlaces } from '@/modules/annuaire'
 import { purgeDemoAppointments, reindexPractitioners, santeTaxonomyRows, sendReminders } from '@/modules/sante'
@@ -34,6 +34,7 @@ type Task = { titre: string; run: () => Promise<TaskOutcome> }
 
 export const TASKS: Record<string, Task> = {
   'rappels-rendez-vous': { titre: 'Rappels de rendez-vous', run: () => runTask('rappels-rendez-vous', sendReminders, { failed: (r) => ((r as { failed?: number }).failed ? `${(r as { failed: number }).failed} rappel(s) non acceptés par le fournisseur` : null) }) },
+  'rappels-equipe': { titre: 'Rappels de l’équipe (Telegram)', run: () => runTask('rappels-equipe', async () => sendDueReminders(await payload())) },
   'canal-telegram': { titre: 'Publications du canal à échéance', run: () => runTask('canal-telegram', async () => publishDue(await payload())) },
   'sponsorisations-expirees': { titre: 'Fins de sponsorisation', run: () => runTask('sponsorisations-expirees', () => expireSponsorships()) },
   abonnements: { titre: 'Fins et rappels d’abonnement', run: () => runTask('abonnements', () => expireSubscriptions()) },
@@ -73,7 +74,7 @@ export const TASKS: Record<string, Task> = {
   },
 }
 
-export const DAILY = ['rappels-rendez-vous', 'canal-telegram', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services'] as const
+export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services'] as const
 export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde'] as const
 
