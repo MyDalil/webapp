@@ -1,11 +1,12 @@
 import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
 import { isAdmin, isAdminUser, isStaff } from '@/platform/access'
-import { SITE, TEAM, esc, layout, paragraphs, send, sendBatch, unsubscribe } from '@/platform/mail'
+import { SITE, TEAM, esc, layout, send, sendBatch, unsubscribe } from '@/platform/mail'
+import { renderBody } from './digest'
 
 const render = (doc: { title: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }, footer?: string) =>
   layout(
     esc(doc.title),
-    paragraphs(doc.body),
+    renderBody(doc.body),
     doc.ctaLabel && doc.ctaUrl ? { label: doc.ctaLabel, href: doc.ctaUrl.startsWith('/') ? `${SITE}${doc.ctaUrl}` : doc.ctaUrl } : undefined,
     footer,
   )
@@ -59,7 +60,7 @@ export const Campaigns: CollectionConfig = {
   fields: [
     { name: 'subject', type: 'text', label: 'Objet de l’email', required: true },
     { name: 'title', type: 'text', label: 'Titre', required: true },
-    { name: 'body', type: 'textarea', label: 'Texte', required: true, admin: { description: 'Une ligne vide sépare les paragraphes.', rows: 12 } },
+    { name: 'body', type: 'textarea', label: 'Texte', required: true, admin: { description: 'Une ligne vide sépare les paragraphes. Une ligne [[carte|…]] devient une carte avec photo et liens (fiche, itinéraire) ; la supprimer retire la carte.', rows: 12 } },
     {
       type: 'row',
       fields: [
