@@ -275,4 +275,11 @@ describe('boutons de liens', () => {
     expect(rows[0]).toEqual([{ text: '📍 Lieu 1', url: 'https://www.mydalil.com/adresses/l1' }, { text: '🧭 Itinéraire', url: 'https://www.google.com/maps/dir/?api=1&destination=l1' }])
     expect(rows[3]).toEqual([{ text: '🔎 Tous les résultats', url: 'https://www.mydalil.com/recherche?q=x' }])
   })
+  it('fiche consultée : ses seuls boutons ; rubriques et catégories ignorées', async () => {
+    const { linkButtons } = await import('./core')
+    const search = { resultats: [{ titre: 'Santé', type: 'rubrique', url: 'https://www.mydalil.com/sante' }, { titre: 'Autre', type: 'adresse', url: 'https://www.mydalil.com/adresses/autre' }] }
+    expect(linkButtons([search])).toEqual([[{ text: '📍 Autre', url: 'https://www.mydalil.com/adresses/autre' }]])
+    const fiche = { fiche: { titre: 'Mosquée', url: 'https://www.mydalil.com/adresses/m', itineraire: 'https://www.google.com/maps/dir/?api=1&destination=m' } }
+    expect(linkButtons([search, fiche])).toHaveLength(1)
+  })
 })
