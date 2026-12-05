@@ -1,7 +1,8 @@
 import 'server-only'
 import type { ActionDef } from '@/platform/actions/types'
 import { payload as getPayload } from '@/platform/http'
-import { SITE } from '@/platform/mail'
+import { SITE, TEAM, send } from '@/platform/mail'
+import { renderCampaign } from './Campaigns'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { staffReq, requireRole, OpsError } from '@/platform/ops/context'
 import { composeDigest, telegramSummary, type DigestPlace } from './digest'
@@ -82,6 +83,32 @@ export const actions: ActionDef[] = [
       const req = await staffReq(p, ctx)
       const doc = (await p.create({ collection: 'campaigns', req, overrideAccess: false, data: draft })) as unknown as Campaign
       return { id: doc.id, objet: draft.subject, titre: draft.title, fiches: places.map((x) => x.name), photos: places.filter((x) => x.image).length, suite: 'Relire dans /admin › Envois newsletter ou s’envoyer un test (case « Envoyer un test »), puis envoyer_newsletter (administrateur).' }
+    },
+  },
+  {
+    name: 'tester_newsletter',
+    title: 'Envoyer un test de newsletter',
+    description:
+      'Envoie une newsletter (brouillon ou non) en TEST à une seule adresse : celle d’un compte de l’équipe DALIL (par défaut, celle de la personne qui demande) ou salam@mydalil.com. Objet préfixé [TEST]. Aucun abonné ne la reçoit. Refuse toute autre adresse (anti-abus).',
+    module: 'communication',
+    access: 'staff',
+    readOnly: false,
+    input: { type: 'object', required: ['id'], properties: { id: { type: 'number' }, adresse: { type: 'string', description: 'Email d’un compte de l’équipe ou salam@mydalil.com (facultatif).' } } },
+    run: async (input: { id: number; adresse?: string }, ctx) => {
+      requireRole(ctx, 'staff')
+      if (ctx.principal.kind !== 'staff') throw new OpsError('Réservé à l’équipe.')
+      const p = await getPayload()
+      const c = (await p.findByID({ collection: 'campaigns', id: input.id, depth: 0, overrideAccess: true })) as unknown as Campaign
+      const me = (await p.findByID({ collection: 'users', id: ctx.principal.userId, depth: 0, overrideAccess: true })) as unknown as { email?: string }
+      const wanted = (input.adresse ?? me.email ?? TEAM).trim().toLowerCase()
+      let allowed = wanted === TEAM.toLowerCase() || wanted === me.email?.toLowerCase()
+      if (!allowed) {
+        const { totalDocs } = await p.find({ collection: 'users', where: { email: { equals: wanted } }, limit: 1, depth: 0, overrideAccess: true })
+        allowed = totalDocs > 0
+      }
+      if (!allowed) throw new OpsError(`Test refusé : ${wanted} n’est pas l’adresse d’un compte de l’équipe DALIL. Ajoutez-la à un compte /admin ou utilisez ${TEAM}.`)
+      const ok = await send(wanted, `[TEST] ${c.subject}`, renderCampaign(c, 'Ceci est un envoi de test.'))
+      return { envoye: ok, a: wanted, objet: `[TEST] ${c.subject}`, abonnes_touches: 0 }
     },
   },
   {
