@@ -22,7 +22,6 @@ export function factualDescription(parts: (string | null | undefined | false)[],
 
 /**
  * Métadonnées complètes d’une fiche : canonique, langues, Open Graph et Twitter.
- * L’image vient du fichier opengraph-image du segment (prioritaire), jamais d’ici.
  */
 /** `image` : photo déjà hébergée (aucune image calculée à la demande — coût Vercel, 5 déc. 2026). */
 export function ficheMetadata(o: { lang: Lang; path: string; title: string; description?: string; type?: 'website' | 'article'; image?: string }): Metadata {

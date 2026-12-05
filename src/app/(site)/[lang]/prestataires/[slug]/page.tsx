@@ -49,6 +49,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             `${(p.categories ?? []).map(categoryLabel).join(', ')}${wilaya ? `, wilaya de ${wilaya}` : ''}.`,
             'Identité et statut légal contrôlés avant publication. Demande en ligne : le prestataire accepte ou décline sous 24 h.',
           ]),
+          // Aperçu de lien : photo hébergée, jamais une image calculée par fiche (coût Vercel, 5 déc. 2026).
+          image: absoluteAsset(toCard(p).photo) ?? absoluteAsset('/og.png'),
         }),
         robots: p.demo ? { index: false } : undefined,
       }

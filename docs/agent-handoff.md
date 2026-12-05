@@ -1,3 +1,18 @@
+# Reprise — 5 décembre 2026 (après-midi)
+
+## Coûts Vercel + rappels de l'équipe — branche `couts-fiches-rappels`
+
+- En production le 5 déc. (`main` 5c57f02, PR #104) : aperçus de lien des adresses = photo hébergée (plus d'`opengraph-image` par fiche), lien « revendiquer » sans préchargement ni suivi, SE Ranking exclu dans robots.txt. Vérifié en production : robots.txt bloque SE Ranking, autorise OAI-SearchBot, Claude-SearchBot, PerplexityBot, Googlebot.
+- Constat coûts (usage Vercel au 5 déc.) : ≈ 85 % des requêtes = robots ; fiches 985K écritures ISR, aperçus 575K, revendiquer 61K appels ; crédit Pro 15,08 $ / 20 $. Cause principale : chaque mise en production vide le cache ISR (48 000+ fiches × 3 langues) et les robots le réécrivent. Règle : une mise en production par semaine au plus, regroupée.
+- Déjà en place, vérifié : `vercel.json` ne déploie que `main` et `preview` ; règle pare-feu « Robots inutiles refuses » (liste nommée des robots d'entraînement, aucun robot de recherche ni assistant). Non fait : rendre cette règle insensible à la casse et y ajouter SE Ranking (403 : pas de droit d'écriture pare-feu dans la session).
+- Fiches : seules 50 pré-construites au build, aucune valeur volatile trouvée dans le rendu ; pas de changement.
+- Ce lot (code écrit, `pnpm check` OK, tests ciblés OK — rappels 2, parité, remote) :
+  - Praticiens et prestataires : aperçu de lien = photo hébergée (suppression des deux `opengraph-image.tsx`), comme les adresses.
+  - Rappels de l'équipe : collection `rappels` (migration `20261205_114942_rappels_equipe`, générée sur base locale migrée depuis zéro), actions `programmer_rappel`, `lister_rappels`, `annuler_rappel` (parité), tâche quotidienne `rappels-equipe` (2 h UTC, `notifyStaff`).
+  - Email : SPF (send.mydalil.com), DKIM (resend._domainkey) et DMARC (`p=none`) présents ; rien à changer.
+- Compte rendu des coûts : https://claude.ai/artifact/6f51T2ah7sZBCfpceTceVf. Bilan à 7 jours programmé le 12 déc. (tâche planifiée de la session Claude).
+- Prochaine action : PR vers `preview`, CI, puis promotion vers `main` (feu vert de Rad donné le 5 déc. pour ce lot). Ensuite : décision Pro ou VPS vers le 4 janv. sur 30 jours de chiffres.
+
 # Reprise — 5 décembre 2026
 
 ## IA du bot Telegram en panne (« IA indisponible ») — branche `correctif-ia-passerelle`
