@@ -1,3 +1,4 @@
+import { directionsUrl } from '@/platform/maps'
 import 'server-only'
 import type { Practitioner } from '@/payload-types'
 import type { ActionDef } from '@/platform/actions/types'
@@ -40,6 +41,7 @@ const chercherPraticien: ActionDef<{ specialite?: string; wilaya?: string; texte
         exemple: c.demo,
         prochain_creneau: c.next,
         url: absoluteUrl(`/praticiens/${c.slug}`, ctx.lang),
+        itineraire: c.address ? directionsUrl({ titre: c.name, adresse: c.address, ville: c.city }) : null,
       })),
     }
   },
@@ -61,6 +63,7 @@ const fiche = (p: Practitioner, lang: 'fr' | 'en' | 'ar') => ({
   identite_verifiee: Boolean(p.identityVerified),
   exemple: Boolean(p.demo),
   url: absoluteUrl(`/praticiens/${p.slug}`, lang),
+  itineraire: p.address ? directionsUrl({ titre: p.cabinetName ?? p.name, adresse: p.address, ville: p.city }) : null,
 })
 
 const voirPraticien: ActionDef<{ slug: string }> = {
