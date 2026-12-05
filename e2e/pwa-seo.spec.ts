@@ -76,13 +76,10 @@ test.describe('PWA et référencement', () => {
     for (const b of blocks) expect(b, 'aucun </script> injecté').not.toMatch(/<\/script/i)
   })
 
-  test('fiche adresse : aperçu de lien (opengraph-image) en PNG', async ({ request }) => {
+  test('fiche adresse : aperçu de lien = photo hébergée ou image DALIL, jamais calculée', async ({ request }) => {
     const html = await (await request.get(FICHE)).text()
     const og = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1]?.replace(/&amp;/g, '&')
-    const path = og && og.includes('opengraph-image') ? new URL(og).pathname + new URL(og).search : `${FICHE}/opengraph-image`
-    const res = await request.get(path)
-    expect(res.status(), path).toBe(200)
-    expect(res.headers()['content-type']).toBe('image/png')
-    expect((await res.body()).subarray(1, 4).toString()).toBe('PNG')
+    expect(og, 'og:image présent').toBeTruthy()
+    expect(og).not.toContain('opengraph-image')
   })
 })

@@ -42,6 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       path: `/adresses/${p.slug ?? slug}`,
       title: `${p.name} — ${p.category}, ${p.city}`,
       description: factualDescription([`${p.category} à ${where}.`, presentIntro(p.intro)]),
+      // Aperçu de lien : la photo du lieu, sinon l’image DALIL (plus d’image calculée par fiche : 100 000 calculs en 10 jours, surtout par des robots).
+      image: absoluteAsset(galleryOf(p)[0]?.url) ?? absoluteAsset('/og.png'),
     }),
     ...(unnamed ? { robots: { index: false } } : {}),
   }
