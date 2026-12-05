@@ -231,6 +231,17 @@ test.describe('Aucune catégorie vide', () => {
     await expect(page.locator('.provider-card, .praticiens-empty').first()).toBeVisible()
   })
 
+  // Garde-fou (5 déc. 2026) : la liste santé garde la carte complète validée par Rad (photo, pastilles, prochaine
+  // disponibilité, « Prendre rendez-vous »). Une refonte non demandée l’avait réduite le 4 déc.
+  test('praticiens : carte complète avec prochaine disponibilité et « Prendre rendez-vous »', async ({ page }) => {
+    await page.goto('/praticiens')
+    const card = page.locator('.praticien-card', { hasText: 'Dr Démo' }).first()
+    await expect(card).toBeVisible()
+    await expect(card.locator('.praticien-photo')).toBeVisible()
+    await expect(card.locator('.praticien-next')).toContainText(/Prochaine disponibilité|Pas de disponibilité/)
+    await expect(card.getByRole('link', { name: 'Prendre rendez-vous' })).toBeVisible()
+  })
+
   test('praticiens : sans résultat, des établissements de santé réels', async ({ page }) => {
     await page.goto('/praticiens?specialite=orthophonie&wilaya=16')
     await expect(page.locator('.praticien-card').first()).toBeVisible()
