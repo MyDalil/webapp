@@ -1,3 +1,4 @@
+import { directionsUrl } from '@/platform/maps'
 import 'server-only'
 import type { Place } from '@/payload-types'
 import type { ActionDef } from '@/platform/actions/types'
@@ -120,6 +121,7 @@ function fiche(p: Place, lang: 'fr' | 'en' | 'ar') {
     verifiee_le: p.verifiedAt ?? null,
     mise_a_jour: p.updatedAt,
     url: absoluteUrl(`/adresses/${p.slug}`, lang),
+    itineraire: directionsUrl({ titre: p.name, adresse: p.address, ville: p.city, position: typeof p.lat === 'number' && typeof p.lng === 'number' ? { lat: p.lat, lng: p.lng } : null }),
   }
 }
 

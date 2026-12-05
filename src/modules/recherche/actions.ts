@@ -1,3 +1,4 @@
+import { directionsUrl } from '@/platform/maps'
 import 'server-only'
 import type { ActionDef } from '@/platform/actions/types'
 import { S, absoluteUrl, limitOf } from '@/platform/actions'
@@ -67,7 +68,7 @@ const rechercher: ActionDef<{ texte: string; ville?: string; wilaya?: string; ru
           type: h.type,
           groupe,
           detail: h.subtitle ?? null,
-          ...(c ? { adresse: c.address ?? null, ville: c.city ?? null, telephone: c.phone ?? null } : {}),
+          ...(c ? { adresse: c.address ?? null, ville: c.city ?? null, telephone: c.phone ?? null, itineraire: directionsUrl({ titre: h.title, adresse: c.address, ville: c.city }) } : {}),
           badge: h.badge ?? null,
           // Plan payant : « Partenaire », jamais « Vérifié » ; le groupe « Sponsorisé » reste à part (2 au plus).
           ...('partenaire' in h && h.partenaire ? { partenaire: true, libelle_partenaire: 'Partenaire' } : {}),
