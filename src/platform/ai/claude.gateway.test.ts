@@ -28,7 +28,7 @@ describe('passerelle IA Vercel', () => {
     const h = init.headers as Record<string, string>
     expect(h.authorization).toBe('Bearer jeton-oidc')
     expect(h['x-api-key']).toBeUndefined()
-    expect(JSON.parse(String(init.body)).model).toBe('anthropic/claude-haiku-5.5')
+    expect(JSON.parse(String(init.body)).model).toBe('nvidia/nemotron-3.5-lightning-free')
   })
 
   it('hors Vercel : Anthropic direct avec x-api-key', async () => {
