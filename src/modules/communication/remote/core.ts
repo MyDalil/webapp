@@ -233,16 +233,45 @@ export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<s
 async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
   let thread: Thread | null = await currentThread(payload, principal.userId, msg.channel, text.slice(0, 80)).catch(() => null)
   if (thread) thread = await record(payload, thread, { channel: msg.channel, title: text.slice(0, 80), memo: { role: 'user', text, channel: msg.channel }, step: { kind: 'message', channel: msg.channel, text } }).catch(() => thread)
+  const seen: unknown[] = []
   const outcome = await runAgent(text, actions, (thread?.memory ?? []).slice(0, -1), {
     call: (system, user) => budgetedCall(system, user, 800, agentModel(), 8000),
-    run: (name, input) => deps.runAction(name, input, ctx()),
+    run: async (name, input) => {
+      const r = await deps.runAction(name, input, ctx())
+      seen.push(r)
+      return r
+    },
   })
   if (!outcome) return null
-  return deliver(payload, msg, principal, outcome, thread, reply)
+  return deliver(payload, msg, principal, outcome, thread, reply, linkButtons(seen))
 }
 
-async function deliver(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, outcome: AgentOutcome, thread: Thread | null, reply: Reply): Promise<string> {
-  let last = await reply(outcome.text)
+type Found = { titre?: unknown; url?: unknown; itineraire?: unknown }
+/** Boutons de liens sous la réponse : fiche + itinéraire pour 3 lieux au plus, puis « Tous les résultats ». */
+export function linkButtons(results: unknown[]): Button[][] {
+  const rows: Button[][] = []
+  const done = new Set<string>()
+  let all: string | null = null
+  const add = (f: Found) => {
+    if (rows.length >= 3 || typeof f.url !== 'string' || done.has(f.url)) return
+    done.add(f.url)
+    const name = typeof f.titre === 'string' ? f.titre : 'Fiche'
+    const row: Button[] = [{ text: `📍 ${name.length > 30 ? `${name.slice(0, 29)}…` : name}`, url: f.url }]
+    if (typeof f.itineraire === 'string') row.push({ text: '🧭 Itinéraire', url: f.itineraire })
+    rows.push(row)
+  }
+  for (const r of [...results].reverse()) {
+    const o = r as { fiche?: Found; resultats?: Found[]; page_conseillee?: unknown } | null
+    if (o?.fiche) add(o.fiche)
+    for (const f of o?.resultats ?? []) add(f)
+    if (!all && typeof o?.page_conseillee === 'string') all = o.page_conseillee
+  }
+  if (all) rows.push([{ text: '🔎 Tous les résultats', url: all }])
+  return rows
+}
+
+async function deliver(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, outcome: AgentOutcome, thread: Thread | null, reply: Reply, links: Button[][] = []): Promise<string> {
+  let last = await reply(outcome.text, links.length ? links : undefined)
   const pending: { label: string; link: string; ref: string }[] = []
   for (const ref of outcome.drafts) {
     const link = isPublisher(principal) ? confirmUrl('p', ref) : null
