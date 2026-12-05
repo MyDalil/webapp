@@ -11,9 +11,6 @@ export const actionTool = (context: Record<string, unknown> | undefined): string
   context && typeof context.actionName === 'string' && context.actionName ? `${String(context.channel ?? '?')} · ${context.actionName}` : undefined
 export type AuditEntry = { action: string; summary: string; target?: string; targetId?: string | number; changes?: Record<string, unknown>; channel?: Channel; actionId?: string }
 
-/** Contexte d’un agent au travail (posé par le moteur sur `req.context.agentRun`). */
-export type AgentRun = { agentSlug: string; department?: string; taskId?: string | number; step?: number; tool?: string; costMicros?: number }
-
 const environment = () => (process.env.VERCEL_ENV === 'production' ? 'production' : process.env.VERCEL_ENV === 'preview' ? 'preview' : 'development')
 
 /** Identifiant réservé par l’appelant pour la prochaine ligne (ex. : notification liée) ; utilisé une seule fois. */
@@ -24,7 +21,7 @@ export function reserveActionId(req: PayloadRequest): string {
 }
 
 /** Collections bruyantes ou techniques : pas de ligne d’audit automatique. */
-const SKIP = new Set(['audit-log', 'agent-notifications', 'visitor-sessions', 'ai-usage', 'error-logs', 'payload-preferences', 'payload-migrations', 'payload-locked-documents', 'payload-jobs'])
+const SKIP = new Set(['audit-log', 'visitor-sessions', 'ai-usage', 'error-logs', 'payload-preferences', 'payload-migrations', 'payload-locked-documents', 'payload-jobs'])
 /** Champs jamais recopiés dans le journal. */
 const SECRET = new Set(['password', 'hash', 'salt', 'resetPasswordToken', 'resetPasswordExpiration', 'apiKey', 'apiKeyIndex', 'enableAPIKey', 'sessions', 'loginAttempts', 'lockUntil', 'updatedAt', 'createdAt'])
 
@@ -50,7 +47,6 @@ export function diff(before: Record<string, unknown> | undefined, after: Record<
 const channelOf = (req: PayloadRequest): Channel => {
   const c = auditChannel(req.context?.channel)
   if (c) return c
-  if ((req.user as { collection?: string } | null)?.collection === 'agents') return 'agent'
   return req.user ? 'admin' : 'api'
 }
 
@@ -60,7 +56,6 @@ export async function audit(payload: Payload, req: PayloadRequest | undefined, e
   const reserved = req?.context?.actionId as string | undefined
   if (req?.context && reserved) delete req.context.actionId
   const id = entry.actionId ?? reserved ?? newActionId()
-  const run = req?.context?.agentRun as AgentRun | undefined
   try {
     await payload.create({
       collection: 'audit-log',
@@ -78,12 +73,7 @@ export async function audit(payload: Payload, req: PayloadRequest | undefined, e
         changes: entry.changes,
         channel: entry.channel ?? (req ? channelOf(req) : 'cron'),
         actionId: id,
-        agentSlug: run?.agentSlug,
-        department: run?.department,
-        taskId: run?.taskId === undefined ? undefined : String(run.taskId),
-        step: run?.step,
-        tool: run?.tool ?? actionTool(req?.context),
-        costMicros: run?.costMicros,
+        tool: actionTool(req?.context),
         environment: environment(),
       },
     })

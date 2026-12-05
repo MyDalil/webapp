@@ -1,13 +1,12 @@
 import 'server-only'
 import { getVercelOidcToken } from '@vercel/oidc'
+import { AI_MODEL } from './models'
 
 /**
  * Appel minimal à l’API d’Anthropic (sans SDK) : un message, réponse courte, délai maximal.
  * Aucune conversation n’est conservée ; le texte n’est pas utilisé pour l’entraînement (conditions de l’API).
  */
-export const AI_MODEL = 'claude-haiku-5-5'
-/** Tarif Haiku 5.5 (requêtes ≤ 100 000 jetons) en millionièmes de dollar par jeton : 0,10 $ / million en entrée, 0,50 $ / million en sortie. */
-export const PRICE_MICROS = { input: 0.1, output: 0.5 }
+export { AI_MODEL } from './models'
 /** Haiku 5.5 réfléchit avant de répondre : marge de jetons pour la réflexion, en plus de la réponse. */
 const THINKING_MARGIN = 1024
 
@@ -17,12 +16,8 @@ export const aiConfigured = () => Boolean(process.env.VERCEL || process.env.ANTH
 /** Identifiant passerelle : claude-haiku-5-5 → anthropic/claude-haiku-5.5. */
 export const gatewayModel = (m: string) => (m.includes('/') ? m : `anthropic/${m.replace(/-(\d+)-(\d+)$/, '-$1.$2')}`)
 
-/**
- * Modèle de la passerelle Vercel par défaut : gratuit (0 $). L’offre gratuite de la passerelle refuse Haiku 5.5 (403, 5 déc. 2026).
- * Décision de Rad (25 nov. 2026) : un modèle gratuit plutôt que Haiku payant. Pour changer : variable AI_GATEWAY_MODEL (ex. anthropic/claude-haiku-5.5, après achat de crédit).
- */
-export const FREE_GATEWAY_MODEL = 'nvidia/nemotron-3.5-lightning-free'
-const onGateway = (model: string) => process.env.AI_GATEWAY_MODEL?.trim() || (model === AI_MODEL ? FREE_GATEWAY_MODEL : gatewayModel(model))
+/** Modèle sur la passerelle. AI_GATEWAY_MODEL remplace seulement le modèle courant (Haiku), jamais le modèle fort. */
+const onGateway = (model: string) => (model === AI_MODEL ? process.env.AI_GATEWAY_MODEL?.trim() : '') || gatewayModel(model)
 
 async function endpoint(model: string): Promise<{ url: string; key: string; model: string } | null> {
   if (process.env.VERCEL) {
@@ -36,12 +31,13 @@ async function endpoint(model: string): Promise<{ url: string; key: string; mode
   return key ? { url: 'https://api.anthropic.com/v1/messages', key, model } : null
 }
 
-export type AiReply = { text: string; inputTokens: number; outputTokens: number }
+/** `model` : modèle réellement appelé (coût calculé à son tarif). */
+export type AiReply = { text: string; inputTokens: number; outputTokens: number; model: string }
 
 /** Contenu d’un message : texte seul, ou blocs (texte + image en base64). */
 export type ClaudeContent = string | Array<{ type: 'text'; text: string } | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }>
 
-/** `model` : modèle à appeler (défaut AI_MODEL) ; l’agent conversationnel le règle par AI_AGENT_MODEL. */
+/** `model` : modèle à appeler (défaut Haiku) ; l’orchestrateur choisit par `chooseModel` (models.ts). */
 export async function callClaude(system: string, user: ClaudeContent, maxTokens: number, timeoutMs = 9000, model: string = AI_MODEL): Promise<AiReply | null> {
   const ep = await endpoint(model)
   if (!ep) return null
@@ -71,7 +67,7 @@ export async function callClaude(system: string, user: ClaudeContent, maxTokens:
     const d = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } }
     if (d.stop_reason === 'refusal') return null
     const text = (d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('').trim()
-    return { text, inputTokens: d.usage?.input_tokens ?? 0, outputTokens: d.usage?.output_tokens ?? 0 }
+    return { text, inputTokens: d.usage?.input_tokens ?? 0, outputTokens: d.usage?.output_tokens ?? 0, model }
   } catch (e) {
     console.error(`[ia] appel interrompu ${ep.model} : ${(e as Error).name} ${(e as Error).message}`)
     return null

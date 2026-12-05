@@ -209,7 +209,7 @@ export const AIDE_EQUIPE = [
   '/publier ID · /rejeter ID motif · /corriger ID correction',
   '/csv + fichier joint — simulation · /csv confirmer — import en brouillon',
   '/controle · /newsletter · /traduire · /restaurer',
-  '/etat — état du site · /finir — arrêt général (finir puis arrêter) · /relancer — lever l’arrêt (bouton Confirmer, patron et admin)',
+  '/etat — état du site · /finir — pause de l’IA (lecture seule) · /relancer — lever l’arrêt (bouton Confirmer, patron et admin)',
   '/defi Oran pharmacies — défi wilaya pour le canal (Publier après clic)',
   '/signalement texte reçu — corriger une fiche signalée (seulement les champs fautifs, en brouillon)',
   '/reponse 12 nom@exemple.com — adresse du signaleur du signalement n° 12',

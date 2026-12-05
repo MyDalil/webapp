@@ -19,11 +19,12 @@ vi.mock('@/platform/ai/vision', () => ({ readImage: async () => null }))
 vi.mock('@/platform/storage/images', () => ({ cleanImage: () => ({ error: 'non testé' }) }))
 const notify = vi.fn(async () => {})
 vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...(a as [])) }))
-vi.mock('./media', () => ({ transcriptionConfigured: () => false, transcribe: async () => null }))
+vi.mock('@/platform/ai/transcribe', () => ({ transcriptionConfigured: () => false, transcribe: async () => null }))
 const understand = vi.fn()
 // Agent conversationnel : IA indisponible par défaut (repli sur `understand`) ; un test la branche.
 const budgetedCall = vi.fn(async (..._a: unknown[]): Promise<string | null> => null)
-vi.mock('./understand', () => ({ understand: (...a: unknown[]) => understand(...a), budgetedCall: (...a: unknown[]) => budgetedCall(...a), agentModel: () => 'test' }))
+vi.mock('./understand', () => ({ understand: (...a: unknown[]) => understand(...a) }))
+vi.mock('@/platform/ai', () => ({ teamAiCall: (...a: unknown[]) => budgetedCall(...a), monthSpentMicros: async () => 0, chooseModel: () => ({ model: 'test', raison: 'courant' }) }))
 
 const { handleInbound } = await import('./core')
 const { memorySessions } = await import('./sessions')
@@ -113,7 +114,7 @@ describe('routage public / équipe', () => {
     await handleInbound(payload, msg('111', { text: 'trouve-moi un dentiste' }), t.deps, t.out)
     expect(t.sent.at(-1)?.text).toContain('IA indisponible')
   })
-  it('vocal sans OPENAI_API_KEY : message clair', async () => {
+  it('vocal sans passerelle de transcription : message clair', async () => {
     const t = setup()
     await handleInbound(payload, msg('111', { voice: { load: async () => null } }), t.deps, t.out)
     expect(t.sent[0].text).toBe('Vocal non disponible, écrivez votre message.')
@@ -128,7 +129,12 @@ describe('confirmation des actions d’administration', () => {
     expect(readConfirmRef('s-places-7')).toEqual({ name: 'restaurer', input: { id: 7, collection: 'places', confirmer: true } })
     expect(confirmRef('creer_brouillon_lieu', { id: 1 })).toBeNull()
     expect(confirmRef('publier_fiche', { id: 'x' })).toBeNull()
-    expect(readConfirmRef('z-1')).toBeNull()
+    expect(readConfirmRef('x-1')).toBeNull()
+    expect(confirmRef('valider_depense', { id: 5 })).toBe('w-5')
+    expect(readConfirmRef('m-8')).toEqual({ name: 'valider_campagne', input: { id: 8, confirmer: true } })
+    expect(readConfirmRef('r-2')).toEqual({ name: 'lancer_developpement', input: { id: 2, confirmer: true } })
+    expect(confirmRef('importer_couts', {})).toBe('q')
+    expect(readConfirmRef('q')).toEqual({ name: 'importer_couts', input: { confirmer: true } })
     expect(confirmRef('activer_abonnement', { id: 4 })).toBe('a-4')
     expect(readConfirmRef('u-4')).toEqual({ name: 'refuser_abonnement', input: { id: 4, confirmer: true } })
     expect(confirmRef('decider_revendication', { id: 9, decision: 'acceptee' })).toBe('d-ok-9')
@@ -193,7 +199,7 @@ describe('boutons signés : expiration, usage unique, fiche modifiée', () => {
 })
 
 describe('arrêt général par la télécommande', () => {
-  const ARRET = [def('etat_du_site', 'staff', true), { ...def('arreter_le_site', 'admin', false), input: { type: 'object', properties: { raison: { type: 'string' }, mode: { type: 'string' } } } }, { ...def('relancer_le_site', 'admin', false), input: { type: 'object', properties: {} } }]
+  const ARRET = [def('etat_du_site', 'staff', true), { ...def('arreter_le_site', 'admin', false), input: { type: 'object', properties: { raison: { type: 'string' } } } }, { ...def('relancer_le_site', 'admin', false), input: { type: 'object', properties: {} } }]
   const withArret = () => {
     const t = setup()
     t.deps.actionsFor = (p: Principal) => (p.kind === 'public' ? [] : p.role === 'patron' || p.role === 'admin' ? ARRET : ARRET.filter((a) => a.access !== 'admin'))
@@ -211,9 +217,9 @@ describe('arrêt général par la télécommande', () => {
     const t = withArret()
     await handleInbound(payload, msg('111', { text: '/finir maintenance base' }), t.deps, t.out)
     expect(t.calls).toHaveLength(0)
-    expect(t.sent[0].text).toContain('h-drain')
+    expect(t.sent[0].text).toContain('(h)')
     await handleInbound(payload, msg('111', { callback: t.sent[0].buttons![0][0].data }), t.deps, t.out)
-    expect(t.calls[0]).toMatchObject({ name: 'arreter_le_site', input: { mode: 'drain' } })
+    expect(t.calls[0]).toMatchObject({ name: 'arreter_le_site', input: {} })
     expect(t.confirmed).toEqual([true])
     await handleInbound(payload, msg('111', { text: '/relancer' }), t.deps, t.out)
     await handleInbound(payload, msg('111', { callback: t.sent.at(-1)!.buttons![0][0].data }), t.deps, t.out)
@@ -224,9 +230,8 @@ describe('arrêt général par la télécommande', () => {
   })
   it('références sans numéro : aller-retour et refus des modes non prévus', async () => {
     const { confirmRef, readConfirmRef } = await import('./core')
-    expect(confirmRef('arreter_le_site', {})).toBe('h-drain')
-    expect(confirmRef('arreter_le_site', { mode: 'stop' })).toBe('h-stop')
-    expect(confirmRef('arreter_le_site', { mode: 'cut' })).toBeNull()
+    expect(confirmRef('arreter_le_site', {})).toBe('h')
+    expect(readConfirmRef('h')).toEqual({ name: 'arreter_le_site', input: { confirmer: true } })
     expect(confirmRef('relancer_le_site', {})).toBe('l')
     expect(readConfirmRef('h-cut')).toBeNull()
     expect(readConfirmRef('l')).toEqual({ name: 'relancer_le_site', input: { confirmer: true } })
@@ -247,6 +252,21 @@ describe('agent conversationnel (4 déc. 2026)', () => {
     const all = t.sent.map((s) => s.text).join('\n')
     expect(all).toContain('/api/confirmer?d=')
     expect(t.sent.flatMap((s) => s.buttons?.flat() ?? []).map((b) => b.text)).toContain('Publier')
+  })
+  it('porte web (/admin) : même orchestrateur, brouillons forcés (agent), boutons signés devenus liens /api/confirmer', async () => {
+    const turns = ['{"action":"creer_brouillon_lieu","input":{"q":"x"}}', '{"action":"publier_fiche","input":{"collection":"places","id":12}}', '{"final":"Brouillon prêt."}']
+    budgetedCall.mockImplementation(async () => turns.shift() ?? null)
+    const t = setup()
+    const ctxs: { channel: string; agent?: boolean }[] = []
+    const deps = { ...t.deps, runAction: async (n: string, i: unknown, c: { principal: Principal; channel: string; agent?: boolean }) => (ctxs.push(c), t.deps.runAction(n, i, c)) }
+    const { converse } = await import('./core')
+    const out = await converse(payload, { kind: 'staff', userId: 1, role: 'patron', name: 'Saïd' }, 'Corrige la fiche', 'admin', deps as never)
+    expect(out?.[0].text).toBe('Brouillon prêt.')
+    expect(ctxs).toEqual([expect.objectContaining({ channel: 'admin', agent: true })])
+    const links = out!.flatMap((m) => m.links)
+    expect(links.find((l) => l.text === 'Publier')?.confirm).toBeTruthy()
+    expect(links.every((l) => !l.href.includes('c.'))).toBe(true)
+    expect(links.some((l) => l.text === 'Corriger')).toBe(false)
   })
   it('IA indisponible : repli sur l’ancien mode (une action choisie)', async () => {
     understand.mockResolvedValueOnce({ action: 'rechercher', input: { q: 'x' } })

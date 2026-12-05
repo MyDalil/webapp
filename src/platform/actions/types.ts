@@ -19,6 +19,8 @@ export type ActionContext = {
   lang: Lang
   /** Vrai seulement quand un administrateur a cliqué un bouton signé (Telegram, WhatsApp) : seul cas où une action admin d’écriture passe sur un canal distant. */
   confirmed?: boolean
+  /** Vrai quand l’orchestrateur (IA) agit pour le compte, même depuis /admin : écritures en brouillon, comme un canal distant. */
+  agent?: boolean
 }
 
 export type JsonSchema = Record<string, unknown>

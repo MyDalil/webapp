@@ -4,7 +4,7 @@ import { signIn } from './session'
 
 /**
  * Comptes et outils communs aux parcours des nouvelles routes (MCP, OAuth, télécommande, import CSV).
- * Le premier compte (first-register) est administrateur : mêmes identifiants que les specs du cockpit.
+ * Le premier compte (first-register) est administrateur : mêmes identifiants pour toutes les specs de /admin.
  * La CI déclare une clé MCP de test pour ce compte (DALIL_MCP_KEYS) et la donne aux tests (E2E_MCP_KEY).
  */
 export const ADMIN = { email: process.env.DALIL_ADMIN_EMAIL || 'salam@mydalil.com', password: 'Cockpit-test-2026!', name: 'Saïd Test' }

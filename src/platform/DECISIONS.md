@@ -84,3 +84,8 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - Un savoir-faire guide l’orchestrateur ; il ne change aucun droit. Valider, refuser, retirer : patron ou admin, par clic signé à distance (exécuteur commun).
 - Sélection sans IA ni index (mots communs) : coût nul, réponse rapide. À revoir au-delà de 200 savoir-faire validés.
 - Historique : on retire, on ne supprime pas. Un refus bloque la même proposition 90 jours.
+- 2026-12-05 — `ActionContext.agent` : l’orchestrateur appelé depuis /admin écrit en brouillon, comme un canal distant ; publier, envoyer, payer restent des clics signés.
+- 2026-12-05 — plafond IA 30 $/mois (`models.ts`) : alerte Telegram + email à 80 % ; à 100 %, IA du site et tâches arrêtées, conversation de l’équipe ramenée à Haiku (`teamAiCall`) ; coût calculé au tarif du modèle appelé (catalogue officiel de la passerelle Vercel du 5 déc. 2026). `AI_GATEWAY_MODEL` ne remplace plus que le modèle courant (il écrasait aussi le modèle fort).
+- 2026-12-05 — finance : dépenses dans Neon (`depenses`), récurrentes déclarées une fois (aucune ligne générée), totaux par devise sans conversion ; import Vercel par l’API officielle de facturation (FOCUS), ligne « AI Gateway » écartée car l’IA vient du journal ai-usage (pas de double compte).
+- 2026-12-05 — demandes de développement neutres (`dev/`) : issue GitHub `a-coder` ; état relu sur GitHub à chaque lecture (pas de webhook ni de secret de plus).
+- 2026-12-05 — module des 8 agents, cockpit et réglages d’agents (Commandes) supprimés avec leurs tables, après garde-fou en base (tâches, messages, notifications, avis, coûts IA : 0 ligne exigée) — décision de Rad, « zéro dette ». Colonnes d’agent du journal d’audit gardées : journal en ajout seul, historique.

@@ -1,4 +1,4 @@
-import { applySigned } from '@/modules/communication'
+import { applySigned, webLinks } from '@/modules/communication'
 import { principalFromUser } from '@/platform/actions/context'
 import { esc } from '@/platform/mail'
 import { payload } from '@/platform/http'
@@ -95,6 +95,9 @@ export async function POST(req: Request) {
   const principal = principalFromUser({ ...user, collection: 'users' })
   if (principal.kind !== 'staff') return page('Accès refusé', '<p>Compte non reconnu.</p>', 403)
   const res = await applySigned(await payload(), cb, principal, { id: user.id, name: user.name, role: user.role }, { actionsFor, runAction, newActionId }, 'admin')
+  // Barre de conversation de /admin : clic sur place, réponse en JSON (même origine, même contrôle, même usage unique).
+  if ((req.headers.get('accept') ?? '').includes('application/json'))
+    return Response.json({ ok: res.ok, text: res.text, suites: (res.followUps ?? []).map((f) => ({ text: f.text, links: webLinks(f.buttons) })) }, { status: res.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } })
   const follow = (res.followUps ?? [])
     .map((f) => {
       const data = f.buttons?.[0]?.[0]?.data

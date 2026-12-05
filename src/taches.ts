@@ -1,7 +1,7 @@
 import 'server-only'
 import { purgeContributionPhotos } from '@/modules/messages'
-import { runQueue } from '@/modules/agents'
-import { publishDue, sendDueReminders } from '@/modules/communication'
+import { publishDue, sendDueCampaigns, sendDueReminders } from '@/modules/communication'
+import { monthlyFinance } from '@/platform/finance/actions'
 import { annoncesTaxonomyRows, dailyClassifiedTasks, reindexClassifieds } from '@/modules/annonces'
 import { annuaireTaxonomyRows, importFreePhotos, reindexPlaces } from '@/modules/annuaire'
 import { purgeDemoAppointments, reindexPractitioners, santeTaxonomyRows, sendReminders } from '@/modules/sante'
@@ -35,12 +35,13 @@ type Task = { titre: string; run: () => Promise<TaskOutcome> }
 export const TASKS: Record<string, Task> = {
   'rappels-rendez-vous': { titre: 'Rappels de rendez-vous', run: () => runTask('rappels-rendez-vous', sendReminders, { failed: (r) => ((r as { failed?: number }).failed ? `${(r as { failed: number }).failed} rappel(s) non acceptés par le fournisseur` : null) }) },
   'rappels-equipe': { titre: 'Rappels de l’équipe (Telegram)', run: () => runTask('rappels-equipe', async () => sendDueReminders(await payload())) },
+  'campagnes-programmees': { titre: 'Campagnes newsletter programmées', run: () => runTask('campagnes-programmees', async () => sendDueCampaigns(await payload())) },
+  'finance-mensuelle': { titre: 'Coûts du mois et rapport financier (le 1er)', run: () => runTask('finance-mensuelle', async () => monthlyFinance(await payload())) },
   'canal-telegram': { titre: 'Publications du canal à échéance', run: () => runTask('canal-telegram', async () => publishDue(await payload())) },
   'sponsorisations-expirees': { titre: 'Fins de sponsorisation', run: () => runTask('sponsorisations-expirees', () => expireSponsorships()) },
   abonnements: { titre: 'Fins et rappels d’abonnement', run: () => runTask('abonnements', () => expireSubscriptions()) },
   annonces: { titre: 'Clôture des annonces', run: () => runTask('annonces', dailyClassifiedTasks) },
   services: { titre: 'Suivi des missions', run: () => runTask('services', dailyServicesTasks) },
-  agents: { titre: 'File des agents', run: () => runTask('agents', async () => runQueue(await payload(), { budgetMs: 60_000 })) },
   sauvegarde: { titre: 'Sauvegarde de la base', run: () => runTask('sauvegarde', dailyBackup, { failed: (r) => ((r as { ignoree?: string }).ignoree ? `sauvegarde non faite : ${(r as { ignoree: string }).ignoree}` : null) }) },
   'rendez-vous-demo': { titre: 'Ménage des rendez-vous de démonstration', run: () => runTask('rendez-vous-demo', purgeDemoAppointments) },
   'photos-proposees': { titre: 'Ménage des photos proposées', run: () => runTask('photos-proposees', purgeContributionPhotos) },
@@ -74,7 +75,7 @@ export const TASKS: Record<string, Task> = {
   },
 }
 
-export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services'] as const
+export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services'] as const
 export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde'] as const
 
@@ -82,7 +83,6 @@ export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sa
 export async function runTasks(names: readonly string[]): Promise<{ ok: boolean; echecs: string[]; taches: Record<string, TaskOutcome> }> {
   const out: Record<string, TaskOutcome> = {}
   for (const n of names) {
-    if (n === 'agents' && !pluginEnabled('agents')) continue
     if (n === 'canal-telegram' && !pluginEnabled('communication')) continue
     const t = TASKS[n]
     if (t) out[n] = await t.run()

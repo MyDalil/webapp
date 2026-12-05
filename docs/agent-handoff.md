@@ -1,3 +1,23 @@
+# Reprise — 5 décembre 2026 (nuit)
+
+## Colonne vertébrale du pilotage — branche `colonne-vertebrale` (depuis `preview` 46ec13f)
+
+- Demande de Rad : finir d’un bloc A à H ; un seul push, CI, preview, puis main (accord donné).
+- Questions posées : (1) lieu dans /admin → admin actuel ; (2) cockpit éteint → suppression complète (pratique de référence sourcée, « zéro dette »).
+- Fait (code) :
+  - A. Voix : `src/platform/ai/transcribe.ts` (passerelle Vercel, `POST /v4/ai/transcription-model`, OIDC, Whisper), Telegram, WhatsApp et dictée /admin ; `remote/media.ts`, OpenAI et Groq supprimés.
+  - B. Barre /admin : `platform/shell/admin/BarreConversation*.tsx`, route `/api/equipe/conversation` (GET fil, POST écrit ou audio), `converse` dans `communication/remote/core.ts` (brouillons forcés `agent: true`), clic sur place via `/api/confirmer` (réponse JSON). Action MCP `parler_a_dalil` (registre).
+  - C. Finance : `src/platform/finance/` (collection `depenses`, 6 actions, import Vercel FOCUS + IA, tâche `finance-mensuelle`).
+  - D. Marketing : `communication/marketing.ts` (5 actions), ciblage et programmation dans `campaigns`, suivi par email (`sendBatch` + clés), ouvertures et clics (`email-deliveries`), tâche `campagnes-programmees`.
+  - E. `modules/pilotage` : `tableau.ts` (action `tableau_de_bord`), `conseils.ts`, `admin/TableauDeBord.tsx`.
+  - F. `src/platform/ai/models.ts` : Haiku / Sonnet 5.5, plafond 30 $, alertes 80 % et 100 %, `teamAiCall` ; correctif : `AI_GATEWAY_MODEL` écrasait aussi le modèle fort.
+  - G. Module des 8 agents, cockpit, `company/`, réglages d’agents des Commandes, avis d’agent des annonces supprimés ; arrêt général = « Pause de l’IA » ou « Tout couper ».
+  - H. `src/platform/dev/` (collection `demandes-dev`, issue GitHub `a-coder`, 5 actions).
+- Migrations : `20261205_225619_colonne_vertebrale` (garde-fou : refus si une ligne de travail d’agent existe ; vérifié en local : refus avec 1 tâche, passage avec 0), `20261205_230133_commandes_orchestrateur` (« drain » → « stop »). Ancienne migration de données `20261114_140100` neutralisée.
+- Vérifié en local (Postgres 16 + PostGIS, base migrée depuis zéro) : `pnpm check` OK, `vitest` 109 fichiers / 707 tests OK, ESLint 0 erreur sur les fichiers touchés, `pnpm build` OK, `/admin` connecté : barre, chiffres clés, conseils rendus (captures 1440 et 375 px), `/api/equipe/conversation` 401 sans session, 503 « IA indisponible » sans passerelle.
+- Non vérifié en local : appels réels à la passerelle (IA, voix), Resend, GitHub, facturation Vercel ; e2e (navigateur Playwright non téléchargeable) → CI.
+- À faire par Rad : voir le compte rendu de fin (jetons `VERCEL_BILLING_TOKEN`, `VERCEL_TEAM_ID`, `DALIL_GITHUB_TOKEN` ; webhook Resend + suivi des ouvertures ; variable `AI_GATEWAY_MODEL` devenue facultative).
+
 # Reprise — 5 décembre 2026 (soir)
 
 ## Santé : liste /praticiens restaurée — branche `sante-liste-restauree`

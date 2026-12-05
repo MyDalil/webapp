@@ -73,19 +73,34 @@ export async function send(to: string, subject: string, html: string, opts: Opti
   return ok
 }
 
-/** Envoi groupé (newsletter) : 100 emails max par appel Resend. Retourne le nombre d’envois acceptés. */
-export async function sendBatch(messages: { to: string; subject: string; html: string; headers?: Record<string, string> }[]) {
+/**
+ * Envoi groupé (newsletter, campagne) : 100 emails max par appel Resend. Retourne le nombre d’envois acceptés.
+ * `key` : suivi par email (email-deliveries, résultats d’une campagne) ; `scheduledAt` : envoi programmé par Resend (ISO 8601).
+ */
+export async function sendBatch(messages: { to: string; subject: string; html: string; headers?: Record<string, string>; key?: string; scheduledAt?: string }[]) {
   if (!client) return 0
   let ok = 0
   for (let i = 0; i < messages.length; i += 100) {
-    const chunk = messages.slice(i, i + 100).map((m) => ({ from: FROM, replyTo: TEAM, ...m }))
+    const part = messages.slice(i, i + 100)
+    const chunk = part.map(({ key: _key, ...m }) => ({ from: FROM, replyTo: TEAM, ...m }))
+    let ids: (string | null)[] = []
+    let err: string | null = null
     try {
       const { data, error } = await client.batch.send(chunk)
-      if (error) console.error('[mail] lot refusé', error.name)
-      else ok += data?.data?.length ?? chunk.length
+      if (error) err = error.name
+      else {
+        ids = (data?.data ?? []).map((d) => d.id ?? null)
+        ok += data?.data?.length ?? chunk.length
+      }
     } catch (e) {
-      console.error('[mail] lot refusé', (e as Error).name)
+      err = (e as Error).name
     }
+    if (err) console.error('[mail] lot refusé', err)
+    const tracked = part.map((m, k) => ({ m, id: ids[k] ?? null })).filter((x) => x.m.key)
+    if (tracked.length)
+      await track(async (p, t) => {
+        for (const x of tracked) await t.recordAttempt(p, { key: x.m.key!, subject: x.m.subject, to: x.m.to, ok: !err, providerId: x.id, error: err })
+      })
   }
   return ok
 }

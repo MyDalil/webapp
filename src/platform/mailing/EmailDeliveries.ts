@@ -28,6 +28,7 @@ export const EmailDeliveries: CollectionConfig = {
       { name: 'status', type: 'select', required: true, index: true, label: 'État', options: [{ label: 'À envoyer', value: 'pending' }, { label: 'Accepté', value: 'accepted' }, { label: 'Délivré', value: 'delivered' }, { label: 'Échec', value: 'failed' }, { label: 'Rebond', value: 'bounced' }, { label: 'Plainte', value: 'complained' }, { label: 'Retardé', value: 'delayed' }], admin: { readOnly: true } },
       { name: 'attempts', type: 'number', label: 'Essais', defaultValue: 0, admin: { readOnly: true } },
     ] },
+    { type: 'row', fields: [{ name: 'openedAt', type: 'date', label: 'Ouvert le', admin: { readOnly: true } }, { name: 'clickedAt', type: 'date', label: 'Cliqué le', admin: { readOnly: true } }] },
     { name: 'error', type: 'text', label: 'Dernière erreur', admin: { readOnly: true } },
   ],
 }
