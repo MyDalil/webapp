@@ -104,14 +104,14 @@ describe('routage public / équipe', () => {
     await handleInbound(payload, msg('111', { callback: data.slice(0, -2) + 'xx' }), t.deps, t.out)
     expect(t.calls).toHaveLength(2)
   })
-  it('équipe : langage naturel → action choisie par l’IA ; IA indisponible → commandes seulement', async () => {
+  it('équipe : langage naturel → action choisie par l’IA ; IA indisponible → recherche classique', async () => {
     const t = setup()
     understand.mockResolvedValueOnce({ action: 'rechercher', input: { q: 'dentiste' } })
     await handleInbound(payload, msg('111', { text: 'trouve-moi un dentiste' }), t.deps, t.out)
     expect(t.calls[0]).toMatchObject({ name: 'rechercher', input: { q: 'dentiste' } })
     understand.mockResolvedValueOnce(null)
     await handleInbound(payload, msg('111', { text: 'trouve-moi un dentiste' }), t.deps, t.out)
-    expect(t.sent.at(-1)?.text).toContain('IA indisponible')
+    expect(t.calls.at(-1)).toMatchObject({ name: 'rechercher', input: { texte: 'trouve-moi un dentiste' } })
   })
   it('vocal sans OPENAI_API_KEY : message clair', async () => {
     const t = setup()

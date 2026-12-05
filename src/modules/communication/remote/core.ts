@@ -200,7 +200,11 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
       }
       // Repli : une seule action choisie par l’IA (ancien mode). L’IA ne voit jamais les actions d’administration qui écrivent.
       const choice = await understand(cmd.text, actions().filter((x) => !needsClick(x) && !OUT_OF_REACH.has(x.name)))
-      if (!choice) return reply('IA indisponible : utilisez les commandes. Tapez /aide.')
+      if (!choice) {
+        // IA indisponible : la recherche classique répond quand même (jamais « IA indisponible » à l’écran).
+        const search = resolveAction(actions(), ['rechercher'])
+        return search ? run(search, { texte: cmd.text.slice(0, 200) }) : reply('Tapez /aide pour voir les commandes.')
+      }
       if (choice.action === null) return reply(choice.reply)
       const a = actions().find((x) => x.name === choice.action)!
       return run(a, choice.input)
