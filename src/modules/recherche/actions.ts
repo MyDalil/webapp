@@ -18,6 +18,9 @@ const RUBRIQUES: Record<string, SearchGroup['key']> = {
   rubriques: 'pistes',
 }
 
+/** Résultats qui sont des lieux où l’on se rend (pas une rubrique, une catégorie ni une démarche). */
+const PHYSICAL = new Set(['adresse', 'praticien', 'prestataire', 'consulat', 'ecole'])
+
 const rechercher: ActionDef<{ texte: string; ville?: string; wilaya?: string; rubrique?: string; limite?: number }> = {
   name: 'rechercher',
   title: 'Rechercher dans DALIL',
@@ -68,7 +71,9 @@ const rechercher: ActionDef<{ texte: string; ville?: string; wilaya?: string; ru
           type: h.type,
           groupe,
           detail: h.subtitle ?? null,
-          ...(c ? { adresse: c.address ?? null, ville: c.city ?? null, telephone: c.phone ?? null, itineraire: directionsUrl({ titre: h.title, adresse: c.address, ville: c.city }) } : {}),
+          ...(c ? { adresse: c.address ?? null, ville: c.city ?? null, telephone: c.phone ?? null } : {}),
+          // Itinéraire pour tout lieu physique : adresse connue, sinon nom + ville cherchée.
+          ...(PHYSICAL.has(h.type) ? { itineraire: directionsUrl({ titre: h.title, adresse: c?.address, ville: c?.city ?? (typeof res.place === 'string' ? res.place : null) }) } : {}),
           badge: h.badge ?? null,
           // Plan payant : « Partenaire », jamais « Vérifié » ; le groupe « Sponsorisé » reste à part (2 au plus).
           ...('partenaire' in h && h.partenaire ? { partenaire: true, libelle_partenaire: 'Partenaire' } : {}),
