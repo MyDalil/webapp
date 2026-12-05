@@ -265,7 +265,7 @@ describe('agent conversationnel (4 déc. 2026)', () => {
     expect(ctxs).toEqual([expect.objectContaining({ channel: 'admin', agent: true })])
     const links = out!.flatMap((m) => m.links)
     expect(links.find((l) => l.text === 'Publier')?.confirm).toBeTruthy()
-    expect(links.every((l) => !l.href.includes('c.'))).toBe(true)
+    expect(links.every((l) => !l.confirm?.startsWith('c.'))).toBe(true)
     expect(links.some((l) => l.text === 'Corriger')).toBe(false)
   })
   it('IA indisponible : repli sur l’ancien mode (une action choisie)', async () => {
