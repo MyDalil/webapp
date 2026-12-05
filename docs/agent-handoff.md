@@ -1,9 +1,18 @@
+# Reprise — 5 décembre 2026 (soir)
+
+## Santé : liste /praticiens restaurée — branche `sante-liste-restauree`
+- Cause : commit dff97b0 du 4 déc. (« Listes santé compactes »), refonte non demandée par Rad.
+- Fait : `praticiens/page.tsx` rendu identique à dff97b0^ ; cache des listes gardé ; garde-fou e2e ajouté ; `sante/DECISIONS.md`.
+- Vérifié en local : `pnpm check` OK, lint OK. Non vérifié : CI, preview.
+- En attente : décision de Rad sur le moment du push, puis audit de la structure par catégorie (Rad : « structure telle que décidée pour chaque catégorie, fonctionnement, pilotage de MyDalil »). Modus operandi exigé : une question à Rad avant chaque décision.
+
 # Reprise — 5 décembre 2026 (fin d'après-midi)
 
 ## Bot pilote, livraison 1 : mémoire et savoir-faire — branche `bot-savoir-faire`
 
 - Base : `preview` 5fd0e86. Décision de Rad : savoir-faire dans Neon, le clic signé tient lieu de relecture (règle ajoutée à `AGENTS.md`).
-- Code écrit (NON poussé, NON déployé) :
+- Code poussé et en production : PR #107 (fusion c69e33c dans preview), PR #108 (4229487 sur main). CI verte ; « Parcours sur le déploiement » en échec sur main, comme toutes les mises en production depuis le 25 nov. (cause probable : pare-feu Vercel face au robot GitHub ; à diagnostiquer).
+- Détail :
   - `src/platform/savoir/` : collection `savoir-faire` (proposé → validé, refusé, retiré), actions `proposer_savoir_faire`, `valider_savoir_faire`, `refuser_savoir_faire`, `retirer_savoir_faire`, `lister_savoir_faire` ; sélection sans IA pour un message ; cache 5 min ; compteur d'utilisations.
   - Orchestrateur unique `remote/agent.ts` : savoir-faire validés ajoutés à la consigne ; une proposition au plus par demande ; confirmation demandée par l'action (`aConfirmer`) ; usages = numéros cités par le modèle.
   - `core.ts` : `askSavoir` — « Souhaites-tu que je mette ça en place ? » + [Oui, mets-le en place] [Non] signés + lien `/api/confirmer`.
