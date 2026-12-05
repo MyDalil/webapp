@@ -57,6 +57,7 @@ const msg = (telegramId: string, extra: Record<string, unknown>) => ({ channel: 
 
 beforeEach(() => {
   process.env.REMOTE_SIGNING_SECRET = 'test'
+  process.env.BOT_AI = '1'
   counters.clear()
   for (const k of Object.keys(updatedAt)) delete updatedAt[k]
   notify.mockClear()
@@ -112,6 +113,13 @@ describe('routage public / équipe', () => {
     understand.mockResolvedValueOnce(null)
     await handleInbound(payload, msg('111', { text: 'trouve-moi un dentiste' }), t.deps, t.out)
     expect(t.calls.at(-1)).toMatchObject({ name: 'rechercher', input: { texte: 'trouve-moi un dentiste' } })
+  })
+  it('par défaut (BOT_AI absent) : recherche immédiate, aucun appel IA', async () => {
+    delete process.env.BOT_AI
+    const t = setup()
+    await handleInbound(payload, msg('111', { text: 'pharmacie de garde à Tlemcen' }), t.deps, t.out)
+    expect(understand).not.toHaveBeenCalled()
+    expect(t.calls.at(-1)).toMatchObject({ name: 'rechercher', input: { texte: 'pharmacie de garde à Tlemcen' } })
   })
   it('vocal sans OPENAI_API_KEY : message clair', async () => {
     const t = setup()

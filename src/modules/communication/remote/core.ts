@@ -190,9 +190,16 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
     }
     case 'signalement':
     case 'texte': {
-      const hint = cmd.kind === 'signalement' ? 'Signalement d’erreur reçu, à traiter avec traiter_signalement (message transféré tel quel) :\n' : ''
-      const done = await agentTurn(payload, msg, principal, `${hint}${cmd.text}`, actions(), deps, ctx, reply)
-      if (done !== null) return done
+      // Réponse immédiate, sans attendre une IA (décision du 5 déc. 2026 : Telegram + MCP). L’IA pilote DALIL par le MCP
+      // (Claude, ChatGPT…). L’agent IA dans Telegram reste disponible si BOT_AI=1.
+      if (process.env.BOT_AI === '1') {
+        const hint = cmd.kind === 'signalement' ? 'Signalement d’erreur reçu, à traiter avec traiter_signalement (message transféré tel quel) :\n' : ''
+        const done = await agentTurn(payload, msg, principal, `${hint}${cmd.text}`, actions(), deps, ctx, reply)
+        if (done !== null) return done
+      } else if (cmd.kind === 'texte') {
+        const search = resolveAction(actions(), ['rechercher'])
+        if (search) return run(search, { texte: cmd.text.slice(0, 200) })
+      }
       if (cmd.kind === 'signalement') {
         // IA indisponible : l’action repère seule numéros, sites et emails dans le texte.
         const a = resolveAction(actions(), COMMAND_ACTIONS.signalement)
