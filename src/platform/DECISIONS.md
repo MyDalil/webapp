@@ -78,3 +78,9 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 ## 5 déc. 2026 — IA : adresse d’appel et échecs visibles
 - `callClaude` appelle l’adresse choisie par `endpoint()` (passerelle Vercel en Bearer, Anthropic direct en `x-api-key`), jamais une adresse écrite en dur. Un test le vérifie.
 - Un appel IA en échec est toujours journalisé (`[ia] échec HTTP …`). Erreur à ne pas refaire : une fusion a effacé ces journaux, la panne est restée muette.
+
+## 5 déc. 2026 — Savoir-faire de l’agent (bot pilote, livraison 1)
+- Décision (Rad) : le savoir-faire validé vit dans Neon (collection `savoir-faire`), pas dans des fichiers SKILL.md. Raison : actif dès le clic, Saïd valide sans Git, lisible par tout modèle et par le MCP.
+- Un savoir-faire guide l’orchestrateur ; il ne change aucun droit. Valider, refuser, retirer : patron ou admin, par clic signé à distance (exécuteur commun).
+- Sélection sans IA ni index (mots communs) : coût nul, réponse rapide. À revoir au-delà de 200 savoir-faire validés.
+- Historique : on retire, on ne supprime pas. Un refus bloque la même proposition 90 jours.

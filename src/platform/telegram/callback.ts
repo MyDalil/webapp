@@ -106,6 +106,9 @@ const CONFIRM: Record<string, string> = {
   decider_revendication: 'd',
   valider_paiement: 'v',
   envoyer_reponse_signalement: 'e',
+  valider_savoir_faire: 'g',
+  refuser_savoir_faire: 'o',
+  retirer_savoir_faire: 'i',
 }
 const CONFIRM_BACK = Object.fromEntries(Object.entries(CONFIRM).map(([k, v]) => [v, k]))
 /** Actions confirmées sans numéro de document (arrêt général) : la référence porte seulement le mode. */

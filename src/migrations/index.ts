@@ -80,6 +80,7 @@ import * as migration_20261204_120000_signalement_mairie_batna from './20261204_
 import * as migration_20261204_130000_neon_base_verite from './20261204_130000_neon_base_verite';
 import * as migration_20261204_140000_import_base_verite from './20261204_140000_import_base_verite';
 import * as migration_20261205_114942_rappels_equipe from './20261205_114942_rappels_equipe';
+import * as migration_20261205_122025_savoir_faire_agent from './20261205_122025_savoir_faire_agent';
 
 export const migrations = [
   {
@@ -490,6 +491,11 @@ export const migrations = [
   {
     up: migration_20261205_114942_rappels_equipe.up,
     down: migration_20261205_114942_rappels_equipe.down,
-    name: '20261205_114942_rappels_equipe'
+    name: '20261205_114942_rappels_equipe',
+  },
+  {
+    up: migration_20261205_122025_savoir_faire_agent.up,
+    down: migration_20261205_122025_savoir_faire_agent.down,
+    name: '20261205_122025_savoir_faire_agent'
   },
 ];

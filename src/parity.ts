@@ -30,6 +30,7 @@ export const PARITY: Record<string, Parity> = {
   campaigns: { actions: ['preparer_newsletter', 'envoyer_newsletter'] },
   'telegram-posts': { actions: ['publier_canal'] },
   rappels: { actions: ['programmer_rappel', 'lister_rappels', 'annuler_rappel'] },
+  'savoir-faire': { actions: ['proposer_savoir_faire', 'valider_savoir_faire', 'refuser_savoir_faire', 'retirer_savoir_faire', 'lister_savoir_faire'] },
   'work-threads': { actions: ['mes_travaux_en_cours', 'voir_travail', 'reprendre_travail', 'terminer_travail', 'lien_de_confirmation'] },
   'error-logs': { actions: ['etat_du_site', 'controle_securite'] },
   'task-runs': { exception: JOURNAL },

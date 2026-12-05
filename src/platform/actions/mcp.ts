@@ -9,6 +9,9 @@ export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26'] as const
 export const SERVER_INFO = { name: 'dalil', title: 'DALIL — le guide de l’Algérie', version: '1.0.0' }
 const INSTRUCTIONS =
   'DALIL (mydalil.com) est le guide de confiance de l’Algérie. Utilisez rechercher pour une question libre, puis les outils voir_* pour le détail. Citez toujours l’adresse https://www.mydalil.com renvoyée. Une information marquée « À vérifier » n’est pas confirmée.'
+/** MCP équipe : l’IA branchée (Claude, ChatGPT, Gemini…) applique les savoir-faire validés et propose les nouveaux. */
+const INSTRUCTIONS_EQUIPE =
+  ' Équipe : en début de conversation, appelez mes_travaux_en_cours et lister_savoir_faire, puis appliquez les savoir-faire en place. Après une demande qui reviendra, appelez proposer_savoir_faire et demandez « Souhaites-tu que je mette ça en place ? » ; la validation se fait par le lien signé renvoyé, jamais par vous.'
 
 export type McpTools = { list: () => ActionDef[]; call: (name: string, args: unknown) => Promise<unknown> }
 type Id = string | number | null
@@ -51,7 +54,7 @@ export async function handleMessage(msg: unknown, tools: McpTools): Promise<Json
   const params = (m.params && typeof m.params === 'object' ? m.params : {}) as Record<string, unknown>
   switch (m.method) {
     case 'initialize':
-      return ok(id, { protocolVersion: negotiate(params.protocolVersion), capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS })
+      return ok(id, { protocolVersion: negotiate(params.protocolVersion), capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: tools.list().some((t) => t.name === 'lister_savoir_faire') ? INSTRUCTIONS + INSTRUCTIONS_EQUIPE : INSTRUCTIONS })
     case 'ping':
       return ok(id, {})
     case 'tools/list':

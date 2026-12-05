@@ -11,6 +11,7 @@ import { controlActions } from '@/platform/controls/actions'
 import { metricsActions } from '@/platform/metrics/actions'
 import { threadActions } from '@/platform/threads/actions'
 import { dataActions } from '@/platform/data/actions'
+import { savoirActions } from '@/platform/savoir/actions'
 import { taskActions } from '@/taches'
 import { clearPending, traceAction } from '@/platform/threads/store'
 import { confirmUrl } from '@/platform/telegram/callback'
@@ -40,6 +41,7 @@ export function allActions(): ActionDef[] {
     ...opsActions,
     ...controlActions,
     ...threadActions,
+    ...savoirActions,
     ...dataActions,
     ...taskActions,
   ].filter((a) => {

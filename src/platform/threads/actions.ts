@@ -39,7 +39,7 @@ const view = (t: Thread, steps = 12) => ({
 const ID = { type: 'object', properties: { id: { type: 'integer', minimum: 1, description: 'Numéro du fil (voir mes_travaux_en_cours).' } }, required: ['id'] }
 
 /** Actions confirmables par lien : publier (p, garde « fiche modifiée depuis ») ou confirmation d’administration (x). */
-const LINKABLE = ['publier_fiche', 'envoyer_reponse_signalement', 'envoyer_newsletter', 'publier_canal', 'restaurer', 'restaurer_corbeille', 'activer_abonnement', 'refuser_abonnement', 'valider_paiement']
+const LINKABLE = ['publier_fiche', 'envoyer_reponse_signalement', 'envoyer_newsletter', 'publier_canal', 'restaurer', 'restaurer_corbeille', 'activer_abonnement', 'refuser_abonnement', 'valider_paiement', 'valider_savoir_faire', 'retirer_savoir_faire']
 
 export const threadActions: ActionDef[] = [
   {

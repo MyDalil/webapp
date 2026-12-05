@@ -118,6 +118,7 @@ export interface Config {
     'email-deliveries': EmailDelivery;
     'audit-log': AuditLog;
     'work-threads': WorkThread;
+    'savoir-faire': SavoirFaire;
     'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -179,6 +180,7 @@ export interface Config {
     'email-deliveries': EmailDeliveriesSelect<false> | EmailDeliveriesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
+    'savoir-faire': SavoirFaireSelect<false> | SavoirFaireSelect<true>;
     'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -2751,6 +2753,48 @@ export interface WorkThread {
   createdAt: string;
 }
 /**
+ * Ce que l’agent a appris et que Rad ou Saïd ont validé. Il l’applique sur Telegram, WhatsApp et les IA (MCP). Retirer plutôt que supprimer.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savoir-faire".
+ */
+export interface SavoirFaire {
+  id: number;
+  /**
+   * Une phrase : ce que l’agent fait.
+   */
+  titre: string;
+  /**
+   * Le type de demande ou la situation qui déclenche ce savoir-faire.
+   */
+  quand: string;
+  /**
+   * Ce que l’agent fait, étape par étape, avec les outils du registre.
+   */
+  consigne: string;
+  /**
+   * Séparés par des virgules. Servent à retrouver le savoir-faire.
+   */
+  motsCles?: string | null;
+  statut: 'propose' | 'valide' | 'refuse' | 'retire';
+  portee: 'si_pertinent' | 'toujours';
+  /**
+   * Version précédente, retirée à la validation de celle-ci.
+   */
+  remplace?: (number | null) | SavoirFaire;
+  proposePar?: string | null;
+  /**
+   * Canal et fil de travail.
+   */
+  origine?: string | null;
+  validePar?: (number | null) | User;
+  decideLe?: string | null;
+  usages?: number | null;
+  dernierUsage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Données de référence du site (communes, liste des pages, en-tête et pied de page…). Modifier = brouillon ; publier = administrateur.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2992,6 +3036,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'work-threads';
         value: number | WorkThread;
+      } | null)
+    | ({
+        relationTo: 'savoir-faire';
+        value: number | SavoirFaire;
       } | null)
     | ({
         relationTo: 'reference-data';
@@ -4365,6 +4413,27 @@ export interface WorkThreadsSelect<T extends boolean = true> {
       };
   memory?: T;
   pending?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savoir-faire_select".
+ */
+export interface SavoirFaireSelect<T extends boolean = true> {
+  titre?: T;
+  quand?: T;
+  consigne?: T;
+  motsCles?: T;
+  statut?: T;
+  portee?: T;
+  remplace?: T;
+  proposePar?: T;
+  origine?: T;
+  validePar?: T;
+  decideLe?: T;
+  usages?: T;
+  dernierUsage?: T;
   updatedAt?: T;
   createdAt?: T;
 }
