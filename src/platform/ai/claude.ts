@@ -17,10 +17,17 @@ export const aiConfigured = () => Boolean(process.env.VERCEL || process.env.ANTH
 /** Identifiant passerelle : claude-haiku-5-5 → anthropic/claude-haiku-5.5. */
 export const gatewayModel = (m: string) => (m.includes('/') ? m : `anthropic/${m.replace(/-(\d+)-(\d+)$/, '-$1.$2')}`)
 
+/**
+ * Modèle de la passerelle Vercel par défaut : gratuit (0 $). L’offre gratuite de la passerelle refuse Haiku 5.5 (403, 5 déc. 2026).
+ * Décision de Rad (25 nov. 2026) : un modèle gratuit plutôt que Haiku payant. Pour changer : variable AI_GATEWAY_MODEL (ex. anthropic/claude-haiku-5.5, après achat de crédit).
+ */
+export const FREE_GATEWAY_MODEL = 'nvidia/nemotron-3.5-lightning-free'
+const onGateway = (model: string) => process.env.AI_GATEWAY_MODEL?.trim() || (model === AI_MODEL ? FREE_GATEWAY_MODEL : gatewayModel(model))
+
 async function endpoint(model: string): Promise<{ url: string; key: string; model: string } | null> {
   if (process.env.VERCEL) {
     try {
-      return { url: 'https://ai-gateway.vercel.sh/v1/messages', key: await getVercelOidcToken(), model: gatewayModel(model) }
+      return { url: 'https://ai-gateway.vercel.sh/v1/messages', key: await getVercelOidcToken(), model: onGateway(model) }
     } catch (e) {
       console.error(`[ia] jeton OIDC indisponible : ${(e as Error).message}`)
     }
