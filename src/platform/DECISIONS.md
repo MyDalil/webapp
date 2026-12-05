@@ -74,3 +74,7 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 ## 2026-12-04 — Neon base de vérité et fonctionnement à la demande
 - Décision (Rad) : référentiels et textes des pages dans Neon (`reference-data`, `pages`), copie du code gardée en secours. Raison : une seule source de vérité, pilotable par l’admin et la conversation.
 - Décision (Rad) : statique d’abord, événements plutôt que planifications. Sonde horaire supprimée ; une seule tâche quotidienne courte limitée aux engagements datés envers les utilisateurs (rappels de rendez-vous la veille : impossibles à tenir avec une passe hebdomadaire) ; sauvegarde hebdomadaire ; le reste à la demande (`lancer_tache`).
+
+## 5 déc. 2026 — IA : adresse d’appel et échecs visibles
+- `callClaude` appelle l’adresse choisie par `endpoint()` (passerelle Vercel en Bearer, Anthropic direct en `x-api-key`), jamais une adresse écrite en dur. Un test le vérifie.
+- Un appel IA en échec est toujours journalisé (`[ia] échec HTTP …`). Erreur à ne pas refaire : une fusion a effacé ces journaux, la panne est restée muette.

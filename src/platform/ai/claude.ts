@@ -40,20 +40,33 @@ export async function callClaude(system: string, user: ClaudeContent, maxTokens:
   if (!ep) return null
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // Passerelle Vercel : jeton en « Bearer ». Anthropic direct : clé en « x-api-key ».
+  const auth: Record<string, string> = ep.url.startsWith('https://api.anthropic.com') ? { 'x-api-key': ep.key } : { authorization: `Bearer ${ep.key}` }
+  const post = (withEffort: boolean) =>
+    fetch(ep.url, {
       method: 'POST',
       signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': ep.key, authorization: `Bearer ${ep.key}`, 'anthropic-version': '2023-06-01' },
+      headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', ...auth },
       // Pas de `temperature` (refusée par Haiku 5.5) ; effort faible : tâches courtes et cadrées.
-      body: JSON.stringify({ model: ep.model, max_tokens: maxTokens + THINKING_MARGIN, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model: ep.model, max_tokens: maxTokens + THINKING_MARGIN, ...(withEffort ? { output_config: { effort: 'low' } } : {}), system, messages: [{ role: 'user', content: user }] }),
     })
-    if (!res.ok) return null
+  try {
+    let res = await post(true)
+    // Paramètre refusé par ce modèle : on relance une fois sans réglage d’effort.
+    if (res.status === 400) {
+      console.error(`[ia] 400 ${ep.model} : ${(await res.text()).slice(0, 300)}`)
+      res = await post(false)
+    }
+    if (!res.ok) {
+      console.error(`[ia] échec HTTP ${res.status} ${ep.model} : ${(await res.text()).slice(0, 300)}`)
+      return null
+    }
     const d = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } }
     if (d.stop_reason === 'refusal') return null
     const text = (d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('').trim()
     return { text, inputTokens: d.usage?.input_tokens ?? 0, outputTokens: d.usage?.output_tokens ?? 0 }
-  } catch {
+  } catch (e) {
+    console.error(`[ia] appel interrompu ${ep.model} : ${(e as Error).name} ${(e as Error).message}`)
     return null
   } finally {
     clearTimeout(timer)
