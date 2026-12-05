@@ -7,7 +7,7 @@ import { APIError } from 'payload'
  * - admin : publie et gère tout ;
  * - editor : prépare, ne publie pas ;
  * - conseiller : traite les demandes d’accompagnement, et rien d’autre (jamais staff).
- * Les agents IA sont dans la collection « agents » : ils ne sont jamais staff et ne publient jamais.
+ * L’IA (bot, MCP) agit au nom d’un compte de l’équipe ; elle prépare, un humain confirme (registre des actions).
  */
 type Role = 'patron' | 'admin' | 'editor' | 'conseiller'
 
@@ -24,10 +24,6 @@ export const isAdminUser = (user: unknown) => hasRole(user, ['patron', 'admin'])
 export const isStaffUser = (user: unknown) => hasRole(user, ['patron', 'admin', 'editor'])
 /** Conseiller d’accompagnement : voit seulement les demandes d’accompagnement (moindre privilège). */
 export const isAdvisorUser = (user: unknown) => hasRole(user, ['conseiller'])
-
-/** Agent IA authentifié par sa clé API (collection « agents »). */
-export const isAgent = (user: unknown): user is { id: number; collection: 'agents'; slug: string; name: string } =>
-  !!user && (user as { collection?: string }).collection === 'agents'
 
 /** Compte public connecté (particulier ou professionnel). */
 export const isMember = (user: unknown): user is { id: number; collection: 'members'; kind: 'particulier' | 'pro'; email: string } =>
@@ -70,7 +66,6 @@ export const actorOf = (user: unknown): { kind: 'humain' | 'agent' | 'membre' | 
   const u = user as { collection?: string; id?: number; name?: string; email?: string } | null
   if (!u) return { kind: 'systeme', label: 'Système' }
   if (u.collection === 'users') return { kind: 'humain', label: u.name || u.email || 'Équipe', id: u.id }
-  if (u.collection === 'agents') return { kind: 'agent', label: u.name || 'Agent', id: u.id }
   return { kind: 'membre', label: u.email || 'Membre', id: u.id }
 }
 

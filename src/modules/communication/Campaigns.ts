@@ -1,4 +1,5 @@
-import type { CollectionAfterChangeHook, CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionConfig, Payload, PayloadRequest, Where } from 'payload'
+import { campaignKey } from '@/platform/mailing/track'
 import { isAdmin, isAdminUser, isStaff } from '@/platform/access'
 import { SITE, TEAM, esc, layout, send, sendBatch, unsubscribe } from '@/platform/mail'
 import { renderBody } from './digest'
@@ -11,38 +12,43 @@ export const renderCampaign = (doc: { title: string; body: string; ctaLabel?: st
     footer,
   )
 
-/** « Envoyer un test » → à l’équipe ; « Envoyer aux abonnés » → une seule fois, aux inscrits confirmés et non désinscrits. */
+type CampaignDoc = { id: number; subject: string; title: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null; sentAt?: string | null; cibleSources?: string | null; cibleDepuisJours?: number | null }
+
+/** Ciblage (5 déc. 2026) : abonnés confirmés et non désinscrits ; filtre facultatif par formulaire d’origine et par date d’inscription. */
+export function audienceWhere(c: Pick<CampaignDoc, 'cibleSources' | 'cibleDepuisJours'>, now = Date.now()): Where {
+  const and: Where[] = [{ confirmedAt: { exists: true } }, { unsubscribedAt: { exists: false } }]
+  const sources = (c.cibleSources ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+  if (sources.length) and.push({ source: { in: sources } })
+  if (c.cibleDepuisJours && c.cibleDepuisJours > 0) and.push({ confirmedAt: { greater_than: new Date(now - c.cibleDepuisJours * 86_400_000).toISOString() } })
+  return { and }
+}
+
+/**
+ * Envoi unique d’une campagne à sa cible (garde `sentAt`). `scheduledAt` : envoi programmé par Resend (même jour).
+ * Chaque email est suivi (email-deliveries, clé « campagne-<id>-… ») : délivrés, ouverts, cliqués, rebonds.
+ */
+export async function dispatchCampaign(p: Payload, doc: CampaignDoc, opts: { scheduledAt?: string; req?: PayloadRequest } = {}): Promise<number> {
+  if (doc.sentAt) return 0
+  const { docs } = await p.find({ collection: 'subscribers', where: audienceWhere(doc), limit: 10000, overrideAccess: true, showHiddenFields: true, req: opts.req, pagination: false })
+  const messages = docs
+    .filter((s) => s.unsubToken)
+    .map((s) => {
+      const u = unsubscribe(s.unsubToken as string)
+      return { to: s.email, subject: doc.subject, html: renderCampaign(doc, u.footer), headers: u.headers, key: campaignKey(doc.id, s.email), ...(opts.scheduledAt ? { scheduledAt: opts.scheduledAt } : {}) }
+    })
+  const sent = await sendBatch(messages)
+  await p.update({ collection: 'campaigns', id: doc.id, data: { sendNow: false, sentAt: new Date().toISOString(), recipients: sent, statutEnvoi: 'envoyee' } as never, context: { dispatching: true }, req: opts.req, overrideAccess: true })
+  return sent
+}
+
+/** « Envoyer un test » → à l’équipe ; « Envoyer aux abonnés » → une seule fois, à la cible (abonnés confirmés). */
 const dispatch: CollectionAfterChangeHook = async ({ doc, req, context }) => {
   if (context.dispatching) return doc
   if (doc.sendTest) {
     await send(TEAM, `[TEST] ${doc.subject}`, renderCampaign(doc, 'Ceci est un envoi de test.'))
     await req.payload.update({ collection: 'campaigns', id: doc.id, data: { sendTest: false }, context: { dispatching: true }, req, overrideAccess: true })
   }
-  if (doc.sendNow && !doc.sentAt) {
-    const { docs } = await req.payload.find({
-      collection: 'subscribers',
-      where: { and: [{ confirmedAt: { exists: true } }, { unsubscribedAt: { exists: false } }] },
-      limit: 10000,
-      overrideAccess: true,
-      showHiddenFields: true,
-      req,
-    })
-    const messages = docs
-      .filter((s) => s.unsubToken)
-      .map((s) => {
-        const u = unsubscribe(s.unsubToken as string)
-        return { to: s.email, subject: doc.subject, html: renderCampaign(doc, u.footer), headers: u.headers }
-      })
-    const sent = await sendBatch(messages)
-    await req.payload.update({
-      collection: 'campaigns',
-      id: doc.id,
-      data: { sendNow: false, sentAt: new Date().toISOString(), recipients: sent },
-      context: { dispatching: true },
-      req,
-      overrideAccess: true,
-    })
-  }
+  if (doc.sendNow && !doc.sentAt) await dispatchCampaign(req.payload, doc, { req })
   return doc
 }
 
@@ -52,7 +58,7 @@ export const Campaigns: CollectionConfig = {
   admin: {
     group: 'Boîte de réception',
     useAsTitle: 'subject',
-    defaultColumns: ['subject', 'sentAt', 'recipients', 'updatedAt'],
+    defaultColumns: ['subject', 'statutEnvoi', 'programmeeLe', 'sentAt', 'recipients'],
     description: 'Rédigez, envoyez-vous un test, puis envoyez aux abonnés confirmés. Offre Resend gratuite : 100 emails par jour au maximum.',
   },
   access: { read: isStaff, create: isStaff, update: isStaff, delete: isAdmin },
@@ -78,5 +84,30 @@ export const Campaigns: CollectionConfig = {
     },
     { name: 'sentAt', type: 'date', label: 'Envoyée le', admin: { position: 'sidebar', readOnly: true, date: { displayFormat: 'd MMMM yyyy HH:mm' } } },
     { name: 'recipients', type: 'number', label: 'Destinataires', admin: { position: 'sidebar', readOnly: true } },
+    {
+      name: 'statutEnvoi',
+      type: 'select',
+      defaultValue: 'brouillon',
+      index: true,
+      label: 'Étape',
+      admin: { position: 'sidebar', description: 'Programmée par l’IA : « À valider » jusqu’au clic de Rad ou Saïd.' },
+      options: [
+        { label: 'Brouillon', value: 'brouillon' },
+        { label: 'À valider', value: 'a-valider' },
+        { label: 'Programmée', value: 'programmee' },
+        { label: 'Envoyée', value: 'envoyee' },
+        { label: 'Annulée', value: 'annulee' },
+      ],
+    },
+    { name: 'programmeeLe', type: 'date', index: true, label: 'Envoi prévu le', admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy HH:mm' } } },
+    {
+      type: 'collapsible',
+      label: 'Cible (abonnés confirmés)',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'cibleSources', type: 'text', label: 'Formulaires d’origine', admin: { description: 'Séparés par des virgules (ex. website). Vide : tous les abonnés confirmés.' } },
+        { name: 'cibleDepuisJours', type: 'number', min: 1, label: 'Inscrits depuis (jours)', admin: { description: 'Vide : tous, quelle que soit la date d’inscription.' } },
+      ],
+    },
   ],
 }

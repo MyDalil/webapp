@@ -111,13 +111,6 @@ export const STATUSES = [
 ] as const
 export type Status = (typeof STATUSES)[number]['value']
 
-/** Avis d’un agent (Trust) sur une annonce à contrôler. L’agent propose, un humain publie. */
-export const AGENT_VERDICTS = [
-  { value: 'ok', label: 'Rien à signaler' },
-  { value: 'doubt', label: 'À regarder de près' },
-  { value: 'reject', label: 'Refus conseillé' },
-] as const
-
 /** Règles chiffrées (décision du 2026-10-21). */
 export const RULES = {
   /** Durée d’une annonce publiée, en jours. */

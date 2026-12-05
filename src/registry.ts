@@ -12,16 +12,20 @@ import { metricsActions } from '@/platform/metrics/actions'
 import { threadActions } from '@/platform/threads/actions'
 import { dataActions } from '@/platform/data/actions'
 import { savoirActions } from '@/platform/savoir/actions'
+import { financeActions } from '@/platform/finance/actions'
+import { devActions } from '@/platform/dev/actions'
 import { taskActions } from '@/taches'
 import { clearPending, traceAction } from '@/platform/threads/store'
 import { confirmUrl } from '@/platform/telegram/callback'
 import { annoncesActions } from '@/modules/annonces'
 import { annuaireActions } from '@/modules/annuaire'
-import { communicationActions } from '@/modules/communication'
+import { communicationActions, converse } from '@/modules/communication'
+import { SITE } from '@/platform/mail'
 import { contenusActions } from '@/modules/contenus'
 import { paymentActions, prosActions } from '@/modules/pros'
 import { rechercheActions } from '@/modules/recherche'
 import { santeActions } from '@/modules/sante'
+import { pilotageActions } from '@/modules/pilotage'
 import { servicesActions } from '@/modules/services'
 
 /** CONTRAT : registre de toutes les actions DALIL (site, MCP, Telegram, WhatsApp, admin, tâches). */
@@ -42,8 +46,12 @@ export function allActions(): ActionDef[] {
     ...controlActions,
     ...threadActions,
     ...savoirActions,
+    ...financeActions,
+    ...devActions,
+    ...pilotageActions,
     ...dataActions,
     ...taskActions,
+    ...conversationActions,
   ].filter((a) => {
     if (seen.has(a.name)) {
       console.error(`[registre] action en double ignorée : ${a.name} (${a.module})`)
@@ -53,6 +61,29 @@ export function allActions(): ActionDef[] {
     return true
   })
 }
+
+/**
+ * Porte « même cerveau » (5 déc. 2026) : une IA (Claude, ChatGPT, Gemini, IA locale via MCP) peut confier une demande
+ * à l’orchestrateur DALIL, avec le même fil de travail et les mêmes savoir-faire que Telegram et /admin.
+ * Lecture seule pour l’exécuteur : les écritures faites par l’orchestrateur sont tracées une à une (brouillons forcés).
+ */
+const conversationActions: ActionDef<{ message: string }>[] = [
+  {
+    name: 'parler_a_dalil',
+    title: 'Parler à DALIL',
+    description: 'Équipe : confie une demande en langage naturel à l’orchestrateur DALIL (même cerveau, même fil de travail et mêmes savoir-faire que Telegram et /admin). DALIL choisit les outils, prépare des brouillons et renvoie les liens signés que Rad ou Saïd confirment. Utile pour une IA locale ou légère.',
+    module: 'platform',
+    access: 'staff',
+    readOnly: true,
+    input: { type: 'object', required: ['message'], properties: { message: { type: 'string', maxLength: 6000 } } },
+    async run(input, ctx) {
+      if (ctx.principal.kind !== 'staff') throw new Error('Réservé à l’équipe.')
+      const messages = await converse(await payload(), ctx.principal, input.message, ctx.channel === 'admin' ? 'admin' : 'mcp', { actionsFor, runAction, newActionId }, SITE)
+      if (!messages) return { summary: 'IA de DALIL indisponible pour le moment : utilisez directement les outils.' }
+      return { summary: messages.map((m) => m.text).join('\n\n').slice(0, 4000), messages }
+    },
+  },
+]
 
 /** Actions autorisées pour ce compte. */
 export function actionsFor(principal: Principal): ActionDef[] {

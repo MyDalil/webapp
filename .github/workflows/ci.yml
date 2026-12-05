@@ -1,7 +1,7 @@
 name: CI
 # Contrôles obligatoires avant fusion (règles de branche sur `preview` et `main`) :
 # frontières + types, tests unitaires, base neuve migrée, build complet, parcours essentiels (ordinateur + mobile),
-# en configuration de production puis avec les extras (DALIL_PLUGINS=agents,cockpit,communication).
+# en configuration de production (communication).
 on:
   pull_request:
     branches: [preview, main]
@@ -29,9 +29,8 @@ jobs:
       - run: pnpm test
 
   parcours:
-    # Deux passes, chacune sur sa base neuve : (a) configuration de production (DALIL_PLUGINS absent → communication
-    # seule), tous les parcours sauf @extras ; (b) extras branchés (agents, cockpit, communication), parcours @extras.
-    # Le nom de la passe (a) reste « Build et parcours essentiels » : c’est le statut relu avant toute fusion.
+    # Une passe sur base neuve, configuration de production (DALIL_PLUGINS absent → communication).
+    # 5 déc. 2026 : passe « extras » (cockpit, agents) supprimée avec leur code.
     name: ${{ matrix.nom }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -44,11 +43,6 @@ jobs:
             plugins: ''
             grep: --grep-invert @extras
             test_remote: '1'
-          - passe: extras
-            nom: Build et parcours des extras (cockpit, agents)
-            plugins: agents,cockpit,communication
-            grep: --grep @extras
-            test_remote: ''
     services:
       postgres:
         # Même moteur que Neon (Postgres + PostGIS) ; base vide : toutes les migrations sont rejouées depuis zéro.
@@ -62,8 +56,6 @@ jobs:
       PAYLOAD_SECRET: ci-secret-sans-valeur
       NEXT_PUBLIC_SITE_URL: https://www.mydalil.com
       DALIL_TEST_ERRORS: '1'
-      # Modèle de test déterministe pour les parcours des agents (refusé en production).
-      DALIL_TEST_LLM: '1'
       # Secrets factices (aucun bot, aucun client réel en CI) : webhook Telegram, boutons signés, OAuth.
       TELEGRAM_WEBHOOK_SECRET: ci-telegram-secret
       # Passe production : /api/telegram renvoie le texte répondu (champ reponse), pour prouver les réponses du canal.

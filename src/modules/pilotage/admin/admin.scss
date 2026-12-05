@@ -1,0 +1,38 @@
+// Admin DALIL — jetons et habillage de /admin (clair et sombre), maquette validée le 14 nov. 2026.
+// Payload pose html[data-theme] : on redéfinit sa gamme neutre et son vert,
+// les écrans natifs (listes, formulaires) prennent ainsi les couleurs DALIL.
+
+:root {
+  --color-base-0: #ffffff; --color-base-50: #f6f5f1; --color-base-100: #eef1ee; --color-base-150: #e1e6e2;
+  --color-base-200: #d3dad5; --color-base-250: #c4ccc7; --color-base-300: #b3bdb7; --color-base-350: #a2ada6;
+  --color-base-400: #8f9b95; --color-base-450: #7d8a83; --color-base-500: #6b7872; --color-base-550: #5f6b66;
+  --color-base-600: #4e5a55; --color-base-650: #414c47; --color-base-700: #34403b; --color-base-750: #283431;
+  --color-base-800: #1d2a25; --color-base-850: #14211c; --color-base-900: #0c1a14; --color-base-950: #091510;
+  --color-base-1000: #06110d;
+  --color-success-50: #eef8f2; --color-success-100: #e5f4ec; --color-success-150: #cfead9; --color-success-200: #b5dfc5;
+  --color-success-250: #95d1ac; --color-success-300: #6fc08f; --color-success-350: #4fae75; --color-success-400: #2f9a5d;
+  --color-success-450: #16874a; --color-success-500: #006b3c; --color-success-550: #006135; --color-success-600: #00562f;
+  --color-success-650: #004b29; --color-success-700: #004023; --color-success-750: #00351d; --color-success-800: #002a17;
+  --color-success-850: #002011; --color-success-900: #00160b; --color-success-950: #000c06;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --dl-g: #006b3c; --dl-on-g: #ffffff; --dl-bg: #f6f5f1; --dl-tx: #14201b;
+}
+
+html[data-theme='dark'] {
+  --dl-g: #38d181; --dl-on-g: #06110d; --dl-bg: #06110d; --dl-tx: #eef5f1;
+  --theme-bg: var(--dl-bg);
+}
+
+html[data-theme='light'] { --theme-bg: var(--dl-bg); }
+html[dir='rtl'] { --font-body: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; }
+body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+
+
+// ── Logo DALIL (graphics Payload) ──
+.app-header__mobile-nav-toggler { padding: 11px; margin: -11px; box-sizing: content-box; }
+.dl-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--dl-g); color: var(--dl-on-g); display: grid; place-items: center; font: 800 13px/1 Manrope, Inter, sans-serif; }
+.dl-logo-full { display: inline-flex; align-items: center; gap: 12px; color: var(--dl-tx); font: 800 28px/1 Manrope, Inter, sans-serif; letter-spacing: -0.02em; }
+.dl-logo-full .dl-mark { width: 44px; height: 44px; border-radius: 13px; font-size: 21px; }
+.step-nav__home > span:has(> .dl-mark) { width: auto; height: auto; overflow: visible; }
+.step-nav__home .dl-mark { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }

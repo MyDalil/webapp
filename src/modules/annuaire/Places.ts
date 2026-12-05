@@ -54,7 +54,7 @@ export const Places: CollectionConfig = {
     preview: (doc) => `/api/preview?slug=${doc.slug}`,
   },
   versions: { drafts: true },
-  // Corbeille : « supprimer » met de côté 30 jours, restaurable (cockpit › Historique et corbeille).
+  // Corbeille : « supprimer » met de côté 30 jours, restaurable (action restaurer_corbeille, bot ou IA).
   trash: true,
   defaultSort: 'name',
   access: { read: publishedOrStaff, create: isStaff, update: isStaff, delete: isAdmin },

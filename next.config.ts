@@ -87,13 +87,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: path.resolve(dirname) },
   // Jeux d’import (osm-selected.json : 12 Mo) lus seulement par les migrations au build : hors des fonctions serveur.
   outputFileTracingExcludes: { '*': ['./src/modules/annuaire/data/**/*'] },
-  // Le moteur d’agents lit le dossier company/ (méthode ICM) à l’exécution : seulement dans les fonctions qui l’appellent
-  // (routes des agents ; bot Telegram → activateRole ; hook des tâches via l’API Payload et /admin ; vue Mémoire de /admin),
-  // plus dans toutes les pages du site.
   outputFileTracingIncludes: {
-    ...Object.fromEntries(
-      ['/api/agents/**', '/api/taches', '/api/telegram', '/api/\\[...slug\\]', '/admin/**'].map((route) => [route, ['./company/**/*']]),
-    ),
     // Aperçus de liens et kit pro : polices et logo lus sur le disque à l'exécution (absents des fonctions sinon → erreur 500).
     ...Object.fromEntries(['/**/opengraph-image*', '/api/kit/**'].map((route) => [route, OG_ASSETS])),
   },

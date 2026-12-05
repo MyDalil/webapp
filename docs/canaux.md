@@ -56,8 +56,8 @@ Tout message ou `/start` → message fixe + 3 boutons : **[Chercher un établiss
 /admin › Commandes : « Bot Telegram actif » décoché ou « Tout couper » → le bot se tait et ne prévient plus personne.
 
 Depuis la télécommande (19 nov. 2026, actions `etat_du_site`, `arreter_le_site`, `relancer_le_site` de `src/platform/controls/actions.ts`) :
-- `/etat` (équipe) : arrêt général, agents, Telegram, maintenance, IA (clé, dépense du mois / budget), dernière sauvegarde réussie, erreurs non résolues des 24 h.
-- `/finir [raison]` (patron, admin) : arrêt « finir puis arrêter » ; `/relancer` : lever l’arrêt. Les deux demandent le bouton **[Confirmer]** signé. « Tout couper » reste dans /admin (il couperait la télécommande). Un arrêt n’est jamais adouci à distance, et un arrêt déclenché par le patron ne peut être levé que par un compte patron.
+- `/etat` (équipe) : arrêt général, Telegram, maintenance, IA (clé, dépense du mois / budget), dernière sauvegarde réussie, erreurs non résolues des 24 h.
+- `/finir [raison]` (patron, admin) : pause de l’IA (l’orchestrateur lit seulement, ne prépare plus rien) ; `/relancer` : lever l’arrêt. Les deux demandent le bouton **[Confirmer]** signé. « Tout couper » reste dans /admin (il couperait la télécommande). Un arrêt n’est jamais adouci à distance, et un arrêt déclenché par le patron ne peut être levé que par un compte patron.
 
 ### Boutons signés
 - Validité 7 jours (« Bouton expiré. »), usage unique (« Déjà utilisé. », clé = signature dans `rate_limits`).
@@ -93,7 +93,7 @@ Il manque une variable : `/api/whatsapp` répond 503 et rien n’est envoyé.
 Meta facture les conversations selon le pays et la catégorie du message. Les réponses envoyées dans les 24 h qui suivent un message reçu (cas de la télécommande) sont en principe gratuites ; les messages envoyés à l’initiative de DALIL hors de cette fenêtre sont payants et exigent un modèle validé par Meta. Vérifier la grille tarifaire en vigueur sur le site de Meta avant l’ouverture au public.
 
 ## Vocal et IA
-- `OPENAI_API_KEY` : transcription des vocaux (modèle `gpt-4o-mini-transcribe`). Sans clé : « Vocal non disponible, écrivez votre message. »
+- Vocaux (Telegram, WhatsApp) et dictée de /admin : passerelle IA Vercel, jeton OIDC du projet, aucune clé OpenAI (5 déc. 2026). Modèle `TRANSCRIBE_MODEL`, défaut `openai/whisper-1` (0,006 $ la minute), compté dans le plafond IA (usage « voix »). Hors Vercel sans `AI_GATEWAY_API_KEY` : « Vocal non disponible, écrivez votre message. »
 - `ANTHROPIC_API_KEY` : compréhension du langage naturel (équipe seulement ; un visiteur n’appelle jamais l’IA ni la transcription), dans le plafond IA mensuel (`AI_MONTHLY_BUDGET_USD`) ; usage visible dans /admin › Pilotage › Usage IA (« channel »). Sans clé ou au plafond : commandes seulement.
 
 ## Pilotage par la conversation (4 déc. 2026)

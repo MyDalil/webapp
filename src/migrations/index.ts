@@ -81,6 +81,8 @@ import * as migration_20261204_130000_neon_base_verite from './20261204_130000_n
 import * as migration_20261204_140000_import_base_verite from './20261204_140000_import_base_verite';
 import * as migration_20261205_114942_rappels_equipe from './20261205_114942_rappels_equipe';
 import * as migration_20261205_122025_savoir_faire_agent from './20261205_122025_savoir_faire_agent';
+import * as migration_20261205_225619_colonne_vertebrale from './20261205_225619_colonne_vertebrale';
+import * as migration_20261205_230133_commandes_orchestrateur from './20261205_230133_commandes_orchestrateur';
 
 export const migrations = [
   {
@@ -496,6 +498,16 @@ export const migrations = [
   {
     up: migration_20261205_122025_savoir_faire_agent.up,
     down: migration_20261205_122025_savoir_faire_agent.down,
-    name: '20261205_122025_savoir_faire_agent'
+    name: '20261205_122025_savoir_faire_agent',
+  },
+  {
+    up: migration_20261205_225619_colonne_vertebrale.up,
+    down: migration_20261205_225619_colonne_vertebrale.down,
+    name: '20261205_225619_colonne_vertebrale',
+  },
+  {
+    up: migration_20261205_230133_commandes_orchestrateur.up,
+    down: migration_20261205_230133_commandes_orchestrateur.down,
+    name: '20261205_230133_commandes_orchestrateur'
   },
 ];

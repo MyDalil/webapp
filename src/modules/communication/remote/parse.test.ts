@@ -92,8 +92,8 @@ describe('boutons signés', () => {
   })
   it('horodatage signé : valable 7 jours, puis « expire » ; horodatage modifié = invalide', () => {
     const t0 = 1_800_000_000
-    const data = signCallback('x', 'h-drain', t0)!
-    expect(readCallback(data, t0 + 7 * 86400 - 1)).toMatchObject({ ok: true, op: 'x', ref: 'h-drain', at: t0 })
+    const data = signCallback('x', 'h', t0)!
+    expect(readCallback(data, t0 + 7 * 86400 - 1)).toMatchObject({ ok: true, op: 'x', ref: 'h', at: t0 })
     expect(readCallback(data, t0 + 7 * 86400 + 1)).toEqual({ ok: false, reason: 'expire' })
     const parts = data.split('.')
     parts[2] = (t0 + 100).toString(36)

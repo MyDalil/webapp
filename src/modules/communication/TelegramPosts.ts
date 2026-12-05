@@ -1,5 +1,5 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
-import { actorOf, isAgent, isPatronUser, isStaffUser } from '@/platform/access'
+import { actorOf, isPatronUser, isStaffUser } from '@/platform/access'
 import { channelOnDecision } from './telegram/channel'
 
 /** États qui mettent un message sur le canal (ou le programment). Réservés au patron. */
@@ -42,9 +42,9 @@ export const TelegramPosts: CollectionConfig = {
   admin: { group: 'Communication', useAsTitle: 'title', defaultColumns: ['title', 'status', 'scheduledAt', 'preparedBy', 'views'] },
   defaultSort: '-updatedAt',
   access: {
-    read: ({ req: { user } }) => isStaffUser(user) || isAgent(user),
-    create: ({ req: { user } }) => isStaffUser(user) || isAgent(user),
-    update: ({ req: { user } }) => (isStaffUser(user) ? true : isAgent(user) ? { status: { equals: 'draft' } } : false),
+    read: ({ req: { user } }) => isStaffUser(user),
+    create: ({ req: { user } }) => isStaffUser(user),
+    update: ({ req: { user } }) => isStaffUser(user),
     delete: ({ req: { user } }) => isPatronUser(user),
   },
   hooks: { beforeChange: [onlyPatronPublishes], afterChange: [channelOnDecision] },

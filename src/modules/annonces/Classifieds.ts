@@ -1,8 +1,8 @@
 import type { Access, CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig, Where } from 'payload'
 import { APIError } from 'payload'
-import { isAgent, isMember, isStaffUser } from '@/platform/access'
+import { isMember, isStaffUser } from '@/platform/access'
 import { WILAYAS } from '@/platform/referentiel/catalog'
-import { AGENT_VERDICTS, ALL_SUBS, CATEGORIES, CONDITIONS, CONTRACTS, DEALS, FUELS, GEARBOXES, PRICE_MODES, RULES, STATUSES, expiryFrom, isSub } from './referentiel'
+import { ALL_SUBS, CATEGORIES, CONDITIONS, CONTRACTS, DEALS, FUELS, GEARBOXES, PRICE_MODES, RULES, STATUSES, expiryFrom, isSub } from './referentiel'
 import { classifiedPublished, classifiedRejected } from './emails'
 import { refreshPages } from './refresh'
 import { indexClassified, unindexClassified } from './search'
@@ -13,15 +13,12 @@ import { translateOnPublish } from '@/platform/i18n/auto'
  * Écriture : équipe ; agents = leur avis seulement ; auteurs = par /api/annonces (champs autorisés).
  */
 const read: Access = ({ req: { user } }) => {
-  if (isStaffUser(user) || isAgent(user)) return true
+  if (isStaffUser(user)) return true
   if (isMember(user)) return { or: [{ status: { equals: 'published' } }, { author: { equals: user.id } }] } as Where
   return { status: { equals: 'published' } }
 }
-const write: Access = ({ req: { user } }) => isStaffUser(user) || isAgent(user)
+const write: Access = ({ req: { user } }) => isStaffUser(user)
 const staffOnly: Access = ({ req: { user } }) => isStaffUser(user)
-
-/** Champs qu’un agent peut écrire : son avis. Rien d’autre (il ne publie jamais). */
-const AGENT_FIELDS = new Set(['agentVerdict', 'agentNote', 'agentReviewedAt', 'agentName'])
 
 const slugify = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
@@ -38,13 +35,6 @@ const prepare: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
 
 const guard: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
   const user = req.user
-  if (isAgent(user)) {
-    const extra = Object.keys(data).filter((k) => !AGENT_FIELDS.has(k) && JSON.stringify(data[k]) !== JSON.stringify(originalDoc?.[k]))
-    if (extra.length) throw new APIError(`Un agent donne seulement son avis. Champs refusés : ${extra.join(', ')}.`, 403)
-    data.agentReviewedAt = new Date().toISOString()
-    data.agentName = user.name
-    return data
-  }
   const next = { ...originalDoc, ...data }
   // Publication : date de publication et d’expiration, trace de l’humain qui publie.
   if (next.status === 'published' && originalDoc?.status !== 'published') {
@@ -90,7 +80,7 @@ export const Classifieds: CollectionConfig = {
   admin: {
     group: 'Annonces',
     useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'status', 'example', 'agentVerdict', 'wilaya', 'reports', 'createdAt'],
+    defaultColumns: ['title', 'category', 'status', 'example', 'wilaya', 'reports', 'createdAt'],
     description: 'Annonces des membres. « À contrôler » : vérifier puis publier ou refuser (motif obligatoire, envoyé à l’auteur).',
   },
   access: { read, create: staffOnly, update: write, delete: staffOnly },
@@ -158,14 +148,6 @@ export const Classifieds: CollectionConfig = {
             { name: 'rejectionReason', type: 'textarea', label: 'Motif du refus (envoyé à l’auteur)', maxLength: 500 },
             { type: 'row', fields: [{ name: 'moderatedBy', type: 'text', label: 'Contrôlée par', admin: { readOnly: true } }, { name: 'moderatedAt', type: 'date', label: 'Contrôlée le', admin: { readOnly: true } }] },
             { type: 'row', fields: [{ name: 'publishedAt', type: 'date', label: 'Publiée le', admin: { readOnly: true } }, { name: 'expiresAt', type: 'date', label: 'Expire le', index: true }, { name: 'expiryWarnedAt', type: 'date', label: 'Prévenu de l’expiration le', admin: { readOnly: true } }] },
-            {
-              type: 'collapsible',
-              label: 'Avis de l’agent (proposition, jamais une décision)',
-              fields: [
-                { type: 'row', fields: [{ name: 'agentVerdict', type: 'select', label: 'Avis', options: opts(AGENT_VERDICTS) }, { name: 'agentName', type: 'text', label: 'Agent', admin: { readOnly: true } }, { name: 'agentReviewedAt', type: 'date', label: 'Le', admin: { readOnly: true } }] },
-                { name: 'agentNote', type: 'textarea', label: 'Raisons', maxLength: 1500 },
-              ],
-            },
           ],
         },
       ],

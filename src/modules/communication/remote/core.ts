@@ -12,10 +12,11 @@ import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIG
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
 import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
-import { transcribe, transcriptionConfigured } from './media'
+import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
+import { chooseModel, monthSpentMicros, teamAiCall } from '@/platform/ai'
 import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, resolveAction, textInput } from './parse'
 import type { SessionStore } from './sessions'
-import { agentModel, budgetedCall, understand } from './understand'
+import { understand } from './understand'
 import { visitor } from './visitor'
 
 /**
@@ -192,7 +193,7 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
     case 'signalement':
     case 'texte': {
       const hint = cmd.kind === 'signalement' ? 'Signalement d’erreur reçu, à traiter avec traiter_signalement (message transféré tel quel) :\n' : ''
-      const done = await agentTurn(payload, msg, principal, `${hint}${cmd.text}`, actions(), deps, ctx, reply)
+      const done = await agentTurn(payload, msg.channel, principal, `${hint}${cmd.text}`, actions(), deps, ctx, reply)
       if (done !== null) return done
       if (cmd.kind === 'signalement') {
         // IA indisponible : l’action repère seule numéros, sites et emails dans le texte.
@@ -253,18 +254,28 @@ async function savoirFor(payload: Payload, text: string): Promise<Savoir[]> {
   }
 }
 
+/** Modèle du tour : Haiku pour le courant, modèle fort pour le complexe ; Haiku seul au plafond mensuel. */
+async function modelFor(text: string): Promise<string> {
+  const spent = await monthSpentMicros().catch(() => Number.MAX_SAFE_INTEGER)
+  return chooseModel(text, spent).model
+}
+
 /**
- * Tour de l’agent conversationnel pour un compte de l’équipe. Le fil de travail du COMPTE (pas du chat) donne la
- * mémoire : une conversation commencée sur Telegram continue dans Claude, ChatGPT ou Gemini (MCP), et l’inverse.
- * Null si l’IA est indisponible (repli sur l’ancien mode).
+ * Tour de l’orchestrateur unique pour un compte de l’équipe, quel que soit la porte (Telegram, WhatsApp, /admin, MCP).
+ * Le fil de travail du COMPTE (pas du chat) donne la mémoire : une conversation commencée sur Telegram continue dans
+ * /admin ou dans une IA (MCP), et l’inverse. Null si l’IA est indisponible (repli sur l’ancien mode).
  */
-async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
-  let thread: Thread | null = await currentThread(payload, principal.userId, msg.channel, text.slice(0, 80)).catch(() => null)
-  if (thread) thread = await record(payload, thread, { channel: msg.channel, title: text.slice(0, 80), memo: { role: 'user', text, channel: msg.channel }, step: { kind: 'message', channel: msg.channel, text } }).catch(() => thread)
+async function agentTurn(payload: Payload, channel: Channel, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
+  let thread: Thread | null = await currentThread(payload, principal.userId, channel, text.slice(0, 80)).catch(() => null)
+  if (thread) thread = await record(payload, thread, { channel, title: text.slice(0, 80), memo: { role: 'user', text, channel }, step: { kind: 'message', channel, text } }).catch(() => thread)
   const seen: unknown[] = []
   const savoir = await savoirFor(payload, text)
-  const outcome = await runAgent(text, actions, (thread?.memory ?? []).slice(0, -1), {
-    call: (system, user) => budgetedCall(system, user, 800, agentModel(), 8000),
+  const model = await modelFor(text)
+  // Pause de l’IA (Commandes, arrêt général « stop ») : l’orchestrateur lit seulement.
+  const paused = (await getControls(payload).catch(() => null))?.killSwitch === 'stop'
+  const tools = paused ? actions.filter((a) => a.readOnly) : actions
+  const outcome = await runAgent(`${paused ? '[IA en pause : lecture seule ; dis-le si une écriture est demandée.]\n' : ''}${text.replace(/^\/fort\s*/i, '')}`, tools, (thread?.memory ?? []).slice(0, -1), {
+    call: (system, user) => teamAiCall(system, user, 800, { model, timeoutMs: 8000, feature: 'agent' }),
     run: async (name, input) => {
       const r = await deps.runAction(name, input, ctx())
       seen.push(r)
@@ -273,7 +284,38 @@ async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Prin
   }, { savoir: savoir.map((s) => ({ id: s.id, texte: bloc(s) })) })
   if (!outcome) return null
   if (outcome.applied.length) await noterUsages(payload, outcome.applied, savoir).catch((e) => console.error('[agent] usage savoir-faire non noté', e))
-  return deliver(payload, msg, principal, outcome, thread, reply, linkButtons(seen))
+  return deliver(payload, channel, principal, outcome, thread, reply, linkButtons(seen))
+}
+
+/** Message d’une porte web (/admin, MCP) : texte et boutons-liens (une donnée signée devient un lien /api/confirmer). */
+export type WebMessage = { text: string; links: { text: string; href: string; confirm?: string }[] }
+
+/** Bouton de canal → lien web. Un bouton signé « Corriger » n’a pas de sens hors Telegram : il est omis. */
+export function webLinks(buttons: Button[][] | undefined, site = ''): WebMessage['links'] {
+  const out: WebMessage['links'] = []
+  for (const b of (buttons ?? []).flat()) {
+    if (b.url) out.push({ text: b.text, href: b.url })
+    else if (b.data && !b.data.startsWith('c.')) out.push({ text: b.text, href: `${site}/api/confirmer?d=${encodeURIComponent(b.data)}`, confirm: b.data })
+  }
+  return out
+}
+
+/**
+ * Conversation depuis une porte web (barre de /admin, action MCP `parler_a_dalil`) : même orchestrateur, même fil
+ * de travail, mêmes savoir-faire que Telegram. L’IA prépare (brouillons forcés : `agent: true`) ; publier, envoyer,
+ * payer restent des liens signés à confirmer par Rad ou Saïd. Null si l’IA est indisponible.
+ */
+export async function converse(payload: Payload, principal: Extract<Principal, { kind: 'staff' }>, text: string, channel: Extract<Channel, 'admin' | 'mcp'>, deps: RemoteDeps, site = ''): Promise<WebMessage[] | null> {
+  const messages: WebMessage[] = []
+  if ((await getControls(payload).catch(() => null))?.killSwitch === 'cut') return [{ text: 'Tout est coupé (Commandes › Arrêt général) : l’IA ne répond pas.', links: [] }]
+  const reply: Reply = async (t, buttons) => {
+    messages.push({ text: t, links: webLinks(buttons, site) })
+    return t
+  }
+  const ctx = (): ActionContext => ({ principal, channel, actionId: deps.newActionId(), lang: 'fr', agent: true })
+  const actions = deps.actionsFor(principal).filter((a) => a.name !== 'parler_a_dalil')
+  const done = await agentTurn(payload, channel, principal, text.slice(0, 6000), actions, deps, ctx, reply)
+  return done === null ? null : messages
 }
 
 type Found = { titre?: unknown; url?: unknown; itineraire?: unknown; type?: unknown }
@@ -305,7 +347,7 @@ export function linkButtons(results: unknown[]): Button[][] {
   return rows
 }
 
-async function deliver(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, outcome: AgentOutcome, thread: Thread | null, reply: Reply, links: Button[][] = []): Promise<string> {
+async function deliver(payload: Payload, channel: Channel, principal: Extract<Principal, { kind: 'staff' }>, outcome: AgentOutcome, thread: Thread | null, reply: Reply, links: Button[][] = []): Promise<string> {
   let last = await reply(outcome.text, links.length ? links : undefined)
   const pending: { label: string; link: string; ref: string }[] = []
   for (const ref of outcome.drafts) {
@@ -326,7 +368,7 @@ async function deliver(payload: Payload, msg: Inbound, principal: Extract<Princi
     if (ask.link && ask.ref) pending.push({ label: c.title, link: ask.link, ref: ask.ref })
     last = await reply(ask.text, ask.buttons)
   }
-  if (thread) await record(payload, thread, { channel: msg.channel, memo: { role: 'assistant', text: outcome.text, channel: msg.channel }, step: { kind: 'reponse', channel: msg.channel, text: outcome.text }, pending }).catch(() => null)
+  if (thread) await record(payload, thread, { channel, memo: { role: 'assistant', text: outcome.text, channel }, step: { kind: 'reponse', channel, text: outcome.text }, pending }).catch(() => null)
   return last
 }
 
