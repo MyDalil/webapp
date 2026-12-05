@@ -21,9 +21,9 @@ Stack : Next.js 16 + Payload CMS 3 + Neon Postgres + Vercel (Blob pour les photo
 src/
   app/              routage Next.js uniquement (pages publiques sous (site)/[lang] : fr à la racine, /en, /ar ; /api, /admin) — fin, il appelle les modules
   platform/         socle partagé, ne dépend d’aucun métier
-    access.ts         rôles et droits (patron, admin, editor, conseiller) ; agents IA à part ; un compte public n’est jamais staff
+    access.ts         rôles et droits (patron, admin, editor, conseiller) ; un compte public n’est jamais staff
     audit/            journal d’audit en ajout seul (toutes collections)
-    controls/         commandes : arrêt général, agents, Telegram, maintenance, budgets
+    controls/         commandes : arrêt général, Telegram, maintenance, sections
     video.ts          visio des consultations (fournisseur à brancher)
     http.ts           réponses /api, validation, accès Payload
     mail.ts           emails Resend (gabarit, envoi, désinscription)
@@ -43,7 +43,7 @@ src/
   styles/           legacy.css (prototype, scopé .legacy) → mockup.css (maquette, prioritaire) → site.css (raccords)
   migrations/       historique du schéma, jamais modifié après coup
 ```
-Métiers : `annuaire`, `confiance`, `contenus`, `communaute`, `membres`, `pros`, `sante`, `services`, `annonces`, `messages`, `communication`, `recherche`, `pilotage`, `accompagnement` (packs payants d’aide aux démarches), `agents` (équipe IA).
+Métiers : `annuaire`, `confiance`, `contenus`, `communaute`, `membres`, `pros`, `sante`, `services`, `annonces`, `messages`, `communication`, `recherche`, `pilotage`, `accompagnement` (packs payants d’aide aux démarches). Module des 8 agents supprimé le 5 déc. 2026 : un seul orchestrateur (`communication/remote/agent.ts`).
 
 **Frontières (vérifiées automatiquement à chaque build par `scripts/check-boundaries.mjs`) :**
 - hors d’un module, on n’y entre que par `@/modules/<m>`, `@/modules/<m>/ui` ou `@/modules/<m>/collections` ;
@@ -81,8 +81,15 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 ## Contrôles avant fusion (CI)
 - `.github/workflows/ci.yml`, à chaque PR vers `preview` ou `main` et à chaque push sur `preview` : frontières + types, tests unitaires, **base neuve** (Postgres + PostGIS) migrée depuis zéro, build complet, parcours essentiels Playwright (`e2e/`, ordinateur + mobile).
 - `.github/workflows/deploiement.yml`, après chaque déploiement Vercel réussi : parcours en lecture seule (`--grep-invert @ecriture`) sur l’adresse déployée.
-- Discipline GitHub Free : avant toute fusion, relire manuellement les statuts « Frontières, types et tests unitaires », « Build et parcours essentiels » (configuration de production, `DALIL_PLUGINS` absent) et « Build et parcours des extras (cockpit, agents) » (`DALIL_PLUGINS=agents,cockpit,communication`) ; la promotion vers `main` exige aussi « Vercel », « Parcours sur le déploiement » et le feu vert de Rad. Les agents ouvrent une pull request et ne fusionnent pas leur propre travail sans validation explicite.
+- Discipline GitHub Free : avant toute fusion, relire manuellement les statuts « Frontières, types et tests unitaires », et « Build et parcours essentiels » (configuration de production, `DALIL_PLUGINS` absent) ; la promotion vers `main` exige aussi « Vercel », « Parcours sur le déploiement » et le feu vert de Rad. Les agents ouvrent une pull request et ne fusionnent pas leur propre travail sans validation explicite.
 - Un parcours essentiel nouveau (page, formulaire, paiement…) = un test dans `e2e/`. Un test qui écrit en base porte `@ecriture` dans son titre.
+
+## Colonne vertébrale du pilotage (5 déc. 2026, décision de Rad)
+- Un seul orchestrateur : `src/modules/communication/remote/agent.ts`, appelé par `core.ts` (`agentTurn`). Même cerveau, même mémoire (fil de travail du compte + savoir-faire Neon) pour trois portes : Telegram et WhatsApp (écrit et voix), la barre de conversation de /admin (`/api/equipe/conversation`, `converse`), toute IA par MCP (action `parler_a_dalil`, ou outils du registre en direct).
+- L’IA prépare ; Rad ou Saïd confirment d’un clic signé (bouton Telegram, bouton de la barre /admin ou lien `/api/confirmer`) toute action d’administration. Une action « staff » qui prépare renvoie `aConfirmer` (id) ; le code de confirmation est déclaré dans `src/platform/telegram/callback.ts`. `ActionContext.agent` force le brouillon depuis /admin.
+- Modèles : Haiku pour le courant, modèle fort (`AI_STRONG_MODEL`, défaut Sonnet 5.5) pour une demande complexe (`src/platform/ai/models.ts`) ; plafond IA 30 $/mois, alerte à 80 %, au plafond retour à Haiku pour l’équipe et arrêt de l’IA du site et des tâches.
+- Voix : passerelle IA Vercel (`src/platform/ai/transcribe.ts`, Whisper), sans clé OpenAI.
+- Finance (`src/platform/finance/`), marketing (`communication/marketing.ts`), tableau de bord et conseils (`modules/pilotage`), demandes de développement (`src/platform/dev/`, issue GitHub `a-coder`).
 
 ## Fonctionnement « à la demande » et surveillance (4 déc. 2026, décision de Rad)
 - Modèle : statique d’abord, événements plutôt que planifications, base Neon qui dort quand personne ne s’en sert (mise en veille après 5 min, `neon-economie.yml`).
@@ -119,7 +126,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - `pnpm dev` / `pnpm build` (Postgres dans `.env`), `pnpm check` (frontières + types), `pnpm test` (Vitest), `pnpm test:e2e` (Playwright, après `pnpm build`).
 - Base neuve : `pnpm payload migrate && pnpm migrate:data`.
 - Schéma modifié → `pnpm payload migrate:create <nom>` puis commit ; migrations appliquées au build Vercel (`vercel-build`) seulement.
-- Extras débranchables : `DALIL_PLUGINS` (agents, cockpit, communication ; défaut `communication`), lu par `src/platform/plugins.ts`. `generate:importmap` se lance avec `DALIL_PLUGINS=agents,cockpit,communication` pour que la carte des composants couvre tous les cas.
+- Extras débranchables : `DALIL_PLUGINS` (communication ; défaut `communication`), lu par `src/platform/plugins.ts`. Nouveau composant de /admin → `pnpm generate:importmap` puis commit de `importMap.js`.
 - Variables obligatoires en production : `OAUTH_SECRET` et `REMOTE_SIGNING_SECRET` (32 caractères au moins chacune ; sans elles, OAuth et les boutons signés de Telegram et WhatsApp sont coupés). Facultatives : `TRANSLATE_DAILY_MAX` (fiches traduites par passe quotidienne, 50 par défaut), `PHOTOS_IMPORT_DAILY_MAX` (photos libres copiées dans la médiathèque par passe quotidienne, 6 par défaut — offre gratuite Vercel Blob).
 
 <!-- BEGIN:nextjs-agent-rules -->

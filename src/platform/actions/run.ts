@@ -60,7 +60,7 @@ export function createRunner(deps: RunnerDeps) {
     const v = validateInput(def.input, input)
     if (!v.ok) throw new ActionError('invalid_input', v.error)
     const value = { ...v.value }
-    const draftOnly = DRAFT_ONLY_CHANNELS.includes(ctx.channel)
+    const draftOnly = DRAFT_ONLY_CHANNELS.includes(ctx.channel) || ctx.agent === true
     if (draftOnly && !def.readOnly && def.access === 'admin' && !ctx.confirmed)
       throw new ActionError('forbidden', 'À confirmer : cliquez le bouton signé (Telegram, WhatsApp) ou faites-le dans /admin.')
     if (draftOnly && !def.readOnly) {

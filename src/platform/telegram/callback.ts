@@ -109,15 +109,22 @@ const CONFIRM: Record<string, string> = {
   valider_savoir_faire: 'g',
   refuser_savoir_faire: 'o',
   retirer_savoir_faire: 'i',
+  // 5 déc. 2026 — colonne vertébrale : finance, marketing, demandes de développement.
+  valider_depense: 'w',
+  arreter_depense: 'z',
+  importer_couts: 'q',
+  valider_campagne: 'm',
+  annuler_campagne: 'c',
+  lancer_developpement: 'r',
 }
 const CONFIRM_BACK = Object.fromEntries(Object.entries(CONFIRM).map(([k, v]) => [v, k]))
 /** Actions confirmées sans numéro de document (arrêt général) : la référence porte seulement le mode. */
-const NO_ID: Record<string, readonly string[]> = { arreter_le_site: ['drain', 'stop'], relancer_le_site: [] }
+const NO_ID: Record<string, readonly string[]> = { arreter_le_site: [], relancer_le_site: [], importer_couts: [] }
 
 /** Décision d’une revendication portée par la référence : « d-ok-12 » (acceptee) ou « d-no-12 » (refusee). */
 const DECISION: Record<string, Record<string, string>> = { decider_revendication: { acceptee: 'ok', refusee: 'no' } }
 
-/** Référence de confirmation : « n-12 », « s-places-12 », « d-ok-12 », « h-drain » ou « l ». Null si l’action ou l’entrée ne s’y prête pas. */
+/** Référence de confirmation : « n-12 », « s-places-12 », « d-ok-12 », « h » ou « l ». Null si l’action ou l’entrée ne s’y prête pas. */
 export function confirmRef(name: string, input: Record<string, unknown>): string | null {
   const code = CONFIRM[name]
   if (!code) return null

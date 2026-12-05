@@ -22,7 +22,8 @@ Obligatoires :
 - `ANTHROPIC_API_KEY` — mode équipe du bot, traductions, texte alternatif. Plafond : `AI_MONTHLY_BUDGET_USD`.
 
 Facultatives :
-- `OPENAI_API_KEY` (vocaux ; ou `TRANSCRIBE_PROVIDER=groq` + `GROQ_API_KEY`).
+- Vocaux et dictée : passerelle IA Vercel (aucune clé ; modèle `TRANSCRIBE_MODEL`, défaut Whisper).
+- `VERCEL_BILLING_TOKEN` + `VERCEL_TEAM_ID` (import mensuel des coûts Vercel), `DALIL_GITHUB_TOKEN` (demandes de développement).
 - `TELEGRAM_GROUP_ID` (groupe lié au canal).
 - `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (après vérification Meta).
 - `CHARGILY_SECRET_KEY`, `CHARGILY_MODE=test`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (clés de test seulement en bêta).

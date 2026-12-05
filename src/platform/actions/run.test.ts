@@ -56,6 +56,10 @@ describe('runAction : accès', () => {
     await expect(run('publier', {}, ctx(admin, 'telegram'))).rejects.toMatchObject({ code: 'forbidden' })
     await expect(run('publier', {}, { ...ctx(admin, 'telegram'), confirmed: true })).resolves.toEqual({ summary: 'ok publier' })
   })
+  it('orchestrateur depuis /admin (agent: true) : même règle qu’un canal distant', async () => {
+    const { run } = setup()
+    await expect(run('publier', {}, { ...ctx(admin, 'admin'), agent: true })).rejects.toMatchObject({ code: 'forbidden' })
+  })
   it('public accepté en lecture, sans notification ni audit', async () => {
     const { run, notify, audits } = setup()
     await expect(run('lire', { q: 'x' }, ctx(publicP))).resolves.toEqual({ summary: 'ok lire' })

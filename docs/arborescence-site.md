@@ -65,7 +65,7 @@ Les routes historiques remplacées par une page dédiée sont interceptées par 
 
 ## Administration et services techniques
 
-- `/admin/**` : Payload CMS et cockpit de l'équipe.
+- `/admin/**` : Payload CMS de l'équipe (barre de conversation, chiffres clés et conseils en tête du tableau de bord).
 - `/api/**` : API applicative, webhooks et tâches planifiées.
 - `/robots.txt`, `/sitemap.xml`, `/sitemaps/*.xml` : référencement.
 - `/_next/**` : ressources internes Next.js.

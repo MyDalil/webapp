@@ -1,11 +1,10 @@
 /**
- * Extras débranchables de DALIL. Variable `DALIL_PLUGINS` : liste séparée par des virgules (agents, cockpit, communication).
- * Absente : `communication` seulement. Vide (`DALIL_PLUGINS=`) : aucun extra.
- * - agents : équipe IA (file, /api/agents/*, menus de l’admin). Les collections restent enregistrées (tables, relations).
- * - cockpit : accueil Pilotage et vues /admin/cockpit/* ; sinon l’admin Payload standard.
+ * Extras débranchables de DALIL. Variable `DALIL_PLUGINS` : liste séparée par des virgules.
+ * Absente : `communication`. Vide (`DALIL_PLUGINS=`) : aucun extra.
  * - communication : publications du canal à échéance dans la tâche quotidienne.
+ * 5 déc. 2026 : extras `agents` (équipe de 8 agents) et `cockpit` supprimés avec leur code (décision de Rad).
  */
-export const PLUGINS = ['agents', 'cockpit', 'communication'] as const
+export const PLUGINS = ['communication'] as const
 export type PluginName = (typeof PLUGINS)[number]
 
 const DEFAULT: readonly PluginName[] = ['communication']

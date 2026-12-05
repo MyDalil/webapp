@@ -3,10 +3,12 @@ import { createLocalReq, type Payload } from 'payload'
 import type { ActionContext, ActionDef } from '@/platform/actions/types'
 import { ActionError } from '@/platform/actions'
 import { payload } from '@/platform/http'
-import { getControls, type KillSwitch } from './Controls'
+import { getControls } from './Controls'
 import { killSwitchUpdate, siteState, type StateInput } from './state'
 import { isSectionKey, normalizeOff, toggleOff } from './sections'
 import { briefCounts, briefText } from './brief'
+import { aiConfigured } from '@/platform/ai/claude'
+import { monthlyBudgetMicros } from '@/platform/ai/models'
 
 /**
  * Actions de l’arrêt général (global « Commandes et sécurité ») : état, arrêt, relance.
@@ -41,7 +43,7 @@ async function gather(p: Payload): Promise<StateInput> {
       return { total: r.totalDocs, last: (r.docs as unknown as { message: string }[]).map((d) => d.message.slice(0, 120)) }
     }),
   ])
-  return { controls, aiConfigured: Boolean(process.env.ANTHROPIC_API_KEY), aiSpentMicros: spent, aiBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD) || 10, lastBackup: backup, errors }
+  return { controls, aiConfigured: aiConfigured(), aiSpentMicros: spent, aiBudgetUsd: monthlyBudgetMicros() / 1_000_000, lastBackup: backup, errors }
 }
 
 /** Requête Payload au nom du compte (le crochet des Commandes horodate et note qui a déclenché). */
@@ -86,7 +88,7 @@ export const controlActions: ActionDef[] = [
   {
     name: 'arreter_le_site',
     title: 'Arrêt général',
-    description: 'Déclenche l’arrêt général des agents : « drain » = finir l’étape en cours puis arrêter (défaut), « stop » = arrêter à l’étape suivante. « Tout couper » se fait dans /admin. Réservé patron et admin ; à distance, confirmation par bouton signé.',
+    description: 'Met l’IA de pilotage en pause : l’orchestrateur (Telegram, WhatsApp, /admin, MCP) lit seulement et ne prépare plus rien ; humains et site inchangés. « Tout couper » se fait dans /admin. Réservé patron et admin ; à distance, confirmation par bouton signé.',
     module: 'platform',
     access: 'admin',
     readOnly: false,
@@ -94,16 +96,15 @@ export const controlActions: ActionDef[] = [
       type: 'object',
       properties: {
         raison: { type: 'string', maxLength: 300, description: 'Raison de l’arrêt (facultatif).' },
-        mode: { type: 'string', enum: ['drain', 'stop'], default: 'drain' },
       },
     },
-    run: async (input: { mode?: Exclude<KillSwitch, 'off' | 'cut'>; raison?: string }, ctx) => {
+    run: async (input: { raison?: string }, ctx) => {
       const p = await payload()
       const before = await getControls(p)
-      const data = killSwitchUpdate(before.killSwitch, input.mode ?? 'drain', input.raison || `Demandé par ${ctx.principal.kind === 'staff' ? ctx.principal.name : 'inconnu'} (${ctx.channel})`)
+      const data = killSwitchUpdate(before.killSwitch, input.raison || `Demandé par ${ctx.principal.kind === 'staff' ? ctx.principal.name : 'inconnu'} (${ctx.channel})`)
       if (!data) return { summary: `Arrêt général déjà actif (${before.killSwitch}).`, before: before.killSwitch, after: before.killSwitch }
       await p.updateGlobal({ slug: 'controls', data: data as never, req: await staffReq(p, ctx), overrideAccess: false, depth: 0 })
-      return { summary: `Arrêt général : ${data.killSwitch === 'drain' ? 'finir puis arrêter' : 'arrêter maintenant'}.`, before: before.killSwitch, after: data.killSwitch }
+      return { summary: 'IA de pilotage en pause : lecture seule.', before: before.killSwitch, after: data.killSwitch }
     },
   },
   {

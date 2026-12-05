@@ -1,12 +1,14 @@
 export { handleUpdate, type TelegramUpdate } from './telegram/bot'
 export { publishDue, publishPost } from './telegram/channel'
-export { handleInbound, identify, applySigned, askConfirm, reportFollowUp, type Inbound, type RemoteDeps, type SignedResult } from './remote/core'
+export { handleInbound, identify, applySigned, askConfirm, reportFollowUp, converse, webLinks, type Inbound, type RemoteDeps, type SignedResult, type WebMessage } from './remote/core'
 export { runAgent, type AgentOutcome, type AgentDeps } from './remote/agent'
 export { parseRemote, AIDE_EQUIPE, AIDE_PUBLIC } from './remote/parse'
 export { whatsappConfigured, verifySignature, verifyChallenge, handleWhatsapp } from './whatsapp/webhook'
 import { actions } from './actions'
 import { reminderActions } from './rappels'
-export const communicationActions = [...actions, ...reminderActions]
+import { marketingActions } from './marketing'
+export const communicationActions = [...actions, ...reminderActions, ...marketingActions]
+export { sendDueCampaigns } from './marketing'
 export { sendDueReminders } from './rappels'
 export { finalizeLink, verifyFinalizeToken, finalizePhoneHash, type FinalizeToken } from './remote/finalize'
 export { normalizePhone } from './remote/validate'

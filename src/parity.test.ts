@@ -21,7 +21,6 @@ function actionNames(): Set<string> {
 describe('parité admin ↔ conversation', () => {
   it('chaque collection et chaque réglage global a une décision ; chaque action citée existe', async () => {
     delete process.env.DALIL_PLUGINS
-    process.env.DALIL_PLUGINS = 'agents,cockpit,communication'
     const config = await (await import('./payload.config')).default
     const slugs = [...config.collections.map((c) => c.slug), ...config.globals.map((g) => g.slug)]
     const missing = slugs.filter((s) => !(s in PARITY))

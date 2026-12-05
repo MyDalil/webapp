@@ -4,7 +4,7 @@ import { isAdmin, isPatronField, isStaff } from '@/platform/access'
 import { revalidateLangs } from '@/platform/revalidate'
 import { DEFAULT_OFF_MESSAGE, normalizeOff, pathsForKeys } from './sections'
 
-export type KillSwitch = 'off' | 'drain' | 'stop' | 'cut'
+export type KillSwitch = 'off' | 'stop' | 'cut'
 
 /** Horodate l’arrêt général et note qui l’a déclenché. */
 const stamp: GlobalBeforeChangeHook = ({ data, originalDoc, req }) => {
@@ -30,7 +30,7 @@ const refreshSections: GlobalAfterChangeHook = ({ doc, previousDoc }) => {
   return doc
 }
 
-/** Commandes de sécurité de DALIL : arrêt général, IA des agents, Telegram, maintenance, budgets. */
+/** Commandes de sécurité de DALIL : arrêt général (orchestrateur IA, puis tout), Telegram, maintenance, rubriques coupées. */
 export const Controls: GlobalConfig = {
   slug: 'controls',
   label: 'Commandes et sécurité',
@@ -46,9 +46,8 @@ export const Controls: GlobalConfig = {
       defaultValue: 'off',
       options: [
         { label: 'Désactivé — tout fonctionne', value: 'off' },
-        { label: 'Finir puis arrêter — les agents finissent l’étape en cours, puis s’arrêtent', value: 'drain' },
-        { label: 'Arrêter maintenant — les agents s’arrêtent à l’étape suivante', value: 'stop' },
-        { label: 'Tout couper — agents, IA et Telegram coupés', value: 'cut' },
+        { label: 'Pause de l’IA — l’orchestrateur lit seulement, il ne prépare plus rien', value: 'stop' },
+        { label: 'Tout couper — IA, Telegram et WhatsApp coupés', value: 'cut' },
       ],
     },
     {
@@ -62,36 +61,9 @@ export const Controls: GlobalConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'agentsEnabled', type: 'checkbox', label: 'Agents IA actifs', defaultValue: true },
         { name: 'telegramEnabled', type: 'checkbox', label: 'Bot Telegram actif', defaultValue: true },
         { name: 'maintenance', type: 'checkbox', label: 'Site en maintenance', defaultValue: false },
       ],
-    },
-    {
-      name: 'agentsMonthlyBudgetUsd',
-      type: 'number',
-      label: 'Budget mensuel total des agents (USD)',
-      min: 0,
-      admin: { description: 'Vide = aucun agent ne travaille. Chaque agent a aussi son propre plafond.' },
-    },
-    {
-      name: 'notifications',
-      type: 'group',
-      label: 'Notifications des agents',
-      admin: { description: 'Avant, pendant et après chaque action, avec le travail joint. Le fil de l’admin est toujours servi.' },
-      fields: (['before', 'during', 'after', 'order'] as const).map((phase) => ({
-        name: phase,
-        type: 'select' as const,
-        hasMany: true,
-        label: { before: 'Avant (le plan de l’agent)', during: 'Pendant (chaque étape clé)', after: 'Après (le travail joint)', order: 'Ordres (pause, annulation, directive)' }[phase],
-        defaultValue: { before: ['admin', 'telegram_said', 'telegram_rad'], during: ['admin'], after: ['admin', 'telegram_said', 'telegram_rad', 'email'], order: ['admin', 'telegram_said', 'telegram_rad'] }[phase],
-        options: [
-          { value: 'admin', label: 'Fil de l’admin' },
-          { value: 'telegram_said', label: 'Telegram de Saïd' },
-          { value: 'telegram_rad', label: 'Telegram de Rad' },
-          { value: 'email', label: 'Email de l’équipe' },
-        ],
-      })),
     },
     {
       name: 'offSections',
@@ -133,19 +105,9 @@ export const Controls: GlobalConfig = {
   ],
 }
 
-export type ControlsDoc = { killSwitch: KillSwitch; agentsEnabled?: boolean | null; telegramEnabled?: boolean | null; maintenance?: boolean | null; agentsMonthlyBudgetUsd?: number | null; telegramChannelId?: string | null; offSections?: unknown; offMessage?: string | null; notifyRecipients?: { user?: number | { id: number } | null; team?: string | null }[] | null; morningBrief?: boolean | null }
+export type ControlsDoc = { killSwitch: KillSwitch; telegramEnabled?: boolean | null; maintenance?: boolean | null; telegramChannelId?: string | null; offSections?: unknown; offMessage?: string | null; notifyRecipients?: { user?: number | { id: number } | null; team?: string | null }[] | null; morningBrief?: boolean | null }
 
 /** Lecture serveur des commandes (sans contrôle d’accès). */
 export async function getControls(payload: Payload): Promise<ControlsDoc> {
   return (await payload.findGlobal({ slug: 'controls', overrideAccess: true, depth: 0 })) as unknown as ControlsDoc
-}
-
-/** Un agent peut-il faire une étape de plus maintenant ? */
-export async function agentsMayRun(payload: Payload): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const c = await getControls(payload)
-  if (c.killSwitch === 'stop' || c.killSwitch === 'cut') return { ok: false, reason: 'Arrêt général actif.' }
-  if (c.killSwitch === 'drain') return { ok: false, reason: 'Arrêt général : finir puis arrêter.' }
-  if (!c.agentsEnabled) return { ok: false, reason: 'Agents désactivés.' }
-  if (!c.agentsMonthlyBudgetUsd) return { ok: false, reason: 'Budget des agents non défini.' }
-  return { ok: true }
 }

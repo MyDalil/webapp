@@ -82,7 +82,7 @@ export const actions: ActionDef[] = [
       const draft = composeDigest(places, { wilaya: w?.name, rubrique: sector?.title, site: SITE, subject: input.objet, titre: input.titre, intro: input.introduction })
       const req = await staffReq(p, ctx)
       const doc = (await p.create({ collection: 'campaigns', req, overrideAccess: false, data: draft })) as unknown as Campaign
-      return { id: doc.id, objet: draft.subject, titre: draft.title, fiches: places.map((x) => x.name), photos: places.filter((x) => x.image).length, suite: 'Relire dans /admin › Envois newsletter ou s’envoyer un test (case « Envoyer un test »), puis envoyer_newsletter (administrateur).' }
+      return { id: doc.id, objet: draft.subject, titre: draft.title, fiches: places.map((x) => x.name), photos: places.filter((x) => x.image).length, suite: 'Relire dans /admin › Envois newsletter, s’envoyer un test (tester_newsletter), puis programmer_campagne (date, cible) ou envoyer_newsletter (tout de suite, administrateur).' }
     },
   },
   {

@@ -137,7 +137,7 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   })
   const addresses = { total: addressTotal, shown: shownAddresses, page: nearMode ? 1 : page, pages: nearMode ? 1 : Math.max(1, Math.ceil(addressTotal / PAGE_SIZE)) }
   const total = groups.reduce((n, g) => n + g.hits.length, 0)
-  // Recherche sans résultat (1re page, index disponible) : notée pour le cockpit (texte seul, jamais d’email ni de numéro).
+  // Recherche sans résultat (1re page, index disponible) : notée pour les conseils du tableau de bord (texte seul, jamais d’email ni de numéro).
   if (total === 0 && page === 1 && !unavailable) await recordMiss(p, text).catch(() => false)
   return { intent, place: opts.position ? 'vous' : place.label, nearby: Boolean(place.near), total, groups, spread, unavailable, addresses, professional: isProfessionalProject(text) }
 }

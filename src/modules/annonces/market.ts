@@ -134,7 +134,7 @@ export async function getClassifiedSitemap(): Promise<{ category: string; slug: 
 }
 
 /** Champs jamais publics d’une annonce (auteur, modération, signalements, notes internes). */
-const PRIVATE_CLASSIFIED_FIELDS = ['author', 'authorName', 'reports', 'rejectionReason', 'moderatedAt', 'expiryWarnedAt', 'agentReviewedAt', 'agentNote'] as const
+const PRIVATE_CLASSIFIED_FIELDS = ['author', 'authorName', 'reports', 'rejectionReason', 'moderatedAt', 'expiryWarnedAt'] as const
 export type PublicClassified = Omit<Classified, (typeof PRIVATE_CLASSIFIED_FIELDS)[number]>
 
 /**

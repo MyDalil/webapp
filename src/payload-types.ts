@@ -65,7 +65,6 @@ export interface Config {
   auth: {
     members: MemberAuthOperations;
     users: UserAuthOperations;
-    agents: AgentAuthOperations;
   };
   blocks: {};
   collections: {
@@ -108,10 +107,6 @@ export interface Config {
     members: Member;
     'visitor-sessions': VisitorSession;
     users: User;
-    agents: Agent;
-    'agent-tasks': AgentTask;
-    'agent-messages': AgentMessage;
-    'agent-notifications': AgentNotification;
     'ai-usage': AiUsage;
     'error-logs': ErrorLog;
     'task-runs': TaskRun;
@@ -119,6 +114,8 @@ export interface Config {
     'audit-log': AuditLog;
     'work-threads': WorkThread;
     'savoir-faire': SavoirFaire;
+    depenses: Depense;
+    'demandes-dev': DemandesDev;
     'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -170,10 +167,6 @@ export interface Config {
     members: MembersSelect<false> | MembersSelect<true>;
     'visitor-sessions': VisitorSessionsSelect<false> | VisitorSessionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
-    agents: AgentsSelect<false> | AgentsSelect<true>;
-    'agent-tasks': AgentTasksSelect<false> | AgentTasksSelect<true>;
-    'agent-messages': AgentMessagesSelect<false> | AgentMessagesSelect<true>;
-    'agent-notifications': AgentNotificationsSelect<false> | AgentNotificationsSelect<true>;
     'ai-usage': AiUsageSelect<false> | AiUsageSelect<true>;
     'error-logs': ErrorLogsSelect<false> | ErrorLogsSelect<true>;
     'task-runs': TaskRunsSelect<false> | TaskRunsSelect<true>;
@@ -181,6 +174,8 @@ export interface Config {
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
     'savoir-faire': SavoirFaireSelect<false> | SavoirFaireSelect<true>;
+    depenses: DepensesSelect<false> | DepensesSelect<true>;
+    'demandes-dev': DemandesDevSelect<false> | DemandesDevSelect<true>;
     'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -207,7 +202,7 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: Member | User | Agent;
+  user: Member | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
@@ -232,24 +227,6 @@ export interface MemberAuthOperations {
   };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
-}
-export interface AgentAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -1659,10 +1636,6 @@ export interface Classified {
   publishedAt?: string | null;
   expiresAt?: string | null;
   expiryWarnedAt?: string | null;
-  agentVerdict?: ('ok' | 'doubt' | 'reject') | null;
-  agentName?: string | null;
-  agentReviewedAt?: string | null;
-  agentNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2249,6 +2222,19 @@ export interface Campaign {
   sendNow?: boolean | null;
   sentAt?: string | null;
   recipients?: number | null;
+  /**
+   * Programmée par l’IA : « À valider » jusqu’au clic de Rad ou Saïd.
+   */
+  statutEnvoi?: ('brouillon' | 'a-valider' | 'programmee' | 'envoyee' | 'annulee') | null;
+  programmeeLe?: string | null;
+  /**
+   * Séparés par des virgules (ex. website). Vide : tous les abonnés confirmés.
+   */
+  cibleSources?: string | null;
+  /**
+   * Vide : tous, quelle que soit la date d’inscription.
+   */
+  cibleDepuisJours?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2355,241 +2341,15 @@ export interface VisitorSession {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agents".
- */
-export interface Agent {
-  id: number;
-  name: string;
-  /**
-   * ceo, editorial, trust…
-   */
-  slug: string;
-  status: 'active' | 'reserve' | 'paused' | 'disabled';
-  /**
-   * agent_id du dossier company/ (méthode ICM).
-   */
-  roleId?: string | null;
-  department?: string | null;
-  mission: string;
-  provider: 'anthropic' | 'openai';
-  model: string;
-  monthlyBudgetUsd?: number | null;
-  maxStepsPerTask?: number | null;
-  scopes?:
-    | (
-        | 'decouvrir'
-        | 'vivre'
-        | 'demarches'
-        | 'services'
-        | 'annonces'
-        | 'annuaire'
-        | 'sante'
-        | 'communaute'
-        | 'communication'
-        | 'technique'
-        | 'pilotage'
-      )[]
-    | null;
-  tools?:
-    | (
-        | 'read-content'
-        | 'draft-content'
-        | 'web-search'
-        | 'message-agents'
-        | 'create-tasks'
-        | 'draft-email'
-        | 'draft-telegram'
-        | 'read-inbox'
-        | 'read-health'
-        | 'review-classifieds'
-        | 'translate'
-        | 'write-alt-text'
-        | 'suggest-tags'
-        | 'fix-broken-links'
-      )[]
-    | null;
-  coldTestResult?: ('pass' | 'fail') | null;
-  coldTestAt?: string | null;
-  coldTestDetail?: string | null;
-  /**
-   * Vide = réglage par défaut (mode mixte). Les interdictions dures et Vie musulmane restent refusées par le code, quel que soit ce réglage.
-   */
-  toolModes?:
-    | {
-        tool:
-          | 'read-content'
-          | 'draft-content'
-          | 'web-search'
-          | 'message-agents'
-          | 'create-tasks'
-          | 'draft-email'
-          | 'draft-telegram'
-          | 'read-inbox'
-          | 'read-health'
-          | 'review-classifieds'
-          | 'translate'
-          | 'write-alt-text'
-          | 'suggest-tags'
-          | 'fix-broken-links';
-        mode: 'execute' | 'propose' | 'forbidden';
-        id?: string | null;
-      }[]
-    | null;
-  triggers?: ('any-task' | 'assigned' | 'draft-ready' | 'inbox' | 'report' | 'application' | 'cron')[] | null;
-  /**
-   * Faits utiles appris au fil des tâches. Courte, revue par l’équipe. Les règles et skills sont dans le dépôt (company/departements/<nn>/agents/<rôle>/).
-   */
-  memory?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  enableAPIKey?: boolean | null;
-  apiKey?: string | null;
-  apiKeyIndex?: string | null;
-  hasAPIKey?: boolean | null;
-  collection: 'agents';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-tasks".
- */
-export interface AgentTask {
-  id: number;
-  title: string;
-  instructions: string;
-  /**
-   * Vide = le CEO décide.
-   */
-  agent?: (number | null) | Agent;
-  status: 'new' | 'running' | 'paused' | 'review' | 'done' | 'cancelled' | 'failed';
-  priority?: ('low' | 'normal' | 'high' | 'urgent') | null;
-  rubrique?:
-    | (
-        | 'decouvrir'
-        | 'vivre'
-        | 'demarches'
-        | 'services'
-        | 'annonces'
-        | 'annuaire'
-        | 'sante'
-        | 'communaute'
-        | 'communication'
-        | 'technique'
-        | 'pilotage'
-      )
-    | null;
-  /**
-   * Une nouvelle consigne pendant le travail. L’agent la lit avant chaque étape.
-   */
-  directive?: string | null;
-  origin?: ('patron' | 'equipe' | 'agent' | 'cron' | 'evenement' | 'telegram') | null;
-  issuedByUser?: (number | null) | User;
-  issuedByAgent?: (number | null) | Agent;
-  parent?: (number | null) | AgentTask;
-  budgetUsd?: number | null;
-  spentMicros?: number | null;
-  steps?: number | null;
-  maxSteps?: number | null;
-  result?: string | null;
-  stage?: string | null;
-  /**
-   * Outils appelés, propositions, refus (30 dernières lignes).
-   */
-  trace?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Ce que l’agent propose de publier ou d’envoyer. Rien n’est appliqué sans validation humaine.
-   */
-  proposal?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  reviewedBy?: (number | null) | User;
-  reviewedAt?: string | null;
-  error?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-messages".
- */
-export interface AgentMessage {
-  id: number;
-  task?: (number | null) | AgentTask;
-  toAgent?: (number | null) | Agent;
-  toHuman?: ('patron' | 'equipe') | null;
-  kind?: ('directive' | 'rapport' | 'question' | 'reponse' | 'note') | null;
-  body: string;
-  fromKind?: ('humain' | 'agent' | 'systeme' | 'membre') | null;
-  fromLabel?: string | null;
-  fromUser?: (number | null) | User;
-  fromAgent?: (number | null) | Agent;
-  channel?: ('admin' | 'telegram' | 'agent') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-notifications".
- */
-export interface AgentNotification {
-  id: number;
-  phase: 'before' | 'during' | 'after' | 'order';
-  agentLabel?: string | null;
-  actionId?: string | null;
-  title: string;
-  body?: string | null;
-  agent?: (number | null) | Agent;
-  task?: (number | null) | AgentTask;
-  /**
-   * Liens vers le travail : tâche, différences, sources.
-   */
-  attachments?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  delivery?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  readBy?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Claude Haiku 5.5 : 0,10 $ par million de jetons en entrée, 0,50 $ en sortie. Coût en millionièmes de dollar (1 000 000 = 1 $). Plafond et quota : variables AI_MONTHLY_BUDGET_USD et AI_DAILY_QUOTA.
+ * Coût au tarif du modèle appelé (Haiku 5.5 : 0,10 $ / 0,50 $ par million de jetons ; Sonnet 5.5 : 2 $ / 10 $ ; voix Whisper : 0,006 $ par minute). Coût en millionièmes de dollar (1 000 000 = 1 $). Plafond mensuel 30 $ (AI_MONTHLY_BUDGET_USD), quota membre AI_DAILY_QUOTA.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ai-usage".
  */
 export interface AiUsage {
   id: number;
-  feature: 'reformulate' | 'understand' | 'agent' | 'translate' | 'alt-text' | 'channel';
+  feature: 'reformulate' | 'understand' | 'agent' | 'translate' | 'alt-text' | 'channel' | 'voice';
   member?: (number | null) | Member;
-  agent?: (number | null) | Agent;
   inputTokens?: number | null;
   outputTokens?: number | null;
   costMicros?: number | null;
@@ -2664,6 +2424,8 @@ export interface EmailDelivery {
   providerId?: string | null;
   status: 'pending' | 'accepted' | 'delivered' | 'failed' | 'bounced' | 'complained' | 'delayed';
   attempts?: number | null;
+  openedAt?: string | null;
+  clickedAt?: string | null;
   error?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2791,6 +2553,62 @@ export interface SavoirFaire {
   decideLe?: string | null;
   usages?: number | null;
   dernierUsage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Une dépense récurrente se déclare une fois (mensuelle ou annuelle) ; elle compte chaque mois jusqu’à sa date de fin. Coûts Vercel et IA importés le 1er du mois.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "depenses".
+ */
+export interface Depense {
+  id: number;
+  libelle: string;
+  montant: number;
+  devise: 'EUR' | 'USD' | 'DZD';
+  date: string;
+  categorie:
+    | 'hebergement'
+    | 'base-de-donnees'
+    | 'ia'
+    | 'emails'
+    | 'domaine'
+    | 'logiciels'
+    | 'marketing'
+    | 'juridique'
+    | 'materiel'
+    | 'autre';
+  fournisseur?: string | null;
+  recurrence: 'aucune' | 'mensuelle' | 'annuelle';
+  fin?: string | null;
+  statut: 'proposee' | 'validee';
+  source: 'saisie' | 'conversation' | 'import-vercel' | 'import-ia';
+  note?: string | null;
+  cle?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Code proposé par l’IA de DALIL. Lancer = issue GitHub « a-coder », prise par Claude Code, Codex ou l’IA locale. Toujours une branche depuis preview et une pull request vers preview.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-dev".
+ */
+export interface DemandesDev {
+  id: number;
+  titre: string;
+  /**
+   * Le problème, le résultat attendu, les fichiers ou modules concernés si connus.
+   */
+  description: string;
+  criteres?: string | null;
+  statut: 'proposee' | 'a-coder' | 'en-cours' | 'pr-ouverte' | 'terminee' | 'refusee';
+  prisePar?: ('claude-code' | 'codex' | 'ia-locale' | 'humain') | null;
+  issue?: number | null;
+  issueUrl?: string | null;
+  prUrl?: string | null;
+  demandeePar?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2998,22 +2816,6 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
-        relationTo: 'agents';
-        value: number | Agent;
-      } | null)
-    | ({
-        relationTo: 'agent-tasks';
-        value: number | AgentTask;
-      } | null)
-    | ({
-        relationTo: 'agent-messages';
-        value: number | AgentMessage;
-      } | null)
-    | ({
-        relationTo: 'agent-notifications';
-        value: number | AgentNotification;
-      } | null)
-    | ({
         relationTo: 'ai-usage';
         value: number | AiUsage;
       } | null)
@@ -3042,6 +2844,14 @@ export interface PayloadLockedDocument {
         value: number | SavoirFaire;
       } | null)
     | ({
+        relationTo: 'depenses';
+        value: number | Depense;
+      } | null)
+    | ({
+        relationTo: 'demandes-dev';
+        value: number | DemandesDev;
+      } | null)
+    | ({
         relationTo: 'reference-data';
         value: number | ReferenceDatum;
       } | null);
@@ -3054,10 +2864,6 @@ export interface PayloadLockedDocument {
     | {
         relationTo: 'users';
         value: number | User;
-      }
-    | {
-        relationTo: 'agents';
-        value: number | Agent;
       };
   updatedAt: string;
   createdAt: string;
@@ -3076,10 +2882,6 @@ export interface PayloadPreference {
     | {
         relationTo: 'users';
         value: number | User;
-      }
-    | {
-        relationTo: 'agents';
-        value: number | Agent;
       };
   key?: string | null;
   value?:
@@ -3540,10 +3342,6 @@ export interface ClassifiedsSelect<T extends boolean = true> {
   publishedAt?: T;
   expiresAt?: T;
   expiryWarnedAt?: T;
-  agentVerdict?: T;
-  agentName?: T;
-  agentReviewedAt?: T;
-  agentNote?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4064,6 +3862,10 @@ export interface CampaignsSelect<T extends boolean = true> {
   sendNow?: T;
   sentAt?: T;
   recipients?: T;
+  statutEnvoi?: T;
+  programmeeLe?: T;
+  cibleSources?: T;
+  cibleDepuisJours?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4196,114 +3998,11 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agents_select".
- */
-export interface AgentsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  status?: T;
-  roleId?: T;
-  department?: T;
-  mission?: T;
-  provider?: T;
-  model?: T;
-  monthlyBudgetUsd?: T;
-  maxStepsPerTask?: T;
-  scopes?: T;
-  tools?: T;
-  coldTestResult?: T;
-  coldTestAt?: T;
-  coldTestDetail?: T;
-  toolModes?:
-    | T
-    | {
-        tool?: T;
-        mode?: T;
-        id?: T;
-      };
-  triggers?: T;
-  memory?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  enableAPIKey?: T;
-  apiKey?: T;
-  apiKeyIndex?: T;
-  hasAPIKey?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-tasks_select".
- */
-export interface AgentTasksSelect<T extends boolean = true> {
-  title?: T;
-  instructions?: T;
-  agent?: T;
-  status?: T;
-  priority?: T;
-  rubrique?: T;
-  directive?: T;
-  origin?: T;
-  issuedByUser?: T;
-  issuedByAgent?: T;
-  parent?: T;
-  budgetUsd?: T;
-  spentMicros?: T;
-  steps?: T;
-  maxSteps?: T;
-  result?: T;
-  stage?: T;
-  trace?: T;
-  proposal?: T;
-  reviewedBy?: T;
-  reviewedAt?: T;
-  error?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-messages_select".
- */
-export interface AgentMessagesSelect<T extends boolean = true> {
-  task?: T;
-  toAgent?: T;
-  toHuman?: T;
-  kind?: T;
-  body?: T;
-  fromKind?: T;
-  fromLabel?: T;
-  fromUser?: T;
-  fromAgent?: T;
-  channel?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agent-notifications_select".
- */
-export interface AgentNotificationsSelect<T extends boolean = true> {
-  phase?: T;
-  agentLabel?: T;
-  actionId?: T;
-  title?: T;
-  body?: T;
-  agent?: T;
-  task?: T;
-  attachments?: T;
-  delivery?: T;
-  readBy?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ai-usage_select".
  */
 export interface AiUsageSelect<T extends boolean = true> {
   feature?: T;
   member?: T;
-  agent?: T;
   inputTokens?: T;
   outputTokens?: T;
   costMicros?: T;
@@ -4361,6 +4060,8 @@ export interface EmailDeliveriesSelect<T extends boolean = true> {
   providerId?: T;
   status?: T;
   attempts?: T;
+  openedAt?: T;
+  clickedAt?: T;
   error?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4434,6 +4135,43 @@ export interface SavoirFaireSelect<T extends boolean = true> {
   decideLe?: T;
   usages?: T;
   dernierUsage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "depenses_select".
+ */
+export interface DepensesSelect<T extends boolean = true> {
+  libelle?: T;
+  montant?: T;
+  devise?: T;
+  date?: T;
+  categorie?: T;
+  fournisseur?: T;
+  recurrence?: T;
+  fin?: T;
+  statut?: T;
+  source?: T;
+  note?: T;
+  cle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-dev_select".
+ */
+export interface DemandesDevSelect<T extends boolean = true> {
+  titre?: T;
+  description?: T;
+  criteres?: T;
+  statut?: T;
+  prisePar?: T;
+  issue?: T;
+  issueUrl?: T;
+  prUrl?: T;
+  demandeePar?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4517,26 +4255,12 @@ export interface FeaturedDestination {
  */
 export interface Control {
   id: number;
-  killSwitch: 'off' | 'drain' | 'stop' | 'cut';
+  killSwitch: 'off' | 'stop' | 'cut';
   killSwitchAt?: string | null;
   killSwitchBy?: string | null;
   killSwitchReason?: string | null;
-  agentsEnabled?: boolean | null;
   telegramEnabled?: boolean | null;
   maintenance?: boolean | null;
-  /**
-   * Vide = aucun agent ne travaille. Chaque agent a aussi son propre plafond.
-   */
-  agentsMonthlyBudgetUsd?: number | null;
-  /**
-   * Avant, pendant et après chaque action, avec le travail joint. Le fil de l’admin est toujours servi.
-   */
-  notifications?: {
-    before?: ('admin' | 'telegram_said' | 'telegram_rad' | 'email')[] | null;
-    during?: ('admin' | 'telegram_said' | 'telegram_rad' | 'email')[] | null;
-    after?: ('admin' | 'telegram_said' | 'telegram_rad' | 'email')[] | null;
-    order?: ('admin' | 'telegram_said' | 'telegram_rad' | 'email')[] | null;
-  };
   /**
    * Se règle dans /admin/rubriques (un interrupteur par ligne). Clés : r:<rubrique>, c:<secteur>/<catégorie>.
    */
@@ -4672,18 +4396,8 @@ export interface ControlsSelect<T extends boolean = true> {
   killSwitchAt?: T;
   killSwitchBy?: T;
   killSwitchReason?: T;
-  agentsEnabled?: T;
   telegramEnabled?: T;
   maintenance?: T;
-  agentsMonthlyBudgetUsd?: T;
-  notifications?:
-    | T
-    | {
-        before?: T;
-        during?: T;
-        after?: T;
-        order?: T;
-      };
   offSections?: T;
   offMessage?: T;
   telegramChannelId?: T;

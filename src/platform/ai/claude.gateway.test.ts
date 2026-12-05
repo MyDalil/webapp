@@ -28,7 +28,17 @@ describe('passerelle IA Vercel', () => {
     const h = init.headers as Record<string, string>
     expect(h.authorization).toBe('Bearer jeton-oidc')
     expect(h['x-api-key']).toBeUndefined()
-    expect(JSON.parse(String(init.body)).model).toBe('nvidia/nemotron-3.5-lightning-free')
+    expect(JSON.parse(String(init.body)).model).toBe('anthropic/claude-haiku-5.5')
+    expect(r?.model).toBe('claude-haiku-5-5')
+  })
+
+  it('AI_GATEWAY_MODEL remplace seulement le modèle courant ; le modèle fort garde son identifiant', async () => {
+    vi.stubEnv('VERCEL', '1')
+    vi.stubEnv('AI_GATEWAY_MODEL', 'anthropic/claude-haiku-5.5')
+    const fetchMock = vi.fn(async () => ok())
+    vi.stubGlobal('fetch', fetchMock)
+    await callClaude('sys', 'salut', 50, 9000, 'claude-sonnet-5-5')
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).model).toBe('anthropic/claude-sonnet-5.5')
   })
 
   it('hors Vercel : Anthropic direct avec x-api-key', async () => {
