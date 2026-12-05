@@ -246,23 +246,28 @@ async function agentTurn(payload: Payload, msg: Inbound, principal: Extract<Prin
   return deliver(payload, msg, principal, outcome, thread, reply, linkButtons(seen))
 }
 
-type Found = { titre?: unknown; url?: unknown; itineraire?: unknown }
+type Found = { titre?: unknown; url?: unknown; itineraire?: unknown; type?: unknown }
 /** Boutons de liens sous la réponse : fiche + itinéraire pour 3 lieux au plus, puis « Tous les résultats ». */
 export function linkButtons(results: unknown[]): Button[][] {
   const rows: Button[][] = []
   const done = new Set<string>()
   let all: string | null = null
   const add = (f: Found) => {
-    if (rows.length >= 3 || typeof f.url !== 'string' || done.has(f.url)) return
+    if (rows.length >= 3 || typeof f.url !== 'string' || done.has(f.url) || f.type === 'categorie' || f.type === 'rubrique') return
     done.add(f.url)
     const name = typeof f.titre === 'string' ? f.titre : 'Fiche'
     const row: Button[] = [{ text: `📍 ${name.length > 30 ? `${name.slice(0, 29)}…` : name}`, url: f.url }]
     if (typeof f.itineraire === 'string') row.push({ text: '🧭 Itinéraire', url: f.itineraire })
     rows.push(row)
   }
+  // Une fiche consultée : ses seuls boutons (pas les autres résultats de la recherche qui y a mené).
+  const fiches = results.map((r) => (r as { fiche?: Found } | null)?.fiche).filter((f): f is Found => !!f)
+  if (fiches.length) {
+    for (const f of fiches.reverse()) add(f)
+    return rows
+  }
   for (const r of [...results].reverse()) {
-    const o = r as { fiche?: Found; resultats?: Found[]; page_conseillee?: unknown } | null
-    if (o?.fiche) add(o.fiche)
+    const o = r as { resultats?: Found[]; page_conseillee?: unknown } | null
     for (const f of o?.resultats ?? []) add(f)
     if (!all && typeof o?.page_conseillee === 'string') all = o.page_conseillee
   }
