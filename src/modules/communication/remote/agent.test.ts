@@ -66,3 +66,53 @@ describe('agent conversationnel : niveaux de risque', () => {
     expect(parseTurn('Texte libre')).toEqual({ final: 'Texte libre' })
   })
 })
+
+describe('agent conversationnel : savoir-faire (5 déc. 2026)', () => {
+  const SAVOIR = [...ACTIONS, def('proposer_savoir_faire', 'staff', false), def('valider_savoir_faire', 'admin', false)]
+  function withProposal(turns: string[]) {
+    const ran: string[] = []
+    const systems: string[] = []
+    return {
+      ran,
+      systems,
+      deps: {
+        call: async (sys: string) => {
+          systems.push(sys)
+          return turns.shift() ?? null
+        },
+        run: async (name: string) => {
+          ran.push(name)
+          return name === 'proposer_savoir_faire' ? { summary: 'Savoir-faire n° 7 proposé', aConfirmer: { name: 'valider_savoir_faire', input: { id: 7 }, titre: 'Corriger un numéro signalé' } } : { summary: 'lu' }
+        },
+      },
+    }
+  }
+  it('proposer = écrit en attente ; la validation devient un bouton humain, jamais exécutée par l’agent', async () => {
+    const s = withProposal(['{"action":"proposer_savoir_faire","input":{"titre":"Corriger un numéro signalé"}}', '{"action":"valider_savoir_faire","input":{"id":7}}', '{"final":"Je propose de le faire seul la prochaine fois."}'])
+    const out = (await runAgent('Corrige le numéro', SAVOIR, [], s.deps))!
+    expect(s.ran).toEqual(['proposer_savoir_faire'])
+    expect(out.confirms).toEqual([{ name: 'valider_savoir_faire', title: 'Corriger un numéro signalé', input: { id: 7 } }])
+    expect(out.drafts).toEqual([])
+  })
+  it('une seule proposition par demande', async () => {
+    const s = withProposal(['{"action":"proposer_savoir_faire","input":{}}', '{"action":"proposer_savoir_faire","input":{}}', '{"final":"ok"}'])
+    await runAgent('x', SAVOIR, [], s.deps)
+    expect(s.ran).toEqual(['proposer_savoir_faire'])
+  })
+  it('savoir-faire en place transmis au modèle ; usages = numéros cités ET connus', async () => {
+    const s = withProposal(['{"final":"Fait.","savoir":[3,99]}'])
+    const out = (await runAgent('Corrige le numéro', SAVOIR, [], s.deps, { savoir: [{ id: 3, texte: '[3] Corriger un numéro signalé\nQuand : signalement\nConsigne : traiter_signalement' }] }))!
+    expect(s.systems[0]).toContain('[3] Corriger un numéro signalé')
+    expect(out.applied).toEqual([3])
+  })
+  it('sans savoir-faire : consigne inchangée, aucun usage', async () => {
+    const s = withProposal(['{"final":"Fait.","savoir":[3]}'])
+    const out = (await runAgent('x', SAVOIR, [], s.deps))!
+    expect(s.systems[0]).not.toContain('Savoir-faire en place')
+    expect(out.applied).toEqual([])
+  })
+  it('lecture de « savoir » dans la réponse finale', () => {
+    expect(parseTurn('{"final":"ok","savoir":[2,"x",-1,4]}')).toEqual({ final: 'ok', savoir: [2, 4] })
+    expect(parseTurn('{"final":"ok","savoir":[]}')).toEqual({ final: 'ok' })
+  })
+})

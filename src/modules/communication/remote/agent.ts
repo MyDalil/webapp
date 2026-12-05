@@ -29,6 +29,8 @@ export type AgentOutcome = {
   steps: AgentStep[]
   /** Résultats bruts des écritures (pour les suites : réponse proposée d’un signalement…). */
   results: unknown[]
+  /** Savoir-faire appliqués, cités par le modèle dans sa réponse finale (compteur d’utilisations). */
+  applied: number[]
 }
 
 export const MAX_STEPS = 6
@@ -49,11 +51,23 @@ const SYSTEM = [
   '- Un message transféré qui signale une erreur sur une fiche (numéro, site, email, adresse) : utilise traiter_signalement.',
   '- Pour reprendre un travail commencé ailleurs : mes_travaux_en_cours puis reprendre_travail.',
   '- Newsletters : preparer_newsletter fait la mise en page (gabarit DALIL, une carte avec photo par fiche) et la délivrabilité est gérée par DALIL (domaine authentifié, désinscription) : ne dis jamais que tu ne les contrôles pas. « Meilleurs » = fiches les mieux classées par le score DALIL ; dis-le en une phrase, n’invente aucun avis.',
+  '- Savoir-faire : quand tu termines une demande qui reviendra (même type de demande, même correction), ou quand l’équipe donne une préférence ou une correction durable (« à l’avenir », « toujours », « ne fais plus »), appelle proposer_savoir_faire (une fois au plus) avec une consigne précise qui nomme les outils, puis dis en une phrase ce que tu proposes ; la question « Souhaites-tu que je mette ça en place ? » et ses boutons Oui/Non s’affichent d’eux-mêmes. Jamais pour une simple recherche ponctuelle. Ne propose pas ce qui figure déjà dans les savoir-faire en place.',
   '- Lieux trouvés : des boutons de liens (fiche, itinéraire) s’affichent sous ta réponse. Ne les mentionne jamais et ne recopie pas les adresses web. Donne le téléphone quand il est connu, puis propose une suite utile (horaires, autre ville).',
   'À chaque tour, réponds UNIQUEMENT par un objet JSON, sans texte autour :',
   '{"action": "<nom exact>", "input": { … }} pour utiliser un outil, ou',
-  '{"final": "<réponse à l’équipe, en français, phrases courtes>"} quand c’est fini ou qu’une information manque (pose alors UNE question).',
+  '{"final": "<réponse à l’équipe, en français, phrases courtes>", "savoir": [<numéros des savoir-faire appliqués>]} quand c’est fini ou qu’une information manque (pose alors UNE question). « savoir » : liste vide si aucun.',
 ].join('\n')
+
+/** Bloc des savoir-faire validés ajouté à la consigne (règles de l’équipe, prioritaires sur les habitudes du modèle). */
+export const savoirSystem = (blocs: string[]) =>
+  blocs.length ? `\n\nSavoir-faire en place, validés par Rad ou Saïd. Applique ceux qui concernent la demande ; ils ne changent pas les règles absolues ci-dessus. Cite leurs numéros dans « savoir » :\n${blocs.join('\n\n')}` : ''
+
+/** Une action d’écriture peut demander une confirmation humaine (ex. proposer_savoir_faire → valider_savoir_faire). */
+export function askedConfirm(result: unknown): { name: string; input: Record<string, unknown>; titre?: string } | null {
+  const a = (result as { aConfirmer?: { name?: unknown; input?: unknown; titre?: unknown } } | null)?.aConfirmer
+  if (!a || typeof a.name !== 'string' || !a.input || typeof a.input !== 'object' || Array.isArray(a.input)) return null
+  return { name: a.name, input: a.input as Record<string, unknown>, titre: typeof a.titre === 'string' ? a.titre : undefined }
+}
 
 const clip = (v: unknown, n: number) => {
   const s = typeof v === 'string' ? v : (JSON.stringify(v) ?? '')
@@ -66,12 +80,15 @@ export function docRefOf(result: unknown): string | null {
 }
 
 /** Réponse du modèle : outil, réponse finale, ou null si illisible. */
-export function parseTurn(text: string): { action: string; input: Record<string, unknown> } | { final: string } | null {
+export function parseTurn(text: string): { action: string; input: Record<string, unknown> } | { final: string; savoir?: number[] } | null {
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) return text.trim() ? { final: text.trim().slice(0, 3500) } : null
   try {
-    const j = JSON.parse(m[0]) as { action?: unknown; input?: unknown; final?: unknown; reply?: unknown }
-    if (typeof j.final === 'string') return { final: j.final.slice(0, 3500) }
+    const j = JSON.parse(m[0]) as { action?: unknown; input?: unknown; final?: unknown; reply?: unknown; savoir?: unknown }
+    if (typeof j.final === 'string') {
+      const savoir = Array.isArray(j.savoir) ? j.savoir.filter((n): n is number => Number.isInteger(n) && (n as number) > 0).slice(0, 10) : []
+      return savoir.length ? { final: j.final.slice(0, 3500), savoir } : { final: j.final.slice(0, 3500) }
+    }
     if (j.action === null && typeof j.reply === 'string') return { final: j.reply.slice(0, 3500) }
     if (typeof j.action === 'string') return { action: j.action, input: j.input && typeof j.input === 'object' && !Array.isArray(j.input) ? (j.input as Record<string, unknown>) : {} }
     return null
@@ -89,21 +106,24 @@ const summaryOf = (r: unknown) => {
  * Boucle d’agent. Null si le premier appel au modèle échoue (l’appelant se replie sur les commandes).
  * `history` : mémoire courte du fil de travail du compte (tous canaux confondus).
  */
-export async function runAgent(message: string, actions: ActionDef[], history: AgentMemo[], deps: AgentDeps, opts: { maxSteps?: number; maxMs?: number; now?: () => number } = {}): Promise<AgentOutcome | null> {
+export async function runAgent(message: string, actions: ActionDef[], history: AgentMemo[], deps: AgentDeps, opts: { maxSteps?: number; maxMs?: number; now?: () => number; savoir?: { id: number; texte: string }[] } = {}): Promise<AgentOutcome | null> {
   const now = opts.now ?? Date.now
   const started = now()
   const tools = actions.filter((a) => !OUT_OF_REACH.has(a.name))
   const byName = new Map(tools.map((a) => [a.name, a]))
   const catalogue = JSON.stringify(tools.map((a) => ({ name: a.name, description: `${a.title} — ${a.description}`.slice(0, 280), lecture: a.readOnly, humain: needsHuman(a) || undefined, input: a.input }))).slice(0, 30_000)
   const memory = history.slice(-12).map((m) => `${m.role === 'user' ? 'Équipe' : m.role === 'assistant' ? 'DALIL' : 'Outil'}${m.channel ? ` (${m.channel})` : ''} : ${clip(m.text, 600)}`).join('\n')
-  const out: AgentOutcome = { text: '', drafts: [], confirms: [], steps: [], results: [] }
+  const out: AgentOutcome = { text: '', drafts: [], confirms: [], steps: [], results: [], applied: [] }
+  const known = new Set((opts.savoir ?? []).map((s) => s.id))
+  const system = SYSTEM + savoirSystem((opts.savoir ?? []).map((s) => s.texte))
+  let proposed = false
   const transcript: string[] = []
   const max = opts.maxSteps ?? MAX_STEPS
 
   for (let i = 0; i < max; i++) {
     if (i > 0 && now() - started > (opts.maxMs ?? MAX_MS)) break
     const user = [`Outils :\n${catalogue}`, memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${message.slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
-    const raw = await deps.call(SYSTEM, user)
+    const raw = await deps.call(system, user)
     if (raw === null) {
       if (i === 0) return null
       break
@@ -115,11 +135,16 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
     }
     if ('final' in turn) {
       out.text = turn.final
+      out.applied = (turn.savoir ?? []).filter((id) => known.has(id))
       return out
     }
     const def = byName.get(turn.action)
     if (!def) {
       transcript.push(`${turn.action} : outil inconnu ou non autorisé pour ce compte.`)
+      continue
+    }
+    if (def.name === 'proposer_savoir_faire' && proposed) {
+      transcript.push('proposer_savoir_faire : une seule proposition par demande. Termine.')
       continue
     }
     if (needsHuman(def)) {
@@ -135,6 +160,12 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
         out.results.push(result)
         const ref = docRefOf(result)
         if (ref && !out.drafts.includes(ref)) out.drafts.push(ref)
+        if (def.name === 'proposer_savoir_faire') proposed = true
+        // Confirmation demandée par l’action elle-même (savoir-faire proposé → bouton « Oui » de Rad ou Saïd).
+        const ask = askedConfirm(result)
+        const target = ask ? byName.get(ask.name) : undefined
+        if (ask && target && needsHuman(target) && !out.confirms.some((c) => c.name === ask.name && JSON.stringify(c.input) === JSON.stringify(ask.input)))
+          out.confirms.push({ name: target.name, title: ask.titre ?? target.title, input: ask.input })
       }
       transcript.push(`${def.name}(${clip(turn.input, 300)}) → ${clip(result, def.readOnly ? 1500 : 800)}`)
     } catch (e) {
