@@ -20,7 +20,8 @@ export function ClaimLink({ label, href = '/connexion/professionnel' }: { label:
   const lang = useLang()
   return (
     <p className="pl-claim">
-      <Link href={href}>
+      {/* Pas de préchargement ni de suivi par les robots : 61 000 appels inutiles en 10 jours (5 déc. 2026). */}
+      <Link href={href} prefetch={false} rel="nofollow">
         {claimLabel(label, lang)} <span aria-hidden="true">›</span>
       </Link>
     </p>
