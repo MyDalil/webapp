@@ -46,7 +46,8 @@ export async function callClaude(system: string, user: ClaudeContent, maxTokens:
   const ep = await endpoint(model)
   if (!ep) return null
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  // Modèle gratuit plus lent (il réfléchit avant de répondre) : 20 s au moins (constaté : 9 s dépassées en production, 5 déc. 2026).
+  const timer = setTimeout(() => ctrl.abort(), ep.model === FREE_GATEWAY_MODEL ? Math.max(timeoutMs, 20_000) : timeoutMs)
   // Passerelle Vercel : jeton en « Bearer ». Anthropic direct : clé en « x-api-key ».
   const auth: Record<string, string> = ep.url.startsWith('https://api.anthropic.com') ? { 'x-api-key': ep.key } : { authorization: `Bearer ${ep.key}` }
   const post = (withEffort: boolean) =>
