@@ -44,6 +44,7 @@ const card = (p: PlaceCard, lang: 'fr' | 'en' | 'ar') => ({
   statut: STATUS[p.status] ?? null,
   coup_de_coeur: p.favorite,
   url: absoluteUrl(`/adresses/${p.slug}`, lang),
+  itineraire: directionsUrl({ titre: p.name, adresse: p.place, ville: p.city }),
 })
 
 const chercherLieu: ActionDef<{ categorie?: string; secteur?: string; wilaya?: string; texte?: string; limite?: number }> = {
