@@ -17,7 +17,7 @@ import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
 import { chooseModel, monthSpentMicros, teamAiCall } from '@/platform/ai'
-import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, resolveAction, textInput } from './parse'
+import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, photoIntent, resolveAction, textInput } from './parse'
 import type { SessionStore } from './sessions'
 import { understand } from './understand'
 import { visitor } from './visitor'
@@ -168,7 +168,11 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
   }
 
   if (msg.photo) {
-    return photoDraft(payload, msg, principal, text, actions(), run, reply)
+    if (principal.kind !== 'staff' || photoIntent(text) === 'fiche') return photoDraft(payload, msg, principal, text, actions(), run, reply)
+    // Capture d’écran avec une consigne : l’orchestrateur reçoit la consigne et le texte lu sur l’image.
+    const seen = await readPhoto(msg)
+    const done = await agentTurn(payload, msg.channel, principal, `${text}\n\nImage jointe. ${seen ? `On y lit :\n${seen}` : 'Image illisible : demande ce qu’elle montre.'}`, actions(), deps, ctx, reply)
+    return done ?? reply('IA indisponible : décrivez la fiche en texte (nom, ville).')
   }
 
   const cmd = parseRemote(text, msg.botName)
@@ -619,6 +623,22 @@ const PHOTO_PROMPT = [
   'Réponds uniquement en JSON : {"nom": …, "adresse": …, "telephone": …, "horaires": …}.',
   'Un champ illisible ou absent vaut null. N’invente rien, ne complète rien.',
 ].join(' ')
+
+const SCREEN_PROMPT = [
+  'Image envoyée par l’équipe DALIL avec une consigne (souvent une capture d’écran du site).',
+  'Recopie en lignes courtes le texte lisible utile : noms, titres, adresses, villes, prix, mentions comme « Exemple ».',
+  'Puis dis en une phrase ce que montre l’image (ex. « fiche d’un praticien sur le site »). N’invente rien. 800 caractères au plus.',
+].join(' ')
+
+/** Texte lu sur une photo de l’équipe (null si illisible ou IA indisponible). Rien n’est enregistré dans la médiathèque. */
+async function readPhoto(msg: Inbound): Promise<string | null> {
+  const file = await msg.photo!.load().catch(() => null)
+  if (!file) return null
+  const clean = cleanImage(Buffer.from(file.bytes))
+  if ('error' in clean) return null
+  const raw = await readImage(new Uint8Array(clean.data), clean.mimetype, SCREEN_PROMPT).catch(() => null)
+  return raw?.trim() ? raw.trim().slice(0, 1200) : null
+}
 
 async function photoDraft(payload: Payload, msg: Inbound, principal: Extract<Principal, { kind: 'staff' }>, caption: string, actions: ActionDef[], run: (a: ActionDef, i: Record<string, unknown>) => Promise<string>, reply: Reply) {
   const file = await msg.photo!.load()
