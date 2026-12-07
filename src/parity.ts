@@ -12,12 +12,12 @@ const PRIVE = 'Données privées de membres : jamais pilotées à distance.'
 const PAYLOAD = 'Table interne de Payload.'
 
 export const PARITY: Record<string, Parity> = {
-  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'publier_fiche', 'rejeter_fiche', 'importer_csv'] },
+  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'publier_fiche', 'rejeter_fiche', 'importer_csv', 'supprimer_donnee'] },
   signalements: { actions: ['traiter_signalement', 'modifier_signalement', 'envoyer_reponse_signalement'] },
-  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'publier_fiche', 'rejeter_fiche'] },
+  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
   appointments: { actions: ['creneaux_praticien'] },
-  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'publier_fiche', 'rejeter_fiche'] },
-  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'publier_fiche', 'rejeter_fiche'] },
+  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
+  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
   procedures: { actions: ['chercher_demarche', 'voir_demarche', 'publier_fiche'] },
   representations: { actions: ['chercher_consulat', 'publier_fiche'] },
   translations: { actions: ['traduire'] },
@@ -47,7 +47,9 @@ export const PARITY: Record<string, Parity> = {
   'claim-documents': { exception: 'Pièces justificatives : examen humain dans /admin, décision par decider_revendication.' },
   'provider-documents': { exception: 'Pièces justificatives : examen humain dans /admin.' },
   'contribution-photos': { exception: 'Photos à contrôler visuellement dans /admin.' },
-  users: { exception: 'Comptes et rôles de l’équipe : jamais modifiés à distance (sécurité).' },
+  // 7 déc. 2026, décision de Rad : comptes créés, modifiés, retirés par la conversation, administrateurs seulement, après clic signé.
+  users: { actions: ['lister_comptes_equipe', 'creer_compte_equipe', 'modifier_compte_equipe', 'retirer_compte_equipe'] },
+  confirmations: { exception: 'Journal technique des demandes gardées : écrit par le bot, exécuté par le clic signé d’un administrateur.' },
   subscribers: { exception: 'Abonnés newsletter : double confirmation CNIL, aucune écriture à distance.' },
   events: { actions: ['lister_donnees', 'voir_donnee', 'modifier_donnee', 'appliquer_donnee', 'creer_donnee', 'publier_donnee', 'supprimer_donnee'] },
   missions: { actions: ['lister_donnees', 'voir_donnee', 'appliquer_donnee', 'creer_donnee', 'supprimer_donnee'] },

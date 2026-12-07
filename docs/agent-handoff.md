@@ -1,9 +1,35 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Comptes par la conversation et demandes gardées — branche `claude/gracious-davinci-2x8u4z`
+- Décision de Rad (7 déc.) : création et retrait de comptes par le bot, administrateurs seulement, après clic signé. Toute demande d’un administrateur est appliquée ; refus seulement pour éviter une erreur, avec conseil.
+- Code : `src/platform/auth/actions.ts`, `team.ts` ; `src/platform/confirmations/` (collection + migration `20261207_190442_confirmations_gardees`) ; `askOrHold` et branche « p-<n> » de `applySigned` (`remote/core.ts`).
+- Corrigé : suppression d’un compte avec fil de travail (échouait) ; refus métier affichés en clair.
+- Vérifié en local (Postgres) : refus sans clic, création après clic, second clic « Déjà utilisé », retrait de soi refusé, retrait d’un autre fait, ménage avant suppression.
+- Tests : `pnpm check` vert ; vitest communication + platform + parity + adminNav : 478 verts.
+- Prochaine action : PR vers `preview`, essai sur Telegram, puis « main ok » de Rad.
+
+## Test de newsletter vers toute adresse — branche `claude/gracious-davinci-2x8u4z`
+- Demande de Rad : tester l’arrivée hors spam sur des boîtes extérieures à l’équipe.
+- `tester_newsletter` : 1 à 5 adresses ; hors équipe → clic signé d’un administrateur (code `y`), 20 par jour. Champ `adressesTest` sur `campaigns` (migration `20261207_185638_test_newsletter_adresses`, ajout de colonne seul).
+- Preview : noms des comptes corrigés dans Neon (soual.jawab1 = Saïd, bryanduvalpro = Rad ; rôles inchangés).
+- Tests : `pnpm check` vert ; vitest communication, telegram, parity verts (92).
+- Prochaine action : PR vers `preview`, puis feu vert de Rad pour `main`.
+
+## Orchestrateur : outils visibles, réponses courtes, suppression — branche `claude/gracious-davinci-2x8u4z`
+- Constat (captures de Rad et Saïd) : refus de supprimer un praticien, de tester une newsletter, de retenir une consigne ; réponses longues ; coût élevé.
+- Cause : catalogue des outils tronqué (30 000 sur 52 000 caractères). Correctif : `catalogue()` à deux niveaux dans `remote/agent.ts` (85 outils nommés, ~15 000 caractères).
+- `supprimer_donnee` : + places, practitioners, providers, classifieds ; code signé `t` (`callback.ts`) ; `parity.ts` à jour.
+- Consignes : 3 phrases au plus ; « retiens / dorénavant » → `proposer_savoir_faire`.
+- Tests : `agent.test.ts`, `core.test.ts`, `parity.test.ts` verts ; `pnpm check` vert.
+- Reste : test newsletter vers une adresse = adresse d’un compte de l’équipe seulement (garde anti-abus, inchangée).
+- Prochaine action : PR vers `preview`, puis feu vert de Rad pour `main`.
+
 ## /admin par catégories et recherche ⌘K — branche `claude/gracious-davinci-2x8u4z`
 - Fait : carte unique du menu `src/adminNav.ts` (11 catégories, ordre du menu et du tableau de bord) ; recherche de l’en-tête (`RechercheAdmin`), écrans + fiches.
 - Vérifié localement (Postgres + PostGIS, `pnpm dev`) : `pnpm check` OK ; tests unitaires (carte complète, recherche) OK ; captures 1440 px et 375 px ; e2e `admin-recherche.spec.ts` réussi (Ctrl+K, « sante » → Praticiens, fiche brouillon trouvée et ouverte).
-- Prochaine action : CI de la PR, fusion dans `preview`, vérification sur preview.mydalil.com.
+- PR #118 : CI verte (2 contrôles), fusionnée dans `preview` (fc1e082), déploiement prêt, aucune erreur serveur.
+- Promotion vers `main` (feu vert de Rad) : PR #119, CI verte, fusionnée (3b9ccb6) ; production prête (dpl_2Z2UcTnM…), aucune erreur serveur.
+- Prochaine action : aucune en cours ; points ouverts dans la section « Coûts constatés ».
 
 ## Mesure et rapport de la semaine — PR #117 (branche `claude/gracious-davinci-2x8u4z`)
 - Fait : fiches construites à la première visite ; code mort technique retiré ; lecture de PDF et outils de test **gardés** (décision de Rad : aucune fonction produit retirée sans son accord).
@@ -12,7 +38,8 @@
 - Proposé à Rad, rien d’installé : Vercel Web Analytics (pages vues, provenance, pays, appareil ; sans cookie) et Speed Insights (vitesse réelle). Pixels publicitaires : seulement avec bannière de consentement, au lancement d’une campagne payante.
 - PR #117 : CI verte (2 contrôles), fusionnée dans `preview` (8885c12).
 - Comptes de preview : la base personnelle n’avait aucun compte (les comptes vivent dans la base de production). Rad et Saïd créés le 7 déc. 2026 sur la base preview, rôle patron (mêmes droits), mot de passe inconnu : chacun le choisit par « Mot de passe oublié » sur preview.mydalil.com/admin. Telegram répond à l’adresse enregistrée par /api/telegram/setup (a priori la production, un seul bot) : sur preview, l’orchestrateur se teste par la barre de conversation de /admin.
-- Prochaine action : promotion vers `main` après feu vert de Rad.
+- Promotion vers `main` (feu vert de Rad) : PR #119, CI verte, fusionnée (3b9ccb6) ; production prête (dpl_2Z2UcTnM…), aucune erreur serveur.
+- Prochaine action : aucune en cours ; points ouverts dans la section « Coûts constatés ».
 
 ## Preview sur la base Neon du compte de Rad — PR #115 fusionnée, PR #116 (preview → main)
 - Demande de Rad : base sur son propre compte Neon, sans copie de données, toutes les tables créées.

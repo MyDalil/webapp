@@ -3,6 +3,7 @@ import { campaignKey } from '@/platform/mailing/track'
 import { isAdmin, isAdminUser, isStaff } from '@/platform/access'
 import { SITE, TEAM, esc, layout, send, sendBatch, unsubscribe } from '@/platform/mail'
 import { renderBody } from './digest'
+import { TEST_DAILY, testAddresses } from './testAddresses'
 
 export const renderCampaign = (doc: { title: string; body: string; ctaLabel?: string | null; ctaUrl?: string | null }, footer?: string) =>
   layout(
@@ -45,7 +46,14 @@ export async function dispatchCampaign(p: Payload, doc: CampaignDoc, opts: { sch
 const dispatch: CollectionAfterChangeHook = async ({ doc, req, context }) => {
   if (context.dispatching) return doc
   if (doc.sendTest) {
-    await send(TEAM, `[TEST] ${doc.subject}`, renderCampaign(doc, 'Ceci est un envoi de test.'))
+    const html = renderCampaign(doc, 'Ceci est un envoi de test.')
+    await send(TEAM, `[TEST] ${doc.subject}`, html)
+    // Adresses de test au choix (7 déc. 2026) : cocher la case vaut confirmation, administrateur seulement, 20 par jour.
+    const extra = isAdminUser(req.user) ? testAddresses(doc.adressesTest) : null
+    if (extra?.ok && extra.list.length) {
+      const { hit } = await import('@/platform/security/rateLimit')
+      if (!(await hit('newsletter-test-externe', 'equipe', TEST_DAILY, 86_400))) await Promise.all(extra.list.map((a) => send(a, `[TEST] ${doc.subject}`, html)))
+    }
     await req.payload.update({ collection: 'campaigns', id: doc.id, data: { sendTest: false }, context: { dispatching: true }, req, overrideAccess: true })
   }
   if (doc.sendNow && !doc.sentAt) await dispatchCampaign(req.payload, doc, { req })
@@ -75,6 +83,16 @@ export const Campaigns: CollectionConfig = {
       ],
     },
     { name: 'sendTest', type: 'checkbox', label: 'Envoyer un test à salam@mydalil.com à l’enregistrement', admin: { position: 'sidebar' } },
+    {
+      name: 'adressesTest',
+      type: 'textarea',
+      label: 'Adresses de test',
+      validate: (v: unknown) => {
+        const r = testAddresses(typeof v === 'string' ? v : '')
+        return r.ok || r.error
+      },
+      admin: { position: 'sidebar', rows: 3, description: '5 au plus (Gmail, Outlook, Yahoo, mail-tester…). Reçoivent aussi le test quand un administrateur coche la case ci-dessus. Le bot y range les adresses en attente de confirmation.' },
+    },
     {
       name: 'sendNow',
       type: 'checkbox',
