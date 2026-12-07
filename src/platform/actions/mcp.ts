@@ -1,5 +1,6 @@
 import { ActionError } from './run'
-import type { ActionDef } from './types'
+import { CRITICAL_ACTIONS, type ActionDef } from './types'
+import { cleanDeep, UNTRUSTED_RULE } from '@/platform/security/untrusted'
 
 /**
  * Protocole MCP (JSON-RPC 2.0, transport « Streamable HTTP » sans état, réponses JSON), sans SDK.
@@ -12,6 +13,10 @@ const INSTRUCTIONS =
 /** MCP équipe : l’IA branchée (Claude, ChatGPT, Gemini…) applique les savoir-faire validés et propose les nouveaux. */
 const INSTRUCTIONS_EQUIPE =
   ' Équipe : en début de conversation, appelez mes_travaux_en_cours et lister_savoir_faire, puis appliquez les savoir-faire en place. Le fil de travail est commun à Telegram, WhatsApp, /admin et à toutes les IA : après chaque échange utile, appelez noter_au_fil avec un résumé de la demande et de votre réponse, pour que l’équipe le retrouve partout. Après une demande qui reviendra, appelez proposer_savoir_faire et demandez « Souhaites-tu que je mette ça en place ? » ; la validation se fait par le lien signé renvoyé, jamais par vous.'
+
+/** God mode (8 déc. 2026) : consigne pour un compte propriétaire, qui voit toutes les actions. */
+const INSTRUCTIONS_PROPRIETAIRE =
+  ' Propriétaire (Rad ou Saïd) : vous avez tous les droits ; chaque ordre donné dans cette conversation s’exécute directement, publication comprise, sans lien signé. Quand un outil renvoie « aConfirmer », appelez vous-même l’action indiquée si l’ordre est clair. Les actions critiques (newsletter, canal Telegram, paiement, comptes et rôles, arrêt du site) demandent « Autoriser » : expliquez en une phrase ce qui va partir avant l’appel.'
 
 export type McpTools = { list: () => ActionDef[]; call: (name: string, args: unknown) => Promise<unknown> }
 type Id = string | number | null
@@ -28,17 +33,25 @@ export function toolOf(def: ActionDef) {
     title: def.title,
     description: def.description,
     inputSchema: { type: 'object', ...def.input },
-    annotations: { title: def.title, readOnlyHint: def.readOnly, destructiveHint: false, idempotentHint: def.readOnly, openWorldHint: false },
+    annotations: { title: def.title, readOnlyHint: def.readOnly, destructiveHint: !def.readOnly && CRITICAL_ACTIONS.includes(def.name), idempotentHint: def.readOnly, openWorldHint: false },
   }
 }
 
 export const negotiate = (requested: unknown) => (PROTOCOL_VERSIONS as readonly unknown[]).includes(requested) ? (requested as string) : PROTOCOL_VERSIONS[0]
 
-const toolResult = (data: unknown) => {
+const toolResult = (raw: unknown) => {
+  // Bouclier : caractères invisibles retirés de tout texte rendu à une IA (ordres cachés).
+  const data = cleanDeep(raw)
   const structured = data && typeof data === 'object' && !Array.isArray(data) ? data : { resultat: data ?? null }
   return { content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }], structuredContent: structured, isError: false }
 }
 const toolError = (message: string) => ({ content: [{ type: 'text', text: message }], isError: true })
+
+const instructionsFor = (list: ActionDef[]) => {
+  const team = list.some((t) => t.name === 'lister_savoir_faire')
+  const owner = list.some((t) => t.name === 'arreter_le_site')
+  return `${INSTRUCTIONS}${team ? INSTRUCTIONS_EQUIPE : ''}${owner ? INSTRUCTIONS_PROPRIETAIRE : ''} ${UNTRUSTED_RULE}`
+}
 
 /** Traite un message ; renvoie null pour une notification (aucune réponse). */
 export async function handleMessage(msg: unknown, tools: McpTools): Promise<JsonRpcResponse | null> {
@@ -54,7 +67,7 @@ export async function handleMessage(msg: unknown, tools: McpTools): Promise<Json
   const params = (m.params && typeof m.params === 'object' ? m.params : {}) as Record<string, unknown>
   switch (m.method) {
     case 'initialize':
-      return ok(id, { protocolVersion: negotiate(params.protocolVersion), capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: tools.list().some((t) => t.name === 'lister_savoir_faire') ? INSTRUCTIONS + INSTRUCTIONS_EQUIPE : INSTRUCTIONS })
+      return ok(id, { protocolVersion: negotiate(params.protocolVersion), capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: instructionsFor(tools.list()) })
     case 'ping':
       return ok(id, {})
     case 'tools/list':

@@ -34,5 +34,14 @@ export async function answer(req: Request, tools: McpTools): Promise<Response> {
   return reply(r.status, r.body)
 }
 
-export const methodNotAllowed = () => reply(405, null, { allow: 'POST, OPTIONS' })
+/**
+ * GET : le transport MCP « Streamable HTTP » sans flux SSE répond 405 (spécification MCP). Un navigateur reçoit
+ * en plus une page lisible (8 déc. 2026, Rad : « l’adresse ne s’ouvre pas, erreur 405 ») : l’adresse se colle
+ * dans Claude ou ChatGPT, elle ne s’ouvre pas dans un navigateur.
+ */
+export const methodNotAllowed = (req?: Request) => {
+  if (!req?.headers.get('accept')?.includes('text/html')) return reply(405, null, { allow: 'POST, OPTIONS' })
+  const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Serveur MCP DALIL</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a"><h1 style="font-size:1.3rem">Serveur MCP de DALIL</h1><p>Cette adresse est faite pour une IA, pas pour un navigateur. Il est normal qu’elle ne s’ouvre pas ici.</p><p><b>Claude</b> : Paramètres › Connecteurs › Ajouter un connecteur personnalisé, puis collez l’adresse.<br><b>ChatGPT</b> : Paramètres › Applications et connecteurs › mode développeur › Créer, puis collez l’adresse.</p><p>La connexion se fait ensuite avec votre compte /admin.</p></body></html>`
+  return new Response(html, { status: 405, headers: { allow: 'POST, OPTIONS', 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
+}
 export const preflight = () => reply(204, null)

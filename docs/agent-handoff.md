@@ -1,3 +1,12 @@
+# Reprise — 8 décembre 2026 (god mode MCP + bouclier)
+
+## God mode MCP, bouclier, changer_image, page 405 — branche `claude/mcp-god-mode` (base preview 6645028)
+- Demandes de Rad (8 déc.) : « le MCP admin doit permettre tout ordre, Saïd et Radwan co-owners, god mode » ; garde-fou retenu : « Autoriser » sur les actions critiques ; contrer les ordres cachés ; « /api/mcp/admin ne s’ouvre pas, erreur 405 ».
+- Code : `ownerGodMode` (`platform/actions/run.ts`), `CRITICAL_ACTIONS` (`types.ts`), route `api/mcp/admin` (tout listé pour patron/admin, `confirmed`, 30 critiques/h), `mcp.ts` (destructiveHint, consignes propriétaire + sécurité, résultats nettoyés), `ops/restore.ts`, données génériques élargies aux fiches et photos (`data/actions.ts`, champs photo, liens, listes, groupes ; réglage `pricing`), `changer_image` (`storage/actions.ts`, `fetchImage.ts`), bouclier (`security/untrusted.ts`) branché sur MCP, orchestrateur (`remote/agent.ts`) et emails reçus (`messages/inbound.ts`), page lisible au GET navigateur (`api/mcp/http.ts`).
+- 405 : normal pour un navigateur (transport MCP en POST) ; l’adresse se colle dans Claude ou ChatGPT.
+- Tests : `pnpm check` vert ; `pnpm test` 121 fichiers, 762 tests verts ; `e2e/mcp.spec.ts` mis à jour (non exécuté en local : pas de base).
+- Prochaine action : push unique après accord de Rad, PR vers `preview`, CI, essai réel du connecteur Claude et ChatGPT avec le compte de Rad et de Saïd.
+
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
 ## Promotion vers main — PR #123 fusionnée (7 déc. 2026, 20 h UTC, feu vert de Rad « push main 100% »)

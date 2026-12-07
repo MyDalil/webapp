@@ -1,4 +1,5 @@
 import type { ActionDef } from '@/platform/actions/types'
+import { cleanDeep, stripInvisible, UNTRUSTED_RULE } from '@/platform/security/untrusted'
 
 /**
  * Agent conversationnel de l’équipe DALIL (4 déc. 2026) — remplace le choix d’UNE action par message.
@@ -43,6 +44,7 @@ export const needsHuman = (a: ActionDef) => a.access === 'admin' && !a.readOnly
 
 const SYSTEM = [
   'Tu es l’agent de pilotage de DALIL (mydalil.com), le guide de confiance de l’Algérie. Tu travailles pour l’équipe (Saïd, Rad).',
+  UNTRUSTED_RULE,
   'Tu peux enchaîner plusieurs outils pour accomplir la demande : chercher, lire, préparer des brouillons, proposer.',
   'Règles absolues :',
   '- N’invente aucune donnée. N’utilise que le message, la conversation et les résultats des outils.',
@@ -161,7 +163,7 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
 
   for (let i = 0; i < max; i++) {
     if (i > 0 && now() - started > (opts.maxMs ?? MAX_MS)) break
-    const user = [catalogue(tools, message, used), memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${message.slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
+    const user = [catalogue(tools, message, used), memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${stripInvisible(message).slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
     const raw = await deps.call(system, user)
     if (raw === null) {
       if (i === 0) return null
@@ -207,7 +209,8 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
         if (ask && target && needsHuman(target) && !out.confirms.some((c) => c.name === ask.name && JSON.stringify(c.input) === JSON.stringify(ask.input)))
           out.confirms.push({ name: target.name, title: ask.titre ?? target.title, input: ask.input })
       }
-      transcript.push(`${def.name}(${clip(turn.input, 300)}) → ${clip(result, def.readOnly ? 1500 : 800)}`)
+      // Bouclier : le résultat d’un outil est une donnée de tiers, nettoyée des caractères invisibles.
+      transcript.push(`${def.name}(${clip(turn.input, 300)}) → ${clip(cleanDeep(result), def.readOnly ? 1500 : 800)}`)
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       out.steps.push({ action: def.name, input: turn.input, ok: false, summary: msg })
