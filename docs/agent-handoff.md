@@ -1,5 +1,12 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Test de newsletter vers toute adresse — branche `claude/gracious-davinci-2x8u4z`
+- Demande de Rad : tester l’arrivée hors spam sur des boîtes extérieures à l’équipe.
+- `tester_newsletter` : 1 à 5 adresses ; hors équipe → clic signé d’un administrateur (code `y`), 20 par jour. Champ `adressesTest` sur `campaigns` (migration `20261207_185638_test_newsletter_adresses`, ajout de colonne seul).
+- Preview : noms des comptes corrigés dans Neon (soual.jawab1 = Saïd, bryanduvalpro = Rad ; rôles inchangés).
+- Tests : `pnpm check` vert ; vitest communication, telegram, parity verts (92).
+- Prochaine action : PR vers `preview`, puis feu vert de Rad pour `main`.
+
 ## Orchestrateur : outils visibles, réponses courtes, suppression — branche `claude/gracious-davinci-2x8u4z`
 - Constat (captures de Rad et Saïd) : refus de supprimer un praticien, de tester une newsletter, de retenir une consigne ; réponses longues ; coût élevé.
 - Cause : catalogue des outils tronqué (30 000 sur 52 000 caractères). Correctif : `catalogue()` à deux niveaux dans `remote/agent.ts` (85 outils nommés, ~15 000 caractères).

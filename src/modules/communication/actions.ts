@@ -4,6 +4,8 @@ import type { ActionDef } from '@/platform/actions/types'
 import { payload as getPayload } from '@/platform/http'
 import { SITE, TEAM, send } from '@/platform/mail'
 import { renderCampaign } from './Campaigns'
+import { TEST_DAILY, TEST_MAX, testAddresses } from './testAddresses'
+import { hit } from '@/platform/security/rateLimit'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { staffReq, requireRole, OpsError } from '@/platform/ops/context'
 import { composeDigest, telegramSummary, type DigestPlace } from './digest'
@@ -90,26 +92,58 @@ export const actions: ActionDef[] = [
     name: 'tester_newsletter',
     title: 'Envoyer un test de newsletter',
     description:
-      'Envoie une newsletter (brouillon ou non) en TEST à une seule adresse : celle d’un compte de l’équipe DALIL (par défaut, celle de la personne qui demande) ou salam@mydalil.com. Objet préfixé [TEST]. Aucun abonné ne la reçoit. Refuse toute autre adresse (anti-abus).',
+      'Envoie une newsletter (brouillon ou non) en TEST, depuis salam@mydalil.com, objet préfixé [TEST], à 1 à 5 adresses au choix (Gmail, Outlook, Yahoo, mail-tester… pour vérifier l’arrivée hors spam). Par défaut : l’adresse de la personne qui demande. Adresses de l’équipe : envoi immédiat. Autre adresse : l’action prépare l’envoi, un administrateur confirme d’un clic signé (20 tests de ce type par jour). Aucun abonné ne la reçoit.',
     module: 'communication',
     access: 'staff',
     readOnly: false,
-    input: { type: 'object', required: ['id'], properties: { id: { type: 'number' }, adresse: { type: 'string', description: 'Email d’un compte de l’équipe ou salam@mydalil.com (facultatif).' } } },
-    run: async (input: { id: number; adresse?: string }, ctx) => {
+    input: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: { type: 'number' },
+        adresses: { type: 'string', description: '1 à 5 emails séparés par des virgules (facultatif).' },
+        adresse: { type: 'string', description: 'Ancienne forme : un seul email.' },
+        confirmer: { type: 'boolean', description: 'Posé par le clic signé d’un administrateur ; ne pas le fournir.' },
+      },
+    },
+    run: async (input: { id: number; adresses?: string; adresse?: string; confirmer?: boolean }, ctx) => {
       requireRole(ctx, 'staff')
       if (ctx.principal.kind !== 'staff') throw new OpsError('Réservé à l’équipe.')
       const p = await getPayload()
-      const c = (await p.findByID({ collection: 'campaigns', id: input.id, depth: 0, overrideAccess: true })) as unknown as Campaign
-      const me = (await p.findByID({ collection: 'users', id: ctx.principal.userId, depth: 0, overrideAccess: true })) as unknown as { email?: string }
-      const wanted = (input.adresse ?? me.email ?? TEAM).trim().toLowerCase()
-      let allowed = wanted === TEAM.toLowerCase() || wanted === me.email?.toLowerCase()
-      if (!allowed) {
-        const { totalDocs } = await p.find({ collection: 'users', where: { email: { equals: wanted } }, limit: 1, depth: 0, overrideAccess: true })
-        allowed = totalDocs > 0
+      const c = (await p.findByID({ collection: 'campaigns', id: input.id, depth: 0, overrideAccess: true })) as unknown as Campaign & { adressesTest?: string | null }
+      const owner = isOwnerRole(ctx.principal.role)
+      const subject = `[TEST] ${c.subject}`
+      const html = renderCampaign(c, 'Ceci est un envoi de test.')
+      // Clic signé d’un administrateur : envoi aux adresses enregistrées sur la newsletter au moment de la demande.
+      if (input.confirmer === true && ctx.confirmed) {
+        if (!owner) throw new OpsError('Confirmation réservée à un administrateur.')
+        const saved = testAddresses(c.adressesTest)
+        if (!saved.ok || !saved.list.length) throw new OpsError(saved.ok ? 'Aucune adresse de test enregistrée.' : saved.error)
+        if (await hit('newsletter-test-externe', 'equipe', TEST_DAILY, 86_400)) throw new OpsError(`${TEST_DAILY} tests par jour au plus : réessayez demain.`)
+        const sent = await Promise.all(saved.list.map((a) => send(a, subject, html)))
+        return { envoye: sent.every(Boolean), a: saved.list, objet: subject, abonnes_touches: 0 }
       }
-      if (!allowed) throw new OpsError(`Test refusé : ${wanted} n’est pas l’adresse d’un compte de l’équipe DALIL. Ajoutez-la à un compte /admin ou utilisez ${TEAM}.`)
-      const ok = await send(wanted, `[TEST] ${c.subject}`, renderCampaign(c, 'Ceci est un envoi de test.'))
-      return { envoye: ok, a: wanted, objet: `[TEST] ${c.subject}`, abonnes_touches: 0 }
+      const me = (await p.findByID({ collection: 'users', id: ctx.principal.userId, depth: 0, overrideAccess: true })) as unknown as { email?: string }
+      const parsed = testAddresses(input.adresses ?? input.adresse ?? me.email ?? TEAM)
+      if (!parsed.ok) throw new OpsError(parsed.error)
+      const list = parsed.list.length ? parsed.list : [TEAM.toLowerCase()]
+      const { docs } = await p.find({ collection: 'users', where: { email: { in: list } }, limit: TEST_MAX, depth: 0, overrideAccess: true, pagination: false })
+      const team = new Set([TEAM.toLowerCase(), ...docs.map((u) => String((u as { email?: string }).email ?? '').toLowerCase())])
+      const outside = list.filter((a) => !team.has(a))
+      if (!outside.length) {
+        const sent = await Promise.all(list.map((a) => send(a, subject, html)))
+        return { envoye: sent.every(Boolean), a: list, objet: subject, abonnes_touches: 0 }
+      }
+      // Adresse hors de l’équipe : on enregistre la liste sur la newsletter, un administrateur confirme d’un clic signé.
+      const req = await staffReq(p, ctx)
+      await p.update({ collection: 'campaigns', id: c.id, req, overrideAccess: false, depth: 0, data: { adressesTest: list.join('\n') } as never })
+      return {
+        prepare: true,
+        a: list,
+        objet: subject,
+        message: `Test prêt pour ${list.join(', ')}. Un administrateur confirme l’envoi.`,
+        aConfirmer: { name: 'tester_newsletter', input: { id: c.id, confirmer: true }, titre: `Test « ${c.subject} » vers ${list.join(', ')}` },
+      }
     },
   },
   {

@@ -522,7 +522,8 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
   if (cb.op === 'c') return { ok: false, text: `Correction : /corriger ${cb.ref} votre correction` }
   // Publier : la fiche ne doit pas avoir changé depuis l’émission du bouton.
   const confirmed = cb.op === 'x' ? readConfirmRef(cb.ref) : null
-  const target = cb.op === 'p' ? refInput(cb.ref) : confirmed?.name === 'publier_fiche' ? confirmed.input : null
+  // Test de newsletter : les adresses vivent sur la newsletter ; refusé si elle a changé depuis le bouton.
+  const target = cb.op === 'p' ? refInput(cb.ref) : confirmed?.name === 'publier_fiche' ? confirmed.input : confirmed?.name === 'tester_newsletter' ? { collection: 'campaigns', id: confirmed.input.id } : null
   if (target && typeof target.collection === 'string' && Number.isInteger(target.id)) {
     const changed = await changedSince(payload, target.collection, target.id as number, cb.at)
     if (changed === 'absent') return { ok: false, text: 'Fiche introuvable.' }

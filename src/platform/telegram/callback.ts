@@ -118,6 +118,8 @@ const CONFIRM: Record<string, string> = {
   lancer_developpement: 'r',
   // 7 déc. 2026 — suppression d’un élément (praticien, adresse, prestataire, annonce, données) après clic signé.
   supprimer_donnee: 't',
+  // 7 déc. 2026 — test de newsletter vers une adresse hors de l’équipe (adresses gardées sur la newsletter).
+  tester_newsletter: 'y',
 }
 const CONFIRM_BACK = Object.fromEntries(Object.entries(CONFIRM).map(([k, v]) => [v, k]))
 /** Actions confirmées sans numéro de document (arrêt général) : la référence porte seulement le mode. */

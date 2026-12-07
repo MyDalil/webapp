@@ -2210,6 +2210,10 @@ export interface Campaign {
   ctaUrl?: string | null;
   sendTest?: boolean | null;
   /**
+   * 5 au plus (Gmail, Outlook, Yahoo, mail-tester…). Reçoivent aussi le test quand un administrateur coche la case ci-dessus. Le bot y range les adresses en attente de confirmation.
+   */
+  adressesTest?: string | null;
+  /**
    * Réservé aux administrateurs. Envoi unique et définitif.
    */
   sendNow?: boolean | null;
@@ -3872,6 +3876,7 @@ export interface CampaignsSelect<T extends boolean = true> {
   ctaLabel?: T;
   ctaUrl?: T;
   sendTest?: T;
+  adressesTest?: T;
   sendNow?: T;
   sentAt?: T;
   recipients?: T;

@@ -134,6 +134,8 @@ describe('confirmation des actions d’administration', () => {
     expect(readConfirmRef('s-places-7')).toEqual({ name: 'restaurer', input: { id: 7, collection: 'places', confirmer: true } })
     expect(confirmRef('supprimer_donnee', { collection: 'practitioners', id: 12 })).toBe('t-practitioners-12')
     expect(readConfirmRef('t-practitioners-12')).toEqual({ name: 'supprimer_donnee', input: { id: 12, collection: 'practitioners', confirmer: true } })
+    expect(confirmRef('tester_newsletter', { id: 4, confirmer: true })).toBe('y-4')
+    expect(readConfirmRef('y-4')).toEqual({ name: 'tester_newsletter', input: { id: 4, confirmer: true } })
     expect(confirmRef('creer_brouillon_lieu', { id: 1 })).toBeNull()
     expect(confirmRef('publier_fiche', { id: 'x' })).toBeNull()
     expect(readConfirmRef('x-1')).toBeNull()
