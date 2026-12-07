@@ -2246,7 +2246,7 @@ export interface TelegramPost {
   id: number;
   title: string;
   /**
-   * Programmer, publier et retirer : Saïd seul.
+   * Programmer, publier et retirer : patrons (propriétaires) seulement.
    */
   status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'deleted';
   text: string;
