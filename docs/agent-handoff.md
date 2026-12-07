@@ -1,3 +1,13 @@
+# Reprise — 7 décembre 2026 (base Neon personnelle)
+
+## Preview sur la base Neon du compte de Rad — PR #115 fusionnée, PR #116 (preview → main)
+- Demande de Rad : base sur son propre compte Neon, sans copie de données, toutes les tables créées.
+- Fait : projet Neon `dalil-db` (`solitary-leaf-25852821`). Variable Vercel `DALIL_OWN_DATABASE_URL` (sensible, Preview, branche `preview`). Le code la lit avant `DALIL_DATABASE_URL`, car l’intégration Neon de Vercel impose sa propre `DALIL_DATABASE_URL` sur Preview.
+- Vérifié : build preview `eb5e119` a migré la base neuve ; 123 tables dans `public` (requête SQL). CI preview : deux contrôles en succès.
+- Production : `DALIL_OWN_DATABASE_URL` absente, production garde l’ancienne base de l’intégration Vercel. Aucune migration de schéma dans la promotion.
+- Base neuve vide : aucun compte. Premier compte /admin sur preview = email `DALIL_ADMIN_EMAIL`, sinon salam@mydalil.com.
+- Reste : variable Vercel `DALIL_DATABASE_URL` de branche `preview` (inutile, même base). À supprimer dans Vercel. Ancienne base Neon (intégration Vercel) : consommation élevée, 78 CU-heures en 7 jours, cause non étudiée.
+
 # Reprise — 7 décembre 2026 (fin)
 
 ## Deux propriétaires, chacun ses discussions — même branche
