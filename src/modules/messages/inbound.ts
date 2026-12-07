@@ -1,3 +1,4 @@
+import { stripHiddenHtml, stripInvisible } from '@/platform/security/untrusted'
 /**
  * Boîte unique : emails reçus (Resend Inbound) et réponses de l’équipe. Logique pure, testée.
  * Aucun accusé de réception automatique : une réponse automatique vers une adresse qui renvoie vers la boîte
@@ -32,13 +33,14 @@ export const isOwnDomain = (addr: string) => domainOf(addr) === OWN_DOMAIN || do
 
 /** Texte lisible d’un email : la version texte, sinon le HTML sans balises (jamais de HTML stocké ni affiché). */
 export function plainText(e: Pick<ReceivedEmail, 'text' | 'html'>): string {
-  const raw = e.text?.trim() || (e.html ?? '')
+  // Bouclier (8 déc. 2026) : texte masqué du HTML (style invisible, commentaires) et caractères invisibles retirés.
+  const raw = stripInvisible(e.text?.trim() || '') || stripHiddenHtml(e.html ?? '')
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|tr|h\d)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-  return raw.replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_TEXT)
+  return stripInvisible(raw).replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_TEXT)
 }
 
 /** Email reçu → demande « email », ou la raison de l’ignorer. */

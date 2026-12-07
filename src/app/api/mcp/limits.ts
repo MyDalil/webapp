@@ -9,7 +9,7 @@ import { CORS } from './http'
  * - admin : 600 requêtes/min par IP avant authentification (large), puis 120 unités/min PAR COMPTE (requête + tools/call).
  * Les lots restent bornés à 10 messages (MAX_BATCH).
  */
-export const LIMITS = { publicPerIp: 600, adminPerIp: 600, adminPerAccount: 120, windowSec: 60 } as const
+export const LIMITS = { publicPerIp: 600, adminPerIp: 600, adminPerAccount: 120, criticalPerHour: 30, windowSec: 60 } as const
 
 const withCors = (r: Response) => {
   for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v)
@@ -23,8 +23,8 @@ export async function ipLimit(bucket: string, max: number) {
 }
 
 /** Compte une unité de plus pour `who` ; au-delà du plafond, l’appel d’outil est refusé (erreur d’outil lisible). */
-export async function countCall(bucket: string, who: string, max: number) {
-  const wait = await hit(bucket, who, max, LIMITS.windowSec)
+export async function countCall(bucket: string, who: string, max: number, windowSec: number = LIMITS.windowSec) {
+  const wait = await hit(bucket, who, max, windowSec)
   if (wait) throw new ActionError('forbidden', `Trop d’appels. Réessayez dans ${wait} secondes.`)
 }
 

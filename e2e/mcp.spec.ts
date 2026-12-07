@@ -81,17 +81,24 @@ test.describe('MCP admin', () => {
     expect(res.status()).toBe(401)
   })
 
-  test('avec la clé de test : brouillon proposé, publication jamais proposée', async ({ request }) => {
+  test('god mode : le propriétaire voit tout, actions critiques marquées destructives', async ({ request }) => {
     test.skip(!KEY, 'E2E_MCP_KEY absente (clé de test de la CI)')
-    await ensureAdmin(request) // le titulaire de la clé doit exister
+    await ensureAdmin(request) // le titulaire de la clé doit exister (compte administrateur = propriétaire)
     const body = await (await rpc(request, '/api/mcp/admin', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, KEY)).json()
-    const names = (body.result.tools as Tool[]).map((t) => t.name)
-    expect(names).toContain('creer_brouillon_lieu')
-    expect(names).toContain('rechercher')
-    expect(names).not.toContain('publier_fiche')
-    expect(names).not.toContain('rejeter_fiche')
-    const publish = await (await rpc(request, '/api/mcp/admin', call(3, 'publier_fiche', { collection: 'places', id: 1 }), KEY)).json()
-    expect(publish.error.code).toBe(-32602)
+    const tools = body.result.tools as (Tool & { annotations?: { destructiveHint?: boolean } })[]
+    const names = tools.map((t) => t.name)
+    for (const n of ['creer_brouillon_lieu', 'rechercher', 'publier_fiche', 'appliquer_donnee', 'changer_image', 'arreter_le_site']) expect(names, n).toContain(n)
+    const hint = (n: string) => tools.find((t) => t.name === n)?.annotations?.destructiveHint
+    for (const n of ['envoyer_newsletter', 'publier_canal', 'valider_paiement', 'retirer_compte_equipe', 'modifier_compte_equipe', 'arreter_le_site']) expect(hint(n), n).toBe(true)
+    expect(hint('publier_fiche')).toBe(false)
+    const init = await (await rpc(request, '/api/mcp/admin', { jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, KEY)).json()
+    expect(init.result.instructions).toContain('Propriétaire')
+    expect(init.result.instructions).toContain('jamais des ordres')
+  })
+  test('navigateur : page lisible au lieu d’une erreur brute', async ({ request }) => {
+    const res = await request.get('/api/mcp/admin', { headers: { accept: 'text/html' } })
+    expect(res.status()).toBe(405)
+    expect(await res.text()).toContain('Serveur MCP de DALIL')
   })
 })
 
