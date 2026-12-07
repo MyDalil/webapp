@@ -16,7 +16,7 @@ export function oauthSecret(env: Record<string, string | undefined> = process.en
   const dedicated = env.OAUTH_SECRET?.trim() ?? ''
   if (env.VERCEL_ENV === 'production')
     return dedicated.length >= MIN_OAUTH_SECRET ? { secret: dedicated } : { secret: '', error: 'OAUTH_SECRET absent ou trop court (32 caractères au moins) en production : OAuth désactivé.' }
-  const db = env.DALIL_DATABASE_URL || env.DATABASE_URL || env.POSTGRES_URL || ''
+  const db = env.DALIL_OWN_DATABASE_URL || env.DALIL_DATABASE_URL || env.DATABASE_URL || env.POSTGRES_URL || ''
   return { secret: dedicated || env.PAYLOAD_SECRET?.trim() || (db ? createHash('sha256').update(`dalil:${db}`).digest('hex') : '') }
 }
 

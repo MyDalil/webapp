@@ -126,7 +126,7 @@ export async function restore(q: Query, secret: string, get: (name: string) => P
  * Rotation : garder l’ancien secret tant que des sauvegardes chiffrées avec lui existent (30 jours). Voir platform/AGENTS.md.
  */
 export function backupSecret() {
-  const url = process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
+  const url = process.env.DALIL_OWN_DATABASE_URL || process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
   const s = process.env.BACKUP_SECRET || process.env.PAYLOAD_SECRET || (url ? createHash('sha256').update(`dalil:${url}`).digest('hex') : '')
   if (!s) throw new Error('BACKUP_SECRET, PAYLOAD_SECRET ou DALIL_DATABASE_URL requis.')
   return s

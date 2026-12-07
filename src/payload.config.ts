@@ -41,8 +41,12 @@ import { MissionMessages, Missions, ProviderDocuments, ProviderReviews, Provider
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-/** Base DALIL : intégration Neon du compte Vercel DALIL (préfixe DALIL_). */
-const databaseUrl = process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
+/**
+ * Base DALIL : intégration Neon du compte Vercel DALIL (préfixe DALIL_).
+ * `DALIL_OWN_DATABASE_URL` passe devant (7 déc. 2026, Rad) : base Neon du compte personnel, posée pour la seule
+ * branche Vercel `preview` ; l’intégration Neon écrase sinon `DALIL_DATABASE_URL`. Production : non définie.
+ */
+const databaseUrl = process.env.DALIL_OWN_DATABASE_URL || process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
 /**
  * Connexion du pool : `sslmode=require` (URL Neon) est déjà traité comme `verify-full` par le pilote, qui l’écrit
  * en avertissement à chaque démarrage. On écrit `verify-full` : même sécurité, plus de journal inutile.
