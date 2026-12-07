@@ -22,6 +22,8 @@ type TgMessage = {
   audio?: TgFile
   photo?: TgFile[]
   document?: TgFile
+  /** Message cité (« Répondre ») : sa photo et son texte donnent le contexte (7 déc. 2026). */
+  reply_to_message?: TgMessage
 }
 export type TelegramUpdate = { update_id?: number; message?: TgMessage; callback_query?: { id: string; from?: { id?: number; language_code?: string }; data?: string; message?: TgMessage } }
 
@@ -79,9 +81,14 @@ export async function handleUpdate(payload: Payload, update: TelegramUpdate, dep
   if (msg.from?.is_bot && !cq) return null
 
   const name = await botName()
-  const text = msg.text ?? msg.caption ?? ''
+  const own = msg.text ?? msg.caption ?? ''
+  // Réponse à un message : le texte cité accompagne la consigne, et sa photo sert si le message n’en a pas.
+  const quoted = cq ? undefined : msg.reply_to_message
+  const quotedText = (quoted?.text ?? quoted?.caption ?? '').trim()
+  const text = quotedText && !inGroup ? `${own}\n(En réponse à : « ${quotedText.slice(0, 500)} »)` : own
+  const photos = msg.photo?.length ? msg.photo : !inGroup && quoted?.photo?.length ? quoted.photo : undefined
   // Groupe : seulement si l’on s’adresse au bot ; seul bouton possible : le lien vers la conversation privée.
-  if (inGroup && (cq || !addressedToBot(text, name))) return null
+  if (inGroup && (cq || !addressedToBot(own, name))) return null
 
   const senderId = cq?.from?.id ?? msg.from?.id
   const inbound: Inbound = {
@@ -90,7 +97,7 @@ export async function handleUpdate(payload: Payload, update: TelegramUpdate, dep
     sender: { telegramId: senderId != null ? String(senderId) : undefined },
     text: cq ? undefined : text,
     voice: cq ? undefined : attachment(msg.voice ?? msg.audio, 'audio/ogg'),
-    photo: cq ? undefined : attachment(msg.photo?.length ? msg.photo[msg.photo.length - 1] : undefined, 'image/jpeg'),
+    photo: cq ? undefined : attachment(photos ? photos[photos.length - 1] : undefined, 'image/jpeg'),
     document: cq ? undefined : attachment(msg.document, 'text/csv'),
     callback: cq?.data,
     inGroup,
