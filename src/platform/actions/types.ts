@@ -17,7 +17,7 @@ export type ActionContext = {
   /** Identifiant unique de l’action, relié au journal d’audit et aux notifications. */
   actionId: string
   lang: Lang
-  /** Vrai seulement quand un administrateur a cliqué un bouton signé (Telegram, WhatsApp) : seul cas où une action admin d’écriture passe sur un canal distant. */
+  /** Vrai quand un administrateur a cliqué un bouton signé (Telegram, WhatsApp, lien), ou pour un propriétaire connecté par MCP (god mode, 8 déc. 2026 : son ordre vaut validation). */
   confirmed?: boolean
   /** Vrai quand l’orchestrateur (IA) agit pour le compte, même depuis /admin : écritures en brouillon, comme un canal distant. */
   agent?: boolean
@@ -46,3 +46,17 @@ export type ActionDef<I = any, O = any> = {
 
 /** Règle commune : une écriture venant d’une IA, de Telegram, de WhatsApp ou d’un import crée un brouillon, jamais une publication. */
 export const DRAFT_ONLY_CHANNELS: readonly Channel[] = ['mcp', 'telegram', 'whatsapp', 'cron']
+
+/**
+ * Actions critiques (8 déc. 2026, choix de Rad) : effet extérieur ou irréversible. En god mode MCP, elles restent
+ * marquées destructives : le client IA (Claude, ChatGPT…) demande « Autoriser » à l’humain avant l’appel.
+ * Protection contre un ordre caché dans un contenu de tiers (injection de prompt).
+ */
+export const CRITICAL_ACTIONS: readonly string[] = [
+  'envoyer_newsletter', 'valider_campagne', // newsletter
+  'publier_canal', // canal Telegram (≈ 7 900 membres)
+  'valider_paiement', // paiement
+  'retirer_compte_equipe', // retirer un compte
+  'modifier_compte_equipe', 'creer_compte_equipe', // changer un rôle (créer un compte = donner un rôle)
+  'arreter_le_site', // arrêt du site
+]

@@ -11,16 +11,21 @@ import { payloadFor } from '@/platform/actions/payload'
  * changer un réglage = administrateur, après bouton ou lien signé (actions `admin` en écriture).
  * Le socle n'importe aucun module : il ne connaît que des noms de collections et le schéma Payload.
  */
-const COLLECTIONS = ['events', 'missions', 'provider-reviews', 'packs', 'demandes-accompagnement', 'platforms', 'faqs', 'moments', 'leads', 'submissions', 'pages', 'reference-data'] as const
-const GLOBALS = ['featured-destination', 'accompagnement'] as const
+const COLLECTIONS = [
+  'events', 'missions', 'provider-reviews', 'packs', 'demandes-accompagnement', 'platforms', 'faqs', 'moments', 'leads', 'submissions', 'pages', 'reference-data',
+  // God mode (8 déc. 2026, décision de Rad) : les fiches principales et les photos, tous champs éditables.
+  'places', 'practitioners', 'providers', 'classifieds', 'procedures', 'representations', 'media',
+] as const
+const GLOBALS = ['featured-destination', 'accompagnement', 'pricing'] as const
 type Coll = (typeof COLLECTIONS)[number]
 type Glob = (typeof GLOBALS)[number]
 
 const LOCKED = new Set(['id', '_status', 'createdAt', 'updatedAt', 'owner', 'member', 'user', 'internalNote', 'verification', 'verifiedAt', 'hash'])
-const EDITABLE = new Set(['text', 'textarea', 'email', 'number', 'select', 'checkbox', 'date', 'json', 'radio', 'code'])
-const collInput = { type: 'string', enum: [...COLLECTIONS], description: 'events (événements), missions, provider-reviews (avis prestataires), packs, demandes-accompagnement, platforms (plateformes officielles), faqs, moments, leads (prospects), submissions (contributions et candidatures), pages (textes des pages), reference-data (référentiels).' }
-const globInput = { type: 'string', enum: [...GLOBALS], description: 'featured-destination (destination à la une), accompagnement (réglages).' }
-const champsInput = { type: 'object', description: 'Champs à changer : { nomDuChamp: nouvelleValeur }. Seuls les champs simples sont acceptés.' }
+// Champs simples, plus photos (upload : numéro de la photo), liens entre fiches, listes, groupes et position (8 déc. 2026).
+const EDITABLE = new Set(['text', 'textarea', 'email', 'number', 'select', 'checkbox', 'date', 'json', 'radio', 'code', 'upload', 'relationship', 'array', 'group', 'point'])
+const collInput = { type: 'string', enum: [...COLLECTIONS], description: 'events (événements), missions, provider-reviews (avis prestataires), packs, demandes-accompagnement, platforms (plateformes officielles), faqs, moments, leads (prospects), submissions (contributions et candidatures), pages (textes des pages), reference-data (référentiels), places (adresses), practitioners (praticiens), providers (prestataires), classifieds (annonces), procedures (démarches), representations (consulats, ambassades), media (photos : texte alternatif, crédit, licence).' }
+const globInput = { type: 'string', enum: [...GLOBALS], description: 'featured-destination (destination à la une), accompagnement (réglages), pricing (tarifs des professionnels).' }
+const champsInput = { type: 'object', description: 'Champs à changer : { nomDuChamp: nouvelleValeur }. Photo : numéro de la photo (voir changer_image). Liste ou groupe : la valeur complète. Lire d’abord avec voir_donnee.' }
 
 type Field = { name?: string; type?: string }
 const fieldsOf = (p: Payload, slug: string, global = false) =>
@@ -91,7 +96,7 @@ const modifier: ActionDef<{ collection: Coll; id: number; champs: Record<string,
 const appliquer: ActionDef<{ collection: Coll; id: number; champs: Record<string, unknown> }> = {
   name: 'appliquer_donnee',
   title: 'Appliquer une modification',
-  description: 'Administrateur, après confirmation : applique et publie des champs sur un élément (avis, mission, pack, demande, FAQ, moment, plateforme, prospect, contribution, page, référentiel).',
+  description: 'Administrateur : applique et publie des champs sur un élément (fiches, photos, pages, référentiels, avis, missions…). Par MCP, un propriétaire l’exécute directement ; ailleurs, après clic signé.',
   module: 'platform',
   access: 'admin',
   readOnly: false,
@@ -108,7 +113,7 @@ const appliquer: ActionDef<{ collection: Coll; id: number; champs: Record<string
 const creer: ActionDef<{ collection: Coll; champs: Record<string, unknown> }> = {
   name: 'creer_donnee',
   title: 'Créer un élément',
-  description: 'Administrateur, après confirmation : crée un élément (FAQ, moment, pack, plateforme, événement, page…). Créé en brouillon quand la collection en a.',
+  description: 'Administrateur : crée un élément (fiche, FAQ, moment, pack, plateforme, événement, page…). Créé en brouillon quand la collection en a : publier ensuite avec publier_donnee.',
   module: 'platform',
   access: 'admin',
   readOnly: false,
@@ -144,7 +149,7 @@ const publier: ActionDef<{ collection: Coll; id: number }> = {
  * Suppression (7 déc. 2026, demande de Saïd) : en plus des données génériques, les fiches principales, comme dans /admin.
  * Toujours confirmée par un administrateur (bouton ou lien signé, code `t`) ; corbeille 30 jours quand la collection l’a (adresses).
  */
-export const DELETABLE = [...COLLECTIONS, 'places', 'practitioners', 'providers', 'classifieds'] as const
+export const DELETABLE = COLLECTIONS
 type Deletable = (typeof DELETABLE)[number]
 
 /** « Dr Démo (praticien) » : titre de la fiche et nom de sa collection, pour un message lisible. */
@@ -190,7 +195,7 @@ const voirReglage: ActionDef<{ reglage: Glob }> = {
 const modifierReglage: ActionDef<{ reglage: Glob; champs: Record<string, unknown> }> = {
   name: 'modifier_reglage',
   title: 'Modifier un réglage',
-  description: 'Administrateur, après confirmation : change des champs simples d’un réglage (destination à la une, accompagnement).',
+  description: 'Administrateur : change des champs d’un réglage (destination à la une, accompagnement, tarifs). Par MCP, un propriétaire l’exécute directement.',
   module: 'platform',
   access: 'admin',
   readOnly: false,

@@ -77,6 +77,26 @@ describe('runAction : brouillon, notification, audit', () => {
     await setup().run('brouillon', { q: 'a', _status: 'published', status: 'published' }, ctx(editor, 'mcp'))
     expect(seen.at(-1)).toEqual({ q: 'a' })
   })
+  it('god mode MCP : un propriétaire publie directement, champs de publication gardés', async () => {
+    const { run } = setup()
+    const patron: Principal = { kind: 'staff', userId: 4, role: 'patron', name: 'Saïd' }
+    await expect(run('publier', {}, { ...ctx(patron), confirmed: true })).resolves.toEqual({ summary: 'ok publier' })
+    await expect(run('publier', {}, { ...ctx(admin), confirmed: true })).resolves.toEqual({ summary: 'ok publier' })
+    seen.length = 0
+    await run('brouillon', { q: 'a', _status: 'published' }, { ...ctx(admin), confirmed: true })
+    expect(seen.at(-1)).toEqual({ q: 'a', _status: 'published' })
+  })
+  it('god mode : jamais pour un rédacteur, l’orchestrateur ou Telegram sans clic', async () => {
+    const { run } = setup()
+    await expect(run('publier', {}, { ...ctx(editor), confirmed: true })).rejects.toMatchObject({ code: 'forbidden' })
+    seen.length = 0
+    await run('brouillon', { q: 'a', _status: 'published' }, { ...ctx(editor), confirmed: true })
+    expect(seen.at(-1)).toEqual({ q: 'a' })
+    seen.length = 0
+    await run('brouillon', { q: 'b', _status: 'published' }, { ...ctx(admin), confirmed: true, agent: true })
+    expect(seen.at(-1)).toEqual({ q: 'b' })
+    await expect(run('publier', {}, ctx(admin, 'telegram'))).rejects.toMatchObject({ code: 'forbidden' })
+  })
   it('canal admin : rien n’est retiré', async () => {
     seen.length = 0
     await setup().run('brouillon', { q: 'a', status: 'published' }, ctx(editor, 'admin'))

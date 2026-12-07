@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Payload } from 'payload'
 import { DRAFT_ONLY_CHANNELS, type ActionContext } from '@/platform/actions/types'
+import { ownerGodMode } from '@/platform/actions/run'
 import { audit } from '@/platform/audit/audit'
 import { trashCollections, daysLeft } from '@/platform/trash'
 import { requireRole, staffReq, OpsError } from './context'
@@ -25,7 +26,7 @@ export async function restorePrevious(payload: Payload, input: { collection: str
   requireRole(ctx, 'admin')
   const c = config(payload, input.collection)
   const req = await staffReq(payload, ctx)
-  const asDraft = DRAFT_ONLY_CHANNELS.includes(ctx.channel)
+  const asDraft = DRAFT_ONLY_CHANNELS.includes(ctx.channel) && !ownerGodMode(ctx)
   if (c.versions) {
     const { docs } = await payload.findVersions({ collection: c.slug as never, where: { parent: { equals: input.id } }, sort: '-updatedAt', limit: 2, depth: 0, overrideAccess: true })
     const target = input.versionId ? { id: input.versionId } : docs[1]

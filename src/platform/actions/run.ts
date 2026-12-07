@@ -25,6 +25,17 @@ export type RunnerDeps = {
   trace?: (entry: ActionAudit & { result?: unknown }) => Promise<void>
 }
 
+/**
+ * God mode MCP (8 déc. 2026, décision de Rad) : un compte propriétaire (patron ou admin) connecté par MCP
+ * donne lui-même l’ordre dans sa conversation ; l’ordre vaut validation humaine. Tout s’exécute directement,
+ * publication comprise. La route MCP pose `confirmed: true` pour ces comptes seulement. Les actions critiques
+ * (`CRITICAL_ACTIONS`) sont marquées destructives : le client IA affiche son bouton « Autoriser ».
+ * Jamais pour l’orchestrateur (`agent`), Telegram, WhatsApp, les tâches ou un rédacteur.
+ */
+export function ownerGodMode(ctx: ActionContext): boolean {
+  return ctx.channel === 'mcp' && ctx.confirmed === true && ctx.agent !== true && ctx.principal.kind === 'staff' && (ctx.principal.role === 'patron' || ctx.principal.role === 'admin')
+}
+
 /** Champs de publication retirés d’une écriture venue d’une IA, de Telegram, de WhatsApp ou d’un import. */
 const PUBLISH_KEYS = ['_status', 'status', 'publier', 'publish', 'published']
 
@@ -72,7 +83,7 @@ export function createRunner(deps: RunnerDeps) {
     const v = validateInput(def.input, input)
     if (!v.ok) throw new ActionError('invalid_input', v.error)
     const value = { ...v.value }
-    const draftOnly = DRAFT_ONLY_CHANNELS.includes(ctx.channel) || ctx.agent === true
+    const draftOnly = (DRAFT_ONLY_CHANNELS.includes(ctx.channel) && !ownerGodMode(ctx)) || ctx.agent === true
     if (draftOnly && !def.readOnly && def.access === 'admin' && !ctx.confirmed)
       throw new ActionError('forbidden', 'À confirmer : cliquez le bouton signé (Telegram, WhatsApp) ou faites-le dans /admin.')
     if (draftOnly && !def.readOnly) {

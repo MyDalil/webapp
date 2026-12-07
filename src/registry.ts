@@ -11,6 +11,7 @@ import { controlActions } from '@/platform/controls/actions'
 import { metricsActions } from '@/platform/metrics/actions'
 import { threadActions } from '@/platform/threads/actions'
 import { dataActions } from '@/platform/data/actions'
+import { storageActions } from '@/platform/storage/actions'
 import { savoirActions } from '@/platform/savoir/actions'
 import { financeActions } from '@/platform/finance/actions'
 import { devActions } from '@/platform/dev/actions'
@@ -52,6 +53,7 @@ export function allActions(): ActionDef[] {
     ...teamActions,
     ...pilotageActions,
     ...dataActions,
+    ...storageActions,
     ...taskActions,
     ...conversationActions,
   ].filter((a) => {
