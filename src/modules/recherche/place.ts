@@ -2,7 +2,6 @@ import { WILAYAS } from '@/platform/referentiel/catalog'
 import { communesAll } from '@/platform/referentiel/communes'
 import { WILAYA_VARIANTS, looseWordMatch, placeWords } from '@/platform/referentiel/placeNames'
 
-const OPEN = WILAYAS
 /** Wilayas sous tous leurs noms connus (officiel, arabe, anglais, darija, ancien nom) : le libellé reste le nom officiel. */
 const WILAYA_NAMES = WILAYAS.flatMap((w) => [w.name, ...(WILAYA_VARIANTS[w.code] ?? [])].map((name) => ({ label: w.name, wilaya: String(w.code), n: placeWords(name) }))).filter((c) => c.n.join(' ').length > 2)
 const LINK = new Set(['a', 'au', 'aux', 'en', 'de', 'du', 'pres', 'sur', 'dans', 'vers', 'region'])

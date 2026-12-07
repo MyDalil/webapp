@@ -185,23 +185,6 @@ export async function getPublishedPlace(slug: string, lang?: 'fr' | 'en' | 'ar',
   return localize(docs[0] ?? null, 'places', lang, payload)
 }
 
-/** Fiches générées au build : les 400 plus consultées ; les autres sont générées à la première visite (dynamicParams). */
-/**
- * Adresses pré-construites au build : les mieux classées seulement (50 × 3 langues). Les autres pages sont créées à
- * leur première visite puis gardées en cache (ISR) : le build ne grossit pas avec l’annuaire (48 000+ fiches).
- */
-export const PREBUILT_PLACES = 50
-
-export async function getPlaceSlugs(limit = PREBUILT_PLACES): Promise<string[]> {
-  try {
-    const payload = await client()
-    const { docs } = await payload.find({ collection: 'places', where: { _status: { equals: 'published' } }, limit, sort: '-score', depth: 0, select: { slug: true }, overrideAccess: false })
-    return docs.flatMap((d) => (d.slug ? [d.slug] : []))
-  } catch {
-    return []
-  }
-}
-
 /** Adresse de page d’une wilaya : /villes/alger, /villes/bejaia… */
 export const wilayaSlug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 export const wilayaBySlug = (slug: string) => WILAYAS.find((w) => wilayaSlug(w.name) === slug) ?? null

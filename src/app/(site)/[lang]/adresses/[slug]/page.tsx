@@ -20,14 +20,18 @@ import { breadcrumbJsonLd, placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { placeClaimLabel } from '@/platform/seo/claim'
 import { thumbHashDataUrl } from '@/platform/storage/thumbhash'
-import { galleryOf, getPlace, getPlaceSlugs, position, sectorTitle, wilayaName } from '@/modules/annuaire'
+import { galleryOf, getPlace, position, sectorTitle, wilayaName } from '@/modules/annuaire'
 
 type Props = { params: Promise<{ slug: string; lang: string }> }
 
-/** Pages générées au build puis rafraîchies à chaque enregistrement dans /admin ; nouvelles fiches servies à la demande. */
-export const revalidate = 2592000 // 30 jours : une fiche modifiée est rafraîchie à la demande (offre gratuite Vercel)
+/**
+ * Aucune fiche construite au build (décision de Rad, 7 déc. 2026) : chaque fiche est créée à sa première visite,
+ * puis gardée en cache 30 jours et rafraîchie à chaque enregistrement dans /admin. Build plus court, aucune écriture inutile.
+ * Sans generateStaticParams, Next 16 recalculerait la page à chaque visite malgré `revalidate` : liste vide.
+ */
+export const revalidate = 2592000 // 30 jours
 export const dynamicParams = true
-export const generateStaticParams = async () => (await getPlaceSlugs()).map((slug) => ({ slug }))
+export const generateStaticParams = async () => []
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang } = await params

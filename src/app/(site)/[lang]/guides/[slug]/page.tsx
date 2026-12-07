@@ -7,7 +7,6 @@ import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
 import { CategoryGrid, PlaceCards } from '@/modules/annuaire/ui'
 import { GuideTabs } from './GuideTabs'
 import { GUIDES, SECTORS } from '@/platform/referentiel/catalog'
-import { categoryPath } from '@/platform/referentiel/slug'
 import { PHOTOS } from '@/platform/referentiel/photos'
 import { Icon, IconLabel } from '@/platform/ui/Icon'
 
@@ -29,8 +28,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Pas de compteurs sur les listes Administrations (décision de Rad, oct. 2026). */
 const NO_COUNT = new Set(['administrations-services-publics'])
-
-const dateFr = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Guide pratique au format « application » (même modèle que les fiches de démarche). Contenu : prototype validé. */
 async function GuidePage({ params }: Props) {

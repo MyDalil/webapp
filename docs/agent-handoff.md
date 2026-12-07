@@ -1,3 +1,27 @@
+# Reprise — 7 décembre 2026 (base Neon personnelle)
+
+## Mesure et rapport de la semaine — PR #117 (branche `claude/gracious-davinci-2x8u4z`)
+- Fait : fiches construites à la première visite ; code mort technique retiré ; lecture de PDF et outils de test **gardés** (décision de Rad : aucune fonction produit retirée sans son accord).
+- Fait : rapport de la semaine (`src/modules/pilotage/semaine.ts`) — « Qu’est-ce qui s’est passé sur notre site ? », `/semaine`, action `rapport_de_la_semaine` ; envoi le dimanche seulement si activité.
+- Vérifié localement : `pnpm check` OK ; tests ciblés pilotage, commandes, parité : 26/26. Pas encore vérifié sur une vraie base (Neon MCP à réautoriser).
+- Proposé à Rad, rien d’installé : Vercel Web Analytics (pages vues, provenance, pays, appareil ; sans cookie) et Speed Insights (vitesse réelle). Pixels publicitaires : seulement avec bannière de consentement, au lancement d’une campagne payante.
+- Prochaine action : CI de la PR #117, fusion dans `preview`, puis `main`.
+
+## Preview sur la base Neon du compte de Rad — PR #115 fusionnée, PR #116 (preview → main)
+- Demande de Rad : base sur son propre compte Neon, sans copie de données, toutes les tables créées.
+- Fait : projet Neon `dalil-db` (`solitary-leaf-25852821`). Variable Vercel `DALIL_OWN_DATABASE_URL` (sensible, Preview, branche `preview`). Le code la lit avant `DALIL_DATABASE_URL`, car l’intégration Neon de Vercel impose sa propre `DALIL_DATABASE_URL` sur Preview.
+- Vérifié : build preview `eb5e119` a migré la base neuve ; 123 tables dans `public` (requête SQL). CI preview : deux contrôles en succès.
+- Production : `DALIL_OWN_DATABASE_URL` absente, production garde l’ancienne base de l’intégration Vercel. Aucune migration de schéma dans la promotion.
+- Base neuve vide : aucun compte. Premier compte /admin sur preview = email `DALIL_ADMIN_EMAIL`, sinon salam@mydalil.com.
+- Reste : variable Vercel `DALIL_DATABASE_URL` de branche `preview` (inutile, même base). À supprimer dans Vercel.
+- Remplissage de la base neuve : 3 builds preview (le premier coupé à 45 min, `BUILD_EXCEEDED_MAXIMUM_TIME`) ; reprise sans perte grâce à `dalil_deferred_data`. Build `dpl_F4gGWHKYGkPq8jmAEjFTreChvYiW` prêt, alias preview.mydalil.com, « Contrôle du déploiement » en succès. 48 171 adresses, 92 Mo.
+- PR #116 fusionnée dans `main` (a64d27d), feu vert de Rad.
+
+## Coûts constatés (7 déc. 2026) — propositions soumises à Rad, rien d’appliqué
+- Vercel, 6 nov. → 7 déc. : 47,85 $ facturés. Pro 23,48 $ ; minutes de build 8,14 $ ; écritures ISR 7,40 $ ; stockage des déploiements 2,11 $ ; calcul des fonctions 3,08 $ ; transfert 1,33 $ ; observabilité 1,04 $.
+- Ancienne base Neon (intégration Vercel) : 78 CU-heures en 7 jours. `neon-economie.yml` n’a jamais agi : secrets `NEON_API_KEY` et `NEON_PROJECT_ID` absents (« rien à faire » dans le journal).
+- Remplir une base neuve rejoue environ 100 migrations de données, une fiche à la fois (environ 3 s par mise à jour Payload) : plus de 45 min.
+
 # Reprise — 7 décembre 2026 (fin)
 
 ## Deux propriétaires, chacun ses discussions — même branche

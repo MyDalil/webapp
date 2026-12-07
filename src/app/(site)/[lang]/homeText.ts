@@ -208,54 +208,6 @@ export const HOME_T = {
   },
 } satisfies Record<Lang, Record<string, unknown>>
 
-/** Entrées « Vie musulmane » (même ordre que le menu). */
-export const MUSULMANE_T: Record<'en' | 'ar', [string, string][]> = {
-  en: [
-    ['Mosques & prayer rooms', 'Find a place to pray'],
-    ['Quranic education', 'Schools, institutes, classes'],
-    ['Hajj & Umrah', 'Plan your trip, agencies'],
-    ['Islamic bookshops', 'Books and resources'],
-    ['Mutual aid & charities', 'Solidarity, charitable associations'],
-    ['Muslim funerals', 'Funeral services, ritual washing'],
-  ],
-  ar: [
-    ['المساجد والمصليات', 'اعثر على مكان للصلاة'],
-    ['التعليم القرآني', 'مدارس، معاهد، دروس'],
-    ['الحج والعمرة', 'حضّر رحلتك، الوكالات'],
-    ['المكتبات الإسلامية', 'كتب ومراجع'],
-    ['التضامن والجمعيات', 'التكافل والجمعيات الخيرية'],
-    ['الجنائز الإسلامية', 'خدمات الجنائز وغسل الموتى'],
-  ],
-}
-
-/** Guides de l’accueil : [titre, résumé, catégorie]. */
-export const GUIDE_T: Record<string, Record<'en' | 'ar', [string, string, string]>> = {
-  'preparer-son-installation': {
-    en: ['Preparing your move', 'Clarify your plans, organise your departure and prepare your first months.', 'Moving'],
-    ar: ['التحضير للاستقرار', 'وضّح مشروعك، ونظّم رحيلك، وحضّر أشهرك الأولى.', 'الاستقرار'],
-  },
-  'documents-et-demarches': {
-    en: ['Documents and procedures', 'Find the right contacts and prepare a file that fits your situation.', 'Paperwork'],
-    ar: ['الوثائق والإجراءات', 'حدّد الجهات المختصة وحضّر ملفًا يناسب وضعك.', 'الإجراءات'],
-  },
-  'travail-et-entreprise': {
-    en: ['Working and starting a business', 'Prepare your activity and identify the procedures with the relevant bodies.', 'Work'],
-    ar: ['العمل وإنشاء مؤسسة', 'حضّر نشاطك وحدّد الإجراءات لدى الهيئات المختصة.', 'العمل'],
-  },
-  logement: {
-    en: ['Preparing your housing search', 'Set your criteria, prepare viewings and check the terms before you commit.', 'Daily life'],
-    ar: ['التحضير للبحث عن سكن', 'حدّد معاييرك، وحضّر الزيارات، وتحقّق من الشروط قبل الالتزام.', 'الحياة اليومية'],
-  },
-  'ecole-et-famille': {
-    en: ['School and family life', 'Prepare schooling and everyday bearings for your children.', 'Daily life'],
-    ar: ['المدرسة والحياة العائلية', 'حضّر تمدرس أطفالك ومعالم حياتهم اليومية.', 'الحياة اليومية'],
-  },
-  'budget-et-banque': {
-    en: ['Budget and banking', 'Prepare a realistic budget and check banking terms with the right institution.', 'Daily life'],
-    ar: ['الميزانية والإجراءات البنكية', 'حضّر ميزانية واقعية وتحقّق من الشروط البنكية لدى المؤسسة المناسبة.', 'الحياة اليومية'],
-  },
-}
-
 /** Catégories et sous-catégories des annonces. */
 export const CLASSIFIED_T: Record<string, Record<'en' | 'ar', string>> = {
   Immobilier: { en: 'Property', ar: 'العقار' },

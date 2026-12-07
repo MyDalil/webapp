@@ -1,4 +1,3 @@
-import { GUIDE_VISUALS } from '@/modules/contenus'
 import Link from '@/platform/ui/Link'
 import {
   cityPhoto,
@@ -13,15 +12,13 @@ import { HomeSearch } from '@/modules/recherche/ui'
 import { NewsletterForm } from '@/modules/communication/ui'
 import { CATEGORIES as CLASSIFIED_CATEGORIES, classifiedCounts, searchClassifieds } from '@/modules/annonces'
 import { Carousel } from '@/platform/ui/Carousel'
-import { ParallaxBand, SectionHead, TileCarousel, type Tile } from '@/platform/ui/Xp'
+import { ParallaxBand, TileCarousel, type Tile } from '@/platform/ui/Xp'
 import { PHOTOS, tilePhoto, type PhotoKey } from '@/platform/referentiel/photos'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { Slideshow } from '@/platform/ui/Slideshow'
 import { Icon, iconFor, iconTone } from '@/platform/ui/Icon'
-import { GUIDES } from '@/platform/referentiel/catalog'
-import { RUBRICS } from '@/platform/shell/nav'
 import { categoryLabel, count, type Lang } from '@/platform/i18n'
-import { HOME_T, CLASSIFIED_T, GUIDE_T, DESTINATION_DEFAULT, MUSULMANE_T } from './homeText'
+import { HOME_T, CLASSIFIED_T, DESTINATION_DEFAULT } from './homeText'
 
 /** Pictogramme d’une annonce : celui de sa sous-catégorie (même couleur partout sur le site). */
 const adIcon = (c: { category: string; subLabel: string }) => iconFor(c.subLabel, ({ immobilier: 'home', emploi: 'briefcase', vehicules: 'car' } as Record<string, string>)[c.category] ?? 'tag')
@@ -40,28 +37,9 @@ const ENVIES = [
   ['Plages', 'culture-nature-loisirs'],
 ] as const
 
-/** Santé d’abord : les spécialités les plus demandées, chacune ouvre la liste des praticiens filtrée. */
-const DEMARCHES = ['documents-et-demarches', 'travail-et-entreprise', 'preparer-son-installation']
-const VIVRE = ['logement', 'ecole-et-famille', 'budget-et-banque']
 
 
 const ANNONCE_PHOTO: Record<string, PhotoKey> = { immobilier: 'alger-ville', emploi: 'oran-panorama', vehicules: 'annonces-vehicules', objets: 'marche' }
-
-function GuideTiles({ slugs, label, lang }: { slugs: string[]; label: string; lang: Lang }) {
-  const list = slugs.map((s) => GUIDES.find((g) => g.slug === s)).filter((g) => g !== undefined)
-  return (
-    <TileCarousel
-      label={label}
-      tiles={list.map((g): Tile => {
-        const v = GUIDE_VISUALS[g.slug]
-        const t = lang === 'fr' ? null : GUIDE_T[g.slug]?.[lang]
-        return { href: `/guides/${g.slug}`, title: t?.[0] ?? g.title, sub: t?.[1] ?? g.summary, chip: t?.[2] ?? g.category, photo: v?.photo ? PHOTOS[v.photo].src : PHOTOS['alger-mer'].src, icon: v?.icon ?? 'file' }
-      })}
-    />
-  )
-}
-
-const MUSULMANE_PHOTO: Record<string, string> = { 'Hajj & Omra': PHOTOS.kaaba.src, 'Enseignement coranique': PHOTOS.coran.src, 'Librairies islamiques': PHOTOS['librairie-islamique'].src, 'Entraide & associations': PHOTOS.iftar.src, 'Funérailles musulmanes': PHOTOS.cimetiere.src }
 
 /** Accueil commun aux trois langues : mêmes sections, mêmes liens, mêmes photos (Rad, 2026-10-31). */
 
@@ -138,7 +116,6 @@ export async function HomeView({ lang }: { lang: Lang }) {
   }
   const byCategory = (c: string) =>
     top.find((p) => p.category === c) ?? all.find((p) => p.category === c && own(p))
-  const musulmane = RUBRICS.find((r) => r.key === 'musulmane')
   const ad = (fr: string) => (lang === 'fr' ? fr : (CLASSIFIED_T[fr]?.[lang] ?? fr))
   // Destination à la une : texte saisi dans /admin (français) ; traduit seulement s’il reste le texte par défaut.
   const dest = destination
