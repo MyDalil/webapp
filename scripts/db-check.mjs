@@ -3,7 +3,7 @@
 import pg from 'pg'
 import { put } from '@vercel/blob'
 
-const url = process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
+const url = process.env.DALIL_OWN_DATABASE_URL || process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
 const host = (() => {
   try {
     return new URL(url).hostname.replace(/^[^.]+/, '…')

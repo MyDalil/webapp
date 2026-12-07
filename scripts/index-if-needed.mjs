@@ -5,7 +5,7 @@ import { existsSync, rmSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import pg from 'pg'
 
-const url = process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
+const url = process.env.DALIL_OWN_DATABASE_URL || process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
 let reason = process.env.SEARCH_REINDEX === '1' ? 'demande explicite (SEARCH_REINDEX=1)' : existsSync('.reindex-needed') ? 'données importées pendant ce build' : null
 if (!reason) {
   const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15000 })
