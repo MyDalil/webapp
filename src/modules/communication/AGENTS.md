@@ -7,7 +7,7 @@ Newsletter et campagnes : inscription, confirmation, bienvenue, envois, désinsc
 
 ## Contenu du module
 - Collection `subscribers` : double confirmation (CNIL), jetons de confirmation et de désinscription.
-- Collection `campaigns` : envoi test à l’équipe, puis envoi unique à la cible (abonnés confirmés ; filtres facultatifs : formulaire d’origine, inscrits depuis N jours), lots de 100, en-têtes List-Unsubscribe, chaque email suivi (`campagne-<id>-…` dans email-deliveries).
+- Collection `campaigns` : envoi test à l’équipe, et à 5 adresses au choix (`adressesTest`, test d’arrivée hors spam ; hors équipe : clic signé d’un administrateur, code `y`, 20 par jour), puis envoi unique à la cible (abonnés confirmés ; filtres facultatifs : formulaire d’origine, inscrits depuis N jours), lots de 100, en-têtes List-Unsubscribe, chaque email suivi (`campagne-<id>-…` dans email-deliveries).
 - `marketing.ts` (5 déc. 2026) : `programmer_campagne` (l’IA prépare, « À valider »), `valider_campagne` (clic signé ; due dans les 24 h : envoyée tout de suite, remise par Resend à l’heure choisie ; sinon tâche quotidienne `campagnes-programmees`), `annuler_campagne`, `calendrier_marketing` (newsletters et canal Telegram), `resultats_campagne` (délivrés, ouverts, cliqués, rebonds, plaintes, désinscriptions).
 - Collection `rappels` (5 déc. 2026) : rappels de l’équipe, programmés par `programmer_rappel` (bot, IA, /admin), envoyés sur Telegram à l’équipe par la tâche quotidienne `rappels-equipe` (2 h UTC), sans réveil supplémentaire.
 - Collection `telegram-posts` : publications du canal DALIL (7 900 abonnés). Brouillons par l’équipe et les agents ; programmer, publier, retirer : patrons (propriétaires) seulement (contrôle serveur).
