@@ -1,3 +1,11 @@
+# Reprise — 7 décembre 2026
+
+## Audit de la restauration — branche `claude/gracious-davinci-2x8u4z` (depuis `preview` 0e1a4f0)
+- Problème : `restaurer_corbeille` (praticiens) perdait sa ligne d’audit « restauration » : `ValidationError … actionId` (unique). Le hook « modification » consommait déjà l’identifiant réservé par `staffReq` ; l’appel explicite le repassait.
+- Fait : `src/platform/ops/restore.ts` — trois appels `audit(…restauration…)` sans `actionId` (corbeille, versions, journal). Test `src/platform/ops/restore.test.ts` (Payload simulé, unicité de `actionId`, hook d’audit réel) : rouge avant, vert après. `src/platform/DECISIONS.md` complété.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 110 fichiers / 711 tests OK. Non exécuté : `pnpm build`, e2e, base réelle → CI et preview.
+- Prochaine action : PR vers `preview`, relire la CI, restaurer une fiche de la corbeille sur preview et voir deux lignes dans /admin › Journal (modification + restauration).
+
 # Reprise — 5 décembre 2026 (nuit)
 
 ## Colonne vertébrale du pilotage — branche `colonne-vertebrale` (depuis `preview` 46ec13f)
