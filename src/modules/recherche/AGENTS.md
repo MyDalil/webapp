@@ -3,10 +3,10 @@
 Département responsable : **Data, Search & AI**. Lire aussi `AGENTS.md` à la racine (règles communes).
 
 ## Rôle
-La recherche du site, la recherche guidée et l’assistant.
+La recherche du site, la recherche guidée (y compris lecture de PDF) et l’assistant.
 
 ## Contenu du module
-- `ui/HomeSearch` (accueil), `ui/GuidedSearch` (texte et dictée, sans pièce jointe), `ui/Assistant` (barre « Demandez à DALIL ») ; page /recherche.
+- `ui/HomeSearch` (accueil), `ui/GuidedSearch` (lecture PDF via pdfjs), `ui/Assistant` (barre « Demandez à DALIL ») ; page /recherche.
 - `sitemap.ts` — plan du site dynamique (`/sitemap.xml`, `/sitemaps/*.xml`) et règles de `/robots.txt` : contenus publiés seulement, pages privées exclues.
 - **Index commun** (`search_index`, Neon, socle `platform/search/`) : une ligne par rubrique, catégorie et sous-catégorie (annuaire, spécialités, services et activités, annonces et types), adresse, praticien, prestataire, annonce, guide. Sans accent, plein texte français par préfixes, fautes tolérées (trigrammes). Chaque métier écrit ses lignes (`modules/<m>/search.ts`, hooks à chaque enregistrement) ; reconstruction complète après chaque déploiement (`pnpm search:index`) et chaque jour (`/api/taches`).
 - `results.ts` — `searchEverything` (page /recherche, une requête par groupe) et `suggest` (`/api/recherche`, propositions pendant la frappe) ; `place.ts` — lieu reconnu dans la phrase (wilaya prioritaire sur une commune homonyme), testé.
