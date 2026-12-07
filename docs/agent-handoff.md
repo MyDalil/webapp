@@ -1,3 +1,13 @@
+# Reprise — 7 décembre 2026 (suite)
+
+## Continuité Telegram ↔ téléphone ↔ /admin ↔ WhatsApp ↔ MCP — même branche
+- Demande de Rad : la même discussion partout, MCP compris.
+- Existant : fil de travail par compte (mémoire commune) ; Telegram synchronise déjà ordinateur et téléphone. Manquait : voir dans Telegram ce qui se fait ailleurs.
+- Fait : `mirrorToOwner` (`platform/telegram/notify.ts`) ; miroir des tours /admin et MCP (`remote/core.ts` › `agentTurn`), des échanges WhatsApp de l’équipe (`staffInbound`), des écritures MCP directes et par lien signé (`registry.ts`) ; action `noter_au_fil` (fil commun + Telegram) ; consignes MCP ; parité `work-threads`.
+- Sécurité : copie au seul compte concerné (son identifiant Telegram) ; coupée si Telegram ou tout est coupé ; boutons : rappels signés de 64 octets au plus ou liens https ; nom d’IA filtré ; aucune nouvelle écriture métier.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 727 tests OK ; ESLint OK. Non vérifié : envoi réel à Telegram, build, e2e → CI puis preview.
+- Prochaine action : sur preview, écrire dans la barre /admin, puis par MCP (`parler_a_dalil`, `noter_au_fil`) : les copies doivent arriver dans Telegram, sur l’ordinateur et le téléphone.
+
 # Reprise — 7 décembre 2026
 
 ## Journal d’audit sans perte — branche `claude/gracious-davinci-2x8u4z` (depuis `preview` 0e1a4f0)

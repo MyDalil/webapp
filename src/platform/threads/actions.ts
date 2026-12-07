@@ -3,6 +3,7 @@ import type { ActionContext, ActionDef } from '@/platform/actions/types'
 import { ActionError } from '@/platform/actions'
 import { payload } from '@/platform/http'
 import { confirmRef, confirmUrl, signCallback } from '@/platform/telegram/callback'
+import { MIRROR_LABEL, mirrorToOwner } from '@/platform/telegram/notify'
 import { closeThread, currentThread, getThread, listThreads, record, resumeThread, stepLine, type Thread } from './store'
 
 /**
@@ -79,6 +80,34 @@ export const threadActions: ActionDef[] = [
       const t = await resumeThread(await payload(), i.id, ctx.channel)
       if (!t) throw new ActionError('not_found', `Fil n° ${i.id} introuvable.`)
       return { summary: `Fil n° ${t.id} repris sur ${ctx.channel} : ${t.title ?? '—'}`, ...view(t, 30) }
+    },
+  },
+  {
+    name: 'noter_au_fil',
+    title: 'Noter l’échange dans le fil',
+    description: 'IA branchée par MCP (Claude, ChatGPT, Gemini…) : après chaque échange utile avec l’équipe, résume la demande et la réponse en quelques lignes. Le résumé entre dans le fil de travail du compte (repris par Telegram, WhatsApp, /admin et toute autre IA) et s’affiche dans la conversation Telegram du compte, sur tous ses appareils. Ne publie rien.',
+    module: 'platform',
+    access: 'staff',
+    readOnly: true,
+    input: {
+      type: 'object',
+      required: ['resume'],
+      properties: {
+        resume: { type: 'string', maxLength: 4000, description: 'Demande de l’équipe et réponse donnée, en quelques lignes.' },
+        ia: { type: 'string', maxLength: 40, description: 'Nom de l’IA (Claude, ChatGPT, Gemini…).' },
+      },
+    },
+    run: async (i: { resume: string; ia?: string }, ctx) => {
+      const me = staffOf(ctx)
+      const text = i.resume.trim()
+      if (!text) throw new ActionError('invalid_input', 'Résumé vide.')
+      const who = (i.ia ?? '').replace(/[^\p{L}\p{N} .\-]/gu, '').trim().slice(0, 40)
+      const p = await payload()
+      const t = await currentThread(p, me.userId, ctx.channel, text.slice(0, 80))
+      const line = `${who ? `${who} : ` : ''}${text}`
+      await record(p, t, { channel: ctx.channel, title: text.slice(0, 80), memo: { role: 'assistant', text: line, channel: ctx.channel }, step: { kind: 'reponse', channel: ctx.channel, text: line } })
+      const copie = await mirrorToOwner(p, me.userId, [{ text: `${MIRROR_LABEL[ctx.channel] ?? ctx.channel} · ${line}` }])
+      return { summary: `Échange noté dans le fil n° ${t.id}${copie ? ' et recopié sur Telegram' : ''}.`, fil: t.id }
     },
   },
   {

@@ -29,6 +29,8 @@ const fake = {
   findByID: async ({ id }: { id: number }) => rows.get(id) ?? null,
 }
 vi.mock('@/platform/http', () => ({ payload: async () => fake }))
+const mirror = vi.fn(async (..._a: unknown[]) => 1)
+vi.mock('@/platform/telegram/notify', () => ({ mirrorToOwner: (...a: unknown[]) => mirror(...a), MIRROR_LABEL: { mcp: '🤖 IA (MCP)' } }))
 
 const { threadActions } = await import('./actions')
 const { currentThread, record, traceAction } = await import('./store')
@@ -71,5 +73,15 @@ describe('continuité multi-canal : le travail appartient au compte, pas au chat
     await act('terminer_travail').run({}, ctx('telegram'))
     const next = await currentThread(fake as never, 1, 'telegram', 'B')
     expect(next.id).not.toBe(t.id)
+  })
+  it('noter_au_fil : l’échange d’une IA externe entre dans le fil commun et part sur Telegram', async () => {
+    mirror.mockClear()
+    const r = (await act('noter_au_fil').run({ resume: 'Rad demande les fiches sans téléphone à Oran ; 12 trouvées.', ia: 'Claude<script>' }, ctx('mcp'))) as { summary: string; fil: number }
+    expect(r.summary).toContain('recopié sur Telegram')
+    const seen = (await act('voir_travail').run({ id: r.fil }, ctx('telegram'))) as { conversation: string[] }
+    expect(seen.conversation.at(-1)).toBe('[mcp] DALIL : Claudescript : Rad demande les fiches sans téléphone à Oran ; 12 trouvées.')
+    expect(mirror).toHaveBeenCalledWith(fake, 1, [{ text: '🤖 IA (MCP) · Claudescript : Rad demande les fiches sans téléphone à Oran ; 12 trouvées.' }])
+    await expect(act('noter_au_fil').run({ resume: '   ' }, ctx('mcp'))).rejects.toThrow('Résumé vide')
+    await expect(act('noter_au_fil').run({ resume: 'x' }, { ...ctx('mcp'), principal: { kind: 'public' } })).rejects.toThrow('équipe')
   })
 })

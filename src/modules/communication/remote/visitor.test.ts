@@ -21,7 +21,7 @@ vi.mock('@/platform/ai', () => ({ teamAiCall: async () => null, monthSpentMicros
 const understand = vi.fn()
 vi.mock('./understand', () => ({ understand: (...a: unknown[]) => understand(...a) }))
 const notify = vi.fn(async (..._a: unknown[]) => {})
-vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...a) }))
+vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...a), mirrorToOwner: async () => 0, MIRROR_LABEL: {} }))
 
 const { handleInbound } = await import('./core')
 const { memorySessions, SESSION_TTL_MS } = await import('./sessions')

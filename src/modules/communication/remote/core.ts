@@ -9,6 +9,7 @@ import { SITE } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
 import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
+import { MIRROR_LABEL, mirrorToOwner } from '@/platform/telegram/notify'
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
 import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
@@ -109,6 +110,25 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
   if (who.principal.kind === 'public') return visitor(payload, msg, deps, out)
   const principal = who.principal
   const { user } = who
+  // WhatsApp : tout l’échange est recopié dans la conversation Telegram du compte (continuité sur tous ses appareils).
+  if (msg.channel === 'whatsapp' && principal.kind === 'staff') {
+    const copies: MirrorMessage[] = [{ text: `${MIRROR_LABEL.whatsapp} · Vous : ${incomingLabel(msg)}` }]
+    const tee: Transport = { send: async (t, b) => { await out.send(t, b); copies.push({ text: t, buttons: b }) } }
+    try {
+      return await staffInbound(payload, msg, deps, tee, principal, user)
+    } finally {
+      await mirrorToOwner(payload, principal.userId, copies)
+    }
+  }
+  return staffInbound(payload, msg, deps, out, principal, user)
+}
+
+type MirrorMessage = { text: string; buttons?: Button[][] }
+/** Message reçu, en clair pour le miroir : texte, vocal, photo, fichier ou clic. */
+const incomingLabel = (msg: Inbound) => (msg.text?.trim() ? msg.text.trim().slice(0, 2000) : msg.voice ? '🎤 message vocal' : msg.photo ? '📷 photo' : msg.document ? '📎 fichier' : msg.callback ? '👆 clic sur un bouton' : '—')
+
+/** Message d’un compte de l’équipe (Telegram, WhatsApp) : commandes, agent, boutons signés. */
+async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Transport, principal: Exclude<Principal, { kind: 'public' }>, user: UserRow | null): Promise<string | null> {
   const reply = async (text: string, buttons?: Button[][]) => { await out.send(text, buttons); return text }
   const ctx = (actionId = deps.newActionId()): ActionContext => ({ principal, channel: msg.channel, actionId, lang: 'fr' })
   const actions = () => deps.actionsFor(principal)
@@ -266,6 +286,16 @@ async function modelFor(text: string): Promise<string> {
  * /admin ou dans une IA (MCP), et l’inverse. Null si l’IA est indisponible (repli sur l’ancien mode).
  */
 async function agentTurn(payload: Payload, channel: Channel, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
+  // Portes web (/admin, MCP) : l’échange est recopié dans la conversation Telegram du compte. WhatsApp : recopié par staffInbound.
+  if (channel !== 'admin' && channel !== 'mcp') return turn(payload, channel, principal, text, actions, deps, ctx, reply)
+  const copies: MirrorMessage[] = [{ text: `${MIRROR_LABEL[channel]} · Vous : ${text.slice(0, 2000)}` }]
+  const tee: Reply = async (t, b) => { copies.push({ text: t, buttons: b }); return reply(t, b) }
+  const done = await turn(payload, channel, principal, text, actions, deps, ctx, tee)
+  if (done !== null) await mirrorToOwner(payload, principal.userId, copies)
+  return done
+}
+
+async function turn(payload: Payload, channel: Channel, principal: Extract<Principal, { kind: 'staff' }>, text: string, actions: ActionDef[], deps: RemoteDeps, ctx: () => ActionContext, reply: Reply): Promise<string | null> {
   let thread: Thread | null = await currentThread(payload, principal.userId, channel, text.slice(0, 80)).catch(() => null)
   if (thread) thread = await record(payload, thread, { channel, title: text.slice(0, 80), memo: { role: 'user', text, channel }, step: { kind: 'message', channel, text } }).catch(() => thread)
   const seen: unknown[] = []
