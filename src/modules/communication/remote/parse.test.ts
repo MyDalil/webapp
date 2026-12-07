@@ -119,3 +119,15 @@ describe('commandes des signalements et du pilotage (4 déc. 2026)', () => {
     expect(parseRemote('/travaux')).toMatchObject({ kind: 'action', cmd: 'travaux' })
   })
 })
+
+describe('photo de l’équipe : fiche ou consigne', () => {
+  it('sans légende ou « ajoute cette adresse » : brouillon de fiche ; sinon consigne', async () => {
+    const { photoIntent } = await import('./parse')
+    expect(photoIntent('')).toBe('fiche')
+    expect(photoIntent('Ajoute cette adresse')).toBe('fiche')
+    expect(photoIntent('nouvelle fiche, pharmacie à Oran')).toBe('fiche')
+    expect(photoIntent('Efface cet exemple')).toBe('consigne')
+    expect(photoIntent('corrige le numéro de cette fiche')).toBe('consigne')
+    expect(photoIntent('Santé')).toBe('consigne')
+  })
+})

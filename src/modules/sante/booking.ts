@@ -19,6 +19,8 @@ export { currentMember }
 const photoUrl = (m: number | Media | null | undefined) => (m && typeof m === 'object' ? (m.sizes?.thumb?.url ?? m.url ?? null) : null)
 
 export type PractitionerCard = {
+  /** Numéro de la fiche : permet à l’équipe (bot) de la modifier ou de la supprimer. */
+  id: number
   slug: string
   name: string
   title: string | null
@@ -36,6 +38,7 @@ export type PractitionerCard = {
 }
 
 const card = (p: Practitioner, next: string | null): PractitionerCard => ({
+  id: p.id,
   slug: p.slug ?? String(p.id),
   name: p.name,
   title: p.title ?? (p.specialties?.[0] ? specialtyLabel(p.specialties[0]) : null),
