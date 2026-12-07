@@ -10,6 +10,7 @@ import { resendAdapter } from '@payloadcms/email-resend'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import sharp from 'sharp'
 import { buildConfig } from 'payload'
+import { arrangeCollections, arrangeGlobals } from './adminNav'
 
 import { Users } from '@/platform/auth/Users'
 import { Media } from '@/platform/storage/Media'
@@ -71,6 +72,8 @@ export default buildConfig({
       // Accueil de l’équipe (lot I) au-dessus du tableau de bord ; lien « Importer des adresses » sous la navigation.
       // Barre de conversation (même orchestrateur que Telegram et l’IA via MCP), puis chiffres clés et conseils.
       beforeDashboard: ['@/platform/shell/admin/BarreConversation#BarreConversation', '@/platform/shell/admin/AccueilEquipe#AccueilEquipe', '@/modules/pilotage/admin/TableauDeBord#TableauDeBord'],
+      // Recherche de l’en-tête (⌘K), visible sur chaque page : écrans et fiches (7 déc. 2026).
+      actions: ['@/platform/shell/admin/RechercheAdmin#RechercheAdmin'],
       afterNavLinks: ['@/platform/shell/admin/LiensEquipe#LiensEquipe'],
       views: {
         // Import CSV (module plateforme ops, vue du lot C2).
@@ -84,8 +87,9 @@ export default buildConfig({
   },
   // Admin en français par défaut ; arabe (RTL) et anglais.
   i18n: { supportedLanguages: { fr, ar, en }, fallbackLanguage: 'fr' },
-  globals: [FeaturedDestination, Controls, AccompagnementSettings, Pricing],
-  collections: [Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Pages, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Reminders, Members, VisitorSessions, Users, AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads, SavoirFaire, Depenses, DemandesDev, ReferenceData],
+  // Menu rangé par catégories : carte unique dans src/adminNav.ts (7 déc. 2026).
+  globals: arrangeGlobals([FeaturedDestination, Controls, AccompagnementSettings, Pricing]),
+  collections: arrangeCollections([Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Pages, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Reminders, Members, VisitorSessions, Users, AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads, SavoirFaire, Depenses, DemandesDev, ReferenceData]),
   editor: lexicalEditor(),
   // Emails de l’admin (mot de passe oublié…) envoyés depuis salam@mydalil.com via Resend.
   ...(process.env.RESEND_API_KEY

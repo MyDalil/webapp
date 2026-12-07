@@ -14,7 +14,8 @@ Stack : Next.js 16 + Payload CMS 3 + Neon Postgres + Vercel (Blob pour les photo
 6. **Aucune opération destructive en production** sans vérification préalable et possibilité de restauration.
 7. Secrets uniquement dans les variables Vercel, jamais dans le code ni dans ces fichiers.
 8. **Finesse visuelle (règle permanente de Rad).** Le site doit paraître fin, classe, aux bonnes proportions : tout aligné sur une grille, cases petites et élégantes, pictogrammes en couleur, une seule barre de recherche visible à la fois. Toute modification d’interface applique le skill `ui-ux-pro-max` (liste de contrôle avant livraison) et se vérifie à 375 px et à 1440 px.
-9. **Parité admin ↔ conversation (4 déc. 2026).** Toute fonction de /admin est aussi une action du registre (`src/registry.ts`), pilotable par Telegram, WhatsApp et toute IA (MCP). Toute collection ou réglage global nouveau reçoit une décision dans `src/parity.ts` (actions, ou exception motivée) ; `src/parity.test.ts` le vérifie. L’IA prépare ; l’humain confirme par bouton ou lien signé.
+9. **Menu de /admin par catégories (7 déc. 2026).** Une seule carte, `src/adminNav.ts` : chaque collection et réglage global y reçoit sa catégorie et son rang (menu et tableau de bord) ; `src/adminNav.test.ts` le vérifie. Toute collection nouvelle y est ajoutée.
+10. **Parité admin ↔ conversation (4 déc. 2026).** Toute fonction de /admin est aussi une action du registre (`src/registry.ts`), pilotable par Telegram, WhatsApp et toute IA (MCP). Toute collection ou réglage global nouveau reçoit une décision dans `src/parity.ts` (actions, ou exception motivée) ; `src/parity.test.ts` le vérifie. L’IA prépare ; l’humain confirme par bouton ou lien signé.
 
 ## Organisation : un module par métier
 ```
@@ -132,7 +133,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

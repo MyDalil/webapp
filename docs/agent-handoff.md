@@ -1,5 +1,10 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## /admin par catégories et recherche ⌘K — branche `claude/gracious-davinci-2x8u4z`
+- Fait : carte unique du menu `src/adminNav.ts` (11 catégories, ordre du menu et du tableau de bord) ; recherche de l’en-tête (`RechercheAdmin`), écrans + fiches.
+- Vérifié localement (Postgres + PostGIS, `pnpm dev`) : `pnpm check` OK ; tests unitaires (carte complète, recherche) OK ; captures 1440 px et 375 px ; e2e `admin-recherche.spec.ts` réussi (Ctrl+K, « sante » → Praticiens, fiche brouillon trouvée et ouverte).
+- Prochaine action : CI de la PR, fusion dans `preview`, vérification sur preview.mydalil.com.
+
 ## Mesure et rapport de la semaine — PR #117 (branche `claude/gracious-davinci-2x8u4z`)
 - Fait : fiches construites à la première visite ; code mort technique retiré ; lecture de PDF et outils de test **gardés** (décision de Rad : aucune fonction produit retirée sans son accord).
 - Fait : rapport de la semaine (`src/modules/pilotage/semaine.ts`) — « Qu’est-ce qui s’est passé sur notre site ? », `/semaine`, action `rapport_de_la_semaine` ; envoi le dimanche seulement si activité.
