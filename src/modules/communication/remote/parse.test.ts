@@ -115,6 +115,7 @@ describe('commandes des signalements et du pilotage (4 déc. 2026)', () => {
     expect(parseRemote('/reponse 12 Nom@Exemple.com')).toEqual({ kind: 'reponse', id: 12, email: 'nom@exemple.com' })
     expect(parseRemote('/reponse x y').kind).toBe('erreur')
     expect(parseRemote('/bilan')).toMatchObject({ kind: 'action', cmd: 'bilan' })
+    expect(parseRemote('/semaine')).toMatchObject({ kind: 'action', cmd: 'semaine' })
     expect(parseRemote('/travaux')).toMatchObject({ kind: 'action', cmd: 'travaux' })
   })
 })

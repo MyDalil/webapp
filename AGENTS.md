@@ -97,6 +97,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Une seule tâche planifiée Vercel (`vercel.json`, 2 h UTC) : chaque jour, uniquement les engagements datés envers les utilisateurs (rappels de rendez-vous, publications du canal à échéance, fins d’abonnements et de sponsorisations, clôtures) ; le dimanche, en plus, sauvegarde et ménages. Liste : `src/taches.ts`.
 - À la demande (action `lancer_tache`, bouton ou lien signé) : traductions manquantes, photos libres, reconstruction de l’index de recherche, sauvegarde immédiate.
 - Bilan : commande `/bilan` (Telegram) ou action `bilan_du_jour`, plus d’envoi planifié.
+- Rapport de la semaine (7 déc. 2026) : « Qu’est-ce qui s’est passé sur notre site ? », `/semaine` ou action `rapport_de_la_semaine` ; envoyé le dimanche seulement si la semaine a eu de l’activité.
 - Pages publiques servies depuis le cache (ISR, 7 à 30 jours) et rafraîchies à la publication ; recherche, comptes et formulaires restent dynamiques.
 - `/api/sante` reste disponible à la demande (une requête `SELECT 1`), jamais appelé automatiquement.
 - Journal des tâches : /admin › Pilotage › Tâches planifiées. Emails : /admin › Pilotage › Emails envoyés.

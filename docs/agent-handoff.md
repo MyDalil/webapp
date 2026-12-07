@@ -1,5 +1,12 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Mesure et rapport de la semaine — PR #117 (branche `claude/gracious-davinci-2x8u4z`)
+- Fait : fiches construites à la première visite ; code mort technique retiré ; lecture de PDF et outils de test **gardés** (décision de Rad : aucune fonction produit retirée sans son accord).
+- Fait : rapport de la semaine (`src/modules/pilotage/semaine.ts`) — « Qu’est-ce qui s’est passé sur notre site ? », `/semaine`, action `rapport_de_la_semaine` ; envoi le dimanche seulement si activité.
+- Vérifié localement : `pnpm check` OK ; tests ciblés pilotage, commandes, parité : 26/26. Pas encore vérifié sur une vraie base (Neon MCP à réautoriser).
+- Proposé à Rad, rien d’installé : Vercel Web Analytics (pages vues, provenance, pays, appareil ; sans cookie) et Speed Insights (vitesse réelle). Pixels publicitaires : seulement avec bannière de consentement, au lancement d’une campagne payante.
+- Prochaine action : CI de la PR #117, fusion dans `preview`, puis `main`.
+
 ## Preview sur la base Neon du compte de Rad — PR #115 fusionnée, PR #116 (preview → main)
 - Demande de Rad : base sur son propre compte Neon, sans copie de données, toutes les tables créées.
 - Fait : projet Neon `dalil-db` (`solitary-leaf-25852821`). Variable Vercel `DALIL_OWN_DATABASE_URL` (sensible, Preview, branche `preview`). Le code la lit avant `DALIL_DATABASE_URL`, car l’intégration Neon de Vercel impose sa propre `DALIL_DATABASE_URL` sur Preview.
