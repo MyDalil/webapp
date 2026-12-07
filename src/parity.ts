@@ -12,12 +12,12 @@ const PRIVE = 'Données privées de membres : jamais pilotées à distance.'
 const PAYLOAD = 'Table interne de Payload.'
 
 export const PARITY: Record<string, Parity> = {
-  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'publier_fiche', 'rejeter_fiche', 'importer_csv'] },
+  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'publier_fiche', 'rejeter_fiche', 'importer_csv', 'supprimer_donnee'] },
   signalements: { actions: ['traiter_signalement', 'modifier_signalement', 'envoyer_reponse_signalement'] },
-  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'publier_fiche', 'rejeter_fiche'] },
+  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
   appointments: { actions: ['creneaux_praticien'] },
-  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'publier_fiche', 'rejeter_fiche'] },
-  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'publier_fiche', 'rejeter_fiche'] },
+  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
+  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'publier_fiche', 'rejeter_fiche', 'supprimer_donnee'] },
   procedures: { actions: ['chercher_demarche', 'voir_demarche', 'publier_fiche'] },
   representations: { actions: ['chercher_consulat', 'publier_fiche'] },
   translations: { actions: ['traduire'] },
