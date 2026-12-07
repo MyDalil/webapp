@@ -3,6 +3,7 @@ import type { ActionContext, ActionDef } from '@/platform/actions/types'
 import { ActionError } from '@/platform/actions'
 import { payload } from '@/platform/http'
 import { confirmRef, confirmUrl, signCallback } from '@/platform/telegram/callback'
+import { MIRROR_LABEL, mirrorToOwner } from '@/platform/telegram/notify'
 import { closeThread, currentThread, getThread, listThreads, record, resumeThread, stepLine, type Thread } from './store'
 
 /**
@@ -16,11 +17,15 @@ const staffOf = (ctx: ActionContext) => {
 }
 const publisher = (ctx: ActionContext) => ctx.principal.kind === 'staff' && (ctx.principal.role === 'patron' || ctx.principal.role === 'admin')
 
-async function own(ctx: ActionContext, id: number): Promise<Thread> {
+/**
+ * Chacun ses discussions (7 déc. 2026, Rad) : reprendre ou terminer = son propre fil seulement.
+ * Lire le fil d’un autre compte : patron ou admin (supervision), sans jamais le reprendre ni le clore.
+ */
+async function own(ctx: ActionContext, id: number, mode: 'lire' | 'agir' = 'lire'): Promise<Thread> {
   const me = staffOf(ctx)
   const t = await getThread(await payload(), id)
   if (!t) throw new ActionError('not_found', `Fil n° ${id} introuvable.`)
-  if (t.user !== me.userId && !publisher(ctx)) throw new ActionError('forbidden', 'Ce fil appartient à un autre compte.')
+  if (t.user !== me.userId && (mode === 'agir' || !publisher(ctx))) throw new ActionError('forbidden', 'Ce fil appartient à un autre compte : chacun reprend et termine ses propres discussions.')
   return t
 }
 
@@ -75,10 +80,38 @@ export const threadActions: ActionDef[] = [
     readOnly: true,
     input: ID,
     run: async (i: { id: number }, ctx) => {
-      await own(ctx, i.id)
+      await own(ctx, i.id, 'agir')
       const t = await resumeThread(await payload(), i.id, ctx.channel)
       if (!t) throw new ActionError('not_found', `Fil n° ${i.id} introuvable.`)
       return { summary: `Fil n° ${t.id} repris sur ${ctx.channel} : ${t.title ?? '—'}`, ...view(t, 30) }
+    },
+  },
+  {
+    name: 'noter_au_fil',
+    title: 'Noter l’échange dans le fil',
+    description: 'IA branchée par MCP (Claude, ChatGPT, Gemini…) : après chaque échange utile avec l’équipe, résume la demande et la réponse en quelques lignes. Le résumé entre dans le fil de travail du compte (repris par Telegram, WhatsApp, /admin et toute autre IA) et s’affiche dans la conversation Telegram du compte, sur tous ses appareils. Ne publie rien.',
+    module: 'platform',
+    access: 'staff',
+    readOnly: true,
+    input: {
+      type: 'object',
+      required: ['resume'],
+      properties: {
+        resume: { type: 'string', maxLength: 4000, description: 'Demande de l’équipe et réponse donnée, en quelques lignes.' },
+        ia: { type: 'string', maxLength: 40, description: 'Nom de l’IA (Claude, ChatGPT, Gemini…).' },
+      },
+    },
+    run: async (i: { resume: string; ia?: string }, ctx) => {
+      const me = staffOf(ctx)
+      const text = i.resume.trim()
+      if (!text) throw new ActionError('invalid_input', 'Résumé vide.')
+      const who = (i.ia ?? '').replace(/[^\p{L}\p{N} .\-]/gu, '').trim().slice(0, 40)
+      const p = await payload()
+      const t = await currentThread(p, me.userId, ctx.channel, text.slice(0, 80))
+      const line = `${who ? `${who} : ` : ''}${text}`
+      await record(p, t, { channel: ctx.channel, title: text.slice(0, 80), memo: { role: 'assistant', text: line, channel: ctx.channel }, step: { kind: 'reponse', channel: ctx.channel, text: line } })
+      const copie = await mirrorToOwner(p, me.userId, [{ text: `${MIRROR_LABEL[ctx.channel] ?? ctx.channel} · ${line}` }])
+      return { summary: `Échange noté dans le fil n° ${t.id}${copie ? ' et recopié sur Telegram' : ''}.`, fil: t.id }
     },
   },
   {
@@ -92,7 +125,7 @@ export const threadActions: ActionDef[] = [
     run: async (i: { id?: number }, ctx) => {
       const me = staffOf(ctx)
       const p = await payload()
-      const t = i.id ? await own(ctx, i.id) : await currentThread(p, me.userId, ctx.channel)
+      const t = i.id ? await own(ctx, i.id, 'agir') : await currentThread(p, me.userId, ctx.channel)
       await closeThread(p, t.id)
       return { summary: `Fil n° ${t.id} terminé. La prochaine conversation repart de zéro.` }
     },

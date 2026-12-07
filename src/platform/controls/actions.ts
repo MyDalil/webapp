@@ -1,4 +1,5 @@
 import 'server-only'
+import { isOwnerRole } from '@/platform/access'
 import { createLocalReq, type Payload } from 'payload'
 import type { ActionContext, ActionDef } from '@/platform/actions/types'
 import { ActionError } from '@/platform/actions'
@@ -119,7 +120,7 @@ export const controlActions: ActionDef[] = [
       const p = await payload()
       const before = (await getControls(p)) as Awaited<ReturnType<typeof getControls>> & { killSwitchBy?: string | null }
       if (before.killSwitch === 'off') return { summary: 'Aucun arrêt général en cours.', before: 'off', after: 'off' }
-      if (ctx.principal.kind === 'staff' && ctx.principal.role !== 'patron' && (await stoppedByPatron(p, before.killSwitchBy)))
+      if (ctx.principal.kind === 'staff' && !isOwnerRole(ctx.principal.role) && (await stoppedByPatron(p, before.killSwitchBy)))
         throw new ActionError('forbidden', 'Arrêt déclenché par le patron : lui seul peut le lever.')
       await p.updateGlobal({ slug: 'controls', data: { killSwitch: 'off', killSwitchReason: '' } as never, req: await staffReq(p, ctx), overrideAccess: false, depth: 0 })
       return { summary: 'Arrêt général levé : tout fonctionne.', before: before.killSwitch, after: 'off' }

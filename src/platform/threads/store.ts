@@ -44,9 +44,14 @@ export async function record(payload: Payload, thread: Thread, add: { step?: Ste
   return { ...doc, user: userId(doc.user) }
 }
 
-/** Retire une confirmation en attente une fois faite (référence du bouton ou du lien). */
-export async function clearPending(payload: Payload, user: number, ref: string): Promise<void> {
-  const r = await payload.find({ collection: 'work-threads' as never, where: { and: [{ user: { equals: user } }, { status: { equals: 'open' } }] } as never, sort: '-updatedAt', limit: 3, depth: 0, overrideAccess: true })
+/**
+ * Retire une confirmation en attente une fois faite (référence du bouton ou du lien), dans les fils de TOUS les comptes :
+ * un brouillon préparé par Rad et publié par Saïd n’apparaît plus « à publier » dans la discussion de Rad.
+ * Liens valables 7 jours : seuls les fils en cours modifiés depuis 8 jours sont relus.
+ */
+export async function clearPending(payload: Payload, ref: string): Promise<void> {
+  const since = new Date(Date.now() - (ACTIVE_DAYS + 1) * 864e5).toISOString()
+  const r = await payload.find({ collection: 'work-threads' as never, where: { and: [{ status: { equals: 'open' } }, { updatedAt: { greater_than: since } }] } as never, sort: '-updatedAt', limit: 50, depth: 0, overrideAccess: true })
   for (const t of r.docs as unknown as Thread[]) {
     const left = (t.pending ?? []).filter((p) => p.ref !== ref)
     if (left.length !== (t.pending ?? []).length) await payload.update({ collection: 'work-threads' as never, id: t.id, data: { pending: left } as never, depth: 0, overrideAccess: true })

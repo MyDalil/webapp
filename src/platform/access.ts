@@ -17,8 +17,13 @@ const hasRole = (user: unknown, roles: Role[]) => {
   return !!u && u.collection === 'users' && roles.includes((u.role ?? 'editor') as Role)
 }
 
-/** Patron (Saïd) : seul à publier sur le canal Telegram et à gérer la rubrique Vie musulmane. */
-export const isPatronUser = (user: unknown) => hasRole(user, ['patron'])
+/**
+ * Propriétaires (7 déc. 2026, décision de Rad) : patron et admin ont exactement les mêmes droits, partout
+ * (canal Telegram, Vie musulmane, rôles, Commandes, levée d’un arrêt général). Saïd et Rad : propriétaires tous les deux.
+ */
+export const OWNER_ROLES = ['patron', 'admin'] as const
+export const isOwnerRole = (role: unknown) => (OWNER_ROLES as readonly unknown[]).includes(role)
+export const isPatronUser = (user: unknown) => hasRole(user, ['patron', 'admin'])
 /** Compte de l’équipe avec les droits d’administration (patron compris ; jamais un compte public). */
 export const isAdminUser = (user: unknown) => hasRole(user, ['patron', 'admin'])
 export const isStaffUser = (user: unknown) => hasRole(user, ['patron', 'admin', 'editor'])

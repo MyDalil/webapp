@@ -88,6 +88,9 @@ describe('runAction : brouillon, notification, audit', () => {
     await run('brouillon', { q: 'a' }, c)
     expect(notify).toHaveBeenCalledTimes(2)
     expect(notify.mock.calls.every((x) => (x as unknown[])[1] && ((x as unknown[])[1] as { actionId: string }).actionId === c.actionId)).toBe(true)
+    // L’auteur voit l’action dans sa propre discussion : la notification d’équipe l’exclut.
+    const author = (c.principal as { userId: number }).userId
+    expect(notify.mock.calls.every((x) => ((x as unknown[])[1] as { userId?: number }).userId === author)).toBe(true)
     expect(audits[0]).toMatchObject({ ok: true, consumed: false, summary: 'ok brouillon' })
   })
   it('identifiant consommé par Payload : signalé à l’audit', async () => {

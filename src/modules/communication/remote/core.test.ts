@@ -18,7 +18,8 @@ vi.mock('@/platform/controls/Controls', () => ({ getControls: async () => ({ kil
 vi.mock('@/platform/ai/vision', () => ({ readImage: async () => null }))
 vi.mock('@/platform/storage/images', () => ({ cleanImage: () => ({ error: 'non testé' }) }))
 const notify = vi.fn(async () => {})
-vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...(a as [])) }))
+const mirror = vi.fn(async (..._a: unknown[]) => 1)
+vi.mock('@/platform/telegram/notify', () => ({ notifyStaff: (...a: unknown[]) => notify(...(a as [])), mirrorToOwner: (...a: unknown[]) => mirror(...a), MIRROR_LABEL: { admin: '💻 /admin', mcp: '🤖 IA (MCP)', whatsapp: '🟢 WhatsApp' } }))
 vi.mock('@/platform/ai/transcribe', () => ({ transcriptionConfigured: () => false, transcribe: async () => null }))
 const understand = vi.fn()
 // Agent conversationnel : IA indisponible par défaut (repli sur `understand`) ; un test la branche.
@@ -37,7 +38,10 @@ const users: Record<string, { id: number; name: string; role: string }> = { '111
 const updatedAt: Record<string, string> = {}
 const payload = {
   findByID: async ({ collection, id }: { collection: string; id: number }) => ({ id, updatedAt: updatedAt[`${collection}-${id}`] ?? '2020-01-01T00:00:00Z' }),
-  find: async ({ where }: { where: { telegramId?: { equals: string } } }) => ({ docs: users[where.telegramId?.equals ?? ''] ? [users[where.telegramId!.equals]] : [] }) } as never
+  find: async ({ where }: { where: { telegramId?: { equals: string }; whatsappPhone?: { equals: string } } }) => {
+    const key = where.telegramId?.equals ?? (where.whatsappPhone?.equals === '213555000111' ? '111' : '')
+    return { docs: users[key] ? [users[key]] : [] }
+  } } as never
 
 function setup() {
   const calls: { name: string; input: unknown; principal: Principal; channel: string }[] = []
@@ -61,6 +65,7 @@ beforeEach(() => {
   counters.clear()
   for (const k of Object.keys(updatedAt)) delete updatedAt[k]
   notify.mockClear()
+  mirror.mockClear()
   understand.mockReset()
 })
 
@@ -267,6 +272,38 @@ describe('agent conversationnel (4 déc. 2026)', () => {
     expect(links.find((l) => l.text === 'Publier')?.confirm).toBeTruthy()
     expect(links.every((l) => !l.confirm?.startsWith('c.'))).toBe(true)
     expect(links.some((l) => l.text === 'Corriger')).toBe(false)
+  })
+  it('continuité : un tour dans /admin est recopié dans la conversation Telegram du compte (boutons signés compris)', async () => {
+    const turns = ['{"action":"creer_brouillon_lieu","input":{"q":"x"}}', '{"final":"Brouillon prêt."}']
+    budgetedCall.mockImplementation(async () => turns.shift() ?? null)
+    const t = setup()
+    const { converse } = await import('./core')
+    await converse(payload, { kind: 'staff', userId: 1, role: 'patron', name: 'Saïd' }, 'Corrige la fiche', 'admin', t.deps as never)
+    expect(mirror).toHaveBeenCalledOnce()
+    const [, userId, copies] = mirror.mock.calls[0] as [unknown, number, { text: string; buttons?: Button[][] }[]]
+    expect(userId).toBe(1)
+    expect(copies[0].text).toBe('💻 /admin · Vous : Corrige la fiche')
+    expect(copies[1].text).toBe('Brouillon prêt.')
+    expect(copies.flatMap((c) => c.buttons?.flat() ?? []).map((b) => b.text)).toContain('Publier')
+  })
+  it('continuité : un message Telegram n’est pas recopié (Telegram synchronise déjà ses appareils)', async () => {
+    const turns = ['{"final":"Salam."}']
+    budgetedCall.mockImplementation(async () => turns.shift() ?? null)
+    const t = setup()
+    await handleInbound(payload, msg('111', { text: 'Salam' }), t.deps, t.out)
+    expect(t.sent[0].text).toBe('Salam.')
+    expect(mirror).not.toHaveBeenCalled()
+  })
+  it('continuité : un échange WhatsApp de l’équipe est recopié sur Telegram ; un visiteur jamais', async () => {
+    const t = setup()
+    await handleInbound(payload, { channel: 'whatsapp', chatId: '213555000111', sender: { phone: '213555000111' }, text: '/aide' }, t.deps, t.out)
+    expect(t.sent[0].text).toContain('Salam Saïd')
+    const [, userId, copies] = mirror.mock.calls[0] as [unknown, number, { text: string }[]]
+    expect(userId).toBe(1)
+    expect(copies.map((c) => c.text)).toEqual(['🟢 WhatsApp · Vous : /aide', t.sent[0].text])
+    mirror.mockClear()
+    await handleInbound(payload, { channel: 'whatsapp', chatId: '213999', sender: { phone: '213999' }, text: 'bonjour' }, t.deps, t.out)
+    expect(mirror).not.toHaveBeenCalled()
   })
   it('IA indisponible : repli sur l’ancien mode (une action choisie)', async () => {
     understand.mockResolvedValueOnce({ action: 'rechercher', input: { q: 'x' } })

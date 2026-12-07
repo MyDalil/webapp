@@ -1,12 +1,10 @@
 import { createHmac } from 'crypto'
-import type { Payload } from 'payload'
 
 /**
  * Telegram (Bot API, sans dépendance). Jeton : TELEGRAM_BOT_TOKEN (Vercel).
- * Destinataires : champ « Identifiant Telegram » des comptes de l’équipe dans /admin (source unique) —
- * Saïd = rôle patron, Rad = rôle admin. Sans jeton ou sans identifiant : « non configuré », jamais d’erreur.
+ * Destinataires : champ « Identifiant Telegram » des comptes de l’équipe dans /admin (source unique).
+ * Sans jeton ou sans identifiant : « non configuré », jamais d’erreur.
  */
-export type TelegramPerson = 'said' | 'rad'
 export type SendResult = 'envoyé' | 'non configuré' | 'échec'
 
 export const botToken = () => process.env.TELEGRAM_BOT_TOKEN?.trim() || null
@@ -44,23 +42,8 @@ export async function telegramApi<T = unknown>(method: string, body: Record<stri
   }
 }
 
-/** Identifiants Telegram d’une personne de l’équipe (comptes /admin). */
-export async function chatIdsOf(payload: Payload, who: TelegramPerson): Promise<string[]> {
-  const role = who === 'said' ? 'patron' : 'admin'
-  const r = await payload.find({ collection: 'users', where: { and: [{ role: { equals: role } }, { telegramId: { exists: true } }] }, limit: 5, depth: 0, overrideAccess: true, select: { telegramId: true } as never })
-  return r.docs.map((d) => String((d as { telegramId?: string }).telegramId ?? '')).filter(Boolean)
-}
-
 export async function sendText(chatId: string, text: string): Promise<SendResult> {
   if (!botToken()) return 'non configuré'
   const r = await telegramApi('sendMessage', { chat_id: chatId, text: text.slice(0, 4000), disable_web_page_preview: true })
   return r.ok ? 'envoyé' : 'échec'
-}
-
-export async function sendTelegram(who: TelegramPerson, text: string, payload: Payload): Promise<SendResult> {
-  if (!botToken()) return 'non configuré'
-  const ids = await chatIdsOf(payload, who).catch(() => [])
-  if (!ids.length) return 'non configuré'
-  const results = await Promise.all(ids.map((id) => sendText(id, text)))
-  return results.every((x) => x === 'envoyé') ? 'envoyé' : 'échec'
 }
