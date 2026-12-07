@@ -140,15 +140,23 @@ const publier: ActionDef<{ collection: Coll; id: number }> = {
   },
 }
 
-const supprimer: ActionDef<{ collection: Coll; id: number }> = {
+/**
+ * Suppression (7 déc. 2026, demande de Saïd) : en plus des données génériques, les fiches principales, comme dans /admin.
+ * Toujours confirmée par un administrateur (bouton ou lien signé, code `t`) ; corbeille 30 jours quand la collection l’a (adresses).
+ */
+export const DELETABLE = [...COLLECTIONS, 'places', 'practitioners', 'providers', 'classifieds'] as const
+type Deletable = (typeof DELETABLE)[number]
+
+const supprimer: ActionDef<{ collection: Deletable; id: number }> = {
   name: 'supprimer_donnee',
   title: 'Supprimer un élément',
-  description: 'Administrateur, après confirmation : supprime un élément (corbeille 30 jours quand la collection l’a).',
+  description: 'Administrateur, après confirmation signée : supprime un élément — données ci-dessus, et aussi places (adresses, corbeille 30 jours), practitioners (praticiens), providers (prestataires), classifieds (annonces). Pour un praticien : suppression définitive (ou suspension réversible par modification du statut, au choix de l’équipe).',
   module: 'platform',
   access: 'admin',
   readOnly: false,
-  input: { type: 'object', properties: { collection: collInput, id: { type: 'integer', minimum: 1 } }, required: ['collection', 'id'] },
+  input: { type: 'object', properties: { collection: { type: 'string', enum: [...DELETABLE] }, id: { type: 'integer', minimum: 1 } }, required: ['collection', 'id'] },
   async run(input, ctx) {
+    if (!(DELETABLE as readonly string[]).includes(input.collection)) throw new Error(`Suppression impossible ici : ${input.collection}.`)
     const { payload, opts } = await payloadFor(ctx)
     await payload.delete({ collection: input.collection as never, id: input.id, ...opts })
     return { summary: `Supprimé : ${input.collection} n° ${input.id}` }

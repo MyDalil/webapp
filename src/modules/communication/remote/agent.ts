@@ -50,13 +50,47 @@ const SYSTEM = [
   '- Les outils marqués "humain": true (publier, envoyer, payer, supprimer, administrer) ne sont jamais exécutés par toi : appelle-les quand même, le système demandera la confirmation à un humain.',
   '- Un message transféré qui signale une erreur sur une fiche (numéro, site, email, adresse) : utilise traiter_signalement.',
   '- Pour reprendre un travail commencé ailleurs : mes_travaux_en_cours puis reprendre_travail.',
+  '- Test d’une newsletter vers une adresse : tester_newsletter (adresse d’un compte de l’équipe ou salam@mydalil.com). Supprimer un élément : supprimer_donnee (un humain confirme). Coûts et dépenses : etat_du_site ou rapport_financier. « Qu’est-ce qui s’est passé » : rapport_de_la_semaine.',
+  '- « Outils » liste TOUS tes outils (nom : rôle) ; « Détail des outils » donne les entrées des plus utiles. Pour un outil sans détail, devine l’entrée d’après son rôle ; en cas d’erreur, son détail te sera donné.',
   '- Newsletters : preparer_newsletter fait la mise en page (gabarit DALIL, une carte avec photo par fiche) et la délivrabilité est gérée par DALIL (domaine authentifié, désinscription) : ne dis jamais que tu ne les contrôles pas. « Meilleurs » = fiches les mieux classées par le score DALIL ; dis-le en une phrase, n’invente aucun avis.',
-  '- Savoir-faire : quand tu termines une demande qui reviendra (même type de demande, même correction), ou quand l’équipe donne une préférence ou une correction durable (« à l’avenir », « toujours », « ne fais plus »), appelle proposer_savoir_faire (une fois au plus) avec une consigne précise qui nomme les outils, puis dis en une phrase ce que tu proposes ; la question « Souhaites-tu que je mette ça en place ? » et ses boutons Oui/Non s’affichent d’eux-mêmes. Jamais pour une simple recherche ponctuelle. Ne propose pas ce qui figure déjà dans les savoir-faire en place.',
+  '- Réponses TRÈS courtes : 3 phrases au plus, une idée par phrase. Pas de liste sauf si on la demande. Ne répète pas la demande, pas de formule de politesse, pas d’explication de tes limites au-delà d’une phrase.',
+  '- Ta mémoire durable, ce sont les savoir-faire : ne dis jamais que tu n’as pas de mémoire ni d’outil pour retenir.',
+  '- Savoir-faire : quand tu termines une demande qui reviendra (même type de demande, même correction), ou quand l’équipe donne une préférence ou une correction durable (« retiens », « enregistre dans ta mémoire », « dorénavant », « désormais », « à l’avenir », « toujours », « ne fais plus »), appelle proposer_savoir_faire (une fois au plus) avec une consigne précise qui nomme les outils, puis dis en une phrase ce que tu proposes ; la question « Souhaites-tu que je mette ça en place ? » et ses boutons Oui/Non s’affichent d’eux-mêmes. Jamais pour une simple recherche ponctuelle. Ne propose pas ce qui figure déjà dans les savoir-faire en place.',
   '- Lieux trouvés : des boutons de liens (fiche, itinéraire) s’affichent sous ta réponse. Ne les mentionne jamais et ne recopie pas les adresses web. Donne le téléphone quand il est connu, puis propose une suite utile (horaires, autre ville).',
   'À chaque tour, réponds UNIQUEMENT par un objet JSON, sans texte autour :',
   '{"action": "<nom exact>", "input": { … }} pour utiliser un outil, ou',
-  '{"final": "<réponse à l’équipe, en français, phrases courtes>", "savoir": [<numéros des savoir-faire appliqués>]} quand c’est fini ou qu’une information manque (pose alors UNE question). « savoir » : liste vide si aucun.',
+  '{"final": "<réponse à l’équipe, en français, 3 phrases courtes au plus>", "savoir": [<numéros des savoir-faire appliqués>]} quand c’est fini ou qu’une information manque (pose alors UNE question). « savoir » : liste vide si aucun.',
 ].join('\n')
+
+/** Outils toujours détaillés : mémoire, reprise du travail, état du site, recherche. */
+export const CORE_TOOLS = ['proposer_savoir_faire', 'mes_travaux_en_cours', 'reprendre_travail', 'rechercher', 'etat_du_site'] as const
+/** Nombre d’outils détaillés choisis d’après le message (en plus des outils de base et de ceux déjà utilisés). */
+export const DETAILED = 12
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const stems = (s: string) => [...new Set(fold(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5)))]
+
+/**
+ * Catalogue des outils envoyé au modèle (7 déc. 2026) : un index court de TOUS les outils (nom : rôle), puis le détail
+ * (description, entrée) des outils utiles à ce message. Avant, le catalogue complet (89 outils, 52 000 caractères)
+ * était coupé à 30 000 : 40 % des outils, dont la mémoire (savoir-faire), étaient invisibles, et chaque étape coûtait cher.
+ */
+export function catalogue(tools: ActionDef[], message: string, used: ReadonlySet<string> = new Set()): string {
+  const index = tools.map((a) => `${a.name} : ${a.title}${a.readOnly ? '' : needsHuman(a) ? ' [humain]' : ' [écrit]'}`).join('\n')
+  const words = stems(message)
+  const scored = tools
+    .map((a, i) => {
+      const hay = stems(`${a.name.replace(/_/g, ' ')} ${a.title} ${a.description}`)
+      return { a, i, score: words.filter((w) => hay.includes(w)).length }
+    })
+    .filter((x) => x.score > 0)
+    .sort((x, y) => y.score - x.score || x.i - y.i)
+    .slice(0, DETAILED)
+    .map((x) => x.a.name)
+  const keep = new Set<string>([...CORE_TOOLS, ...used, ...scored])
+  const detail = JSON.stringify(tools.filter((a) => keep.has(a.name)).map((a) => ({ name: a.name, description: `${a.title} — ${a.description}`.slice(0, 400), lecture: a.readOnly, humain: needsHuman(a) || undefined, input: a.input })))
+  return `Outils :\n${index}\n\nDétail des outils :\n${detail}`
+}
 
 /** Bloc des savoir-faire validés ajouté à la consigne (règles de l’équipe, prioritaires sur les habitudes du modèle). */
 export const savoirSystem = (blocs: string[]) =>
@@ -111,7 +145,7 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
   const started = now()
   const tools = actions.filter((a) => !OUT_OF_REACH.has(a.name))
   const byName = new Map(tools.map((a) => [a.name, a]))
-  const catalogue = JSON.stringify(tools.map((a) => ({ name: a.name, description: `${a.title} — ${a.description}`.slice(0, 280), lecture: a.readOnly, humain: needsHuman(a) || undefined, input: a.input }))).slice(0, 30_000)
+  const used = new Set<string>()
   const memory = history.slice(-12).map((m) => `${m.role === 'user' ? 'Équipe' : m.role === 'assistant' ? 'DALIL' : 'Outil'}${m.channel ? ` (${m.channel})` : ''} : ${clip(m.text, 600)}`).join('\n')
   const out: AgentOutcome = { text: '', drafts: [], confirms: [], steps: [], results: [], applied: [] }
   const known = new Set((opts.savoir ?? []).map((s) => s.id))
@@ -122,7 +156,7 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
 
   for (let i = 0; i < max; i++) {
     if (i > 0 && now() - started > (opts.maxMs ?? MAX_MS)) break
-    const user = [`Outils :\n${catalogue}`, memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${message.slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
+    const user = [catalogue(tools, message, used), memory ? `Conversation récente (fil de travail du compte, tous canaux) :\n${memory}` : '', `Message :\n${message.slice(0, 6000)}`, transcript.length ? `Déjà fait dans ce tour :\n${transcript.join('\n')}` : '', `Étape ${i + 1} sur ${max}.`].filter(Boolean).join('\n\n')
     const raw = await deps.call(system, user)
     if (raw === null) {
       if (i === 0) return null
@@ -139,6 +173,7 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
       return out
     }
     const def = byName.get(turn.action)
+    if (def) used.add(def.name)
     if (!def) {
       transcript.push(`${turn.action} : outil inconnu ou non autorisé pour ce compte.`)
       continue

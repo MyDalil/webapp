@@ -1,5 +1,14 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Orchestrateur : outils visibles, réponses courtes, suppression — branche `claude/gracious-davinci-2x8u4z`
+- Constat (captures de Rad et Saïd) : refus de supprimer un praticien, de tester une newsletter, de retenir une consigne ; réponses longues ; coût élevé.
+- Cause : catalogue des outils tronqué (30 000 sur 52 000 caractères). Correctif : `catalogue()` à deux niveaux dans `remote/agent.ts` (85 outils nommés, ~15 000 caractères).
+- `supprimer_donnee` : + places, practitioners, providers, classifieds ; code signé `t` (`callback.ts`) ; `parity.ts` à jour.
+- Consignes : 3 phrases au plus ; « retiens / dorénavant » → `proposer_savoir_faire`.
+- Tests : `agent.test.ts`, `core.test.ts`, `parity.test.ts` verts ; `pnpm check` vert.
+- Reste : test newsletter vers une adresse = adresse d’un compte de l’équipe seulement (garde anti-abus, inchangée).
+- Prochaine action : PR vers `preview`, puis feu vert de Rad pour `main`.
+
 ## /admin par catégories et recherche ⌘K — branche `claude/gracious-davinci-2x8u4z`
 - Fait : carte unique du menu `src/adminNav.ts` (11 catégories, ordre du menu et du tableau de bord) ; recherche de l’en-tête (`RechercheAdmin`), écrans + fiches.
 - Vérifié localement (Postgres + PostGIS, `pnpm dev`) : `pnpm check` OK ; tests unitaires (carte complète, recherche) OK ; captures 1440 px et 375 px ; e2e `admin-recherche.spec.ts` réussi (Ctrl+K, « sante » → Praticiens, fiche brouillon trouvée et ouverte).

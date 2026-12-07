@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionDef } from '@/platform/actions/types'
-import { OUT_OF_REACH, parseTurn, runAgent } from './agent'
+import { CORE_TOOLS, OUT_OF_REACH, catalogue, parseTurn, runAgent } from './agent'
 
 const def = (name: string, access: ActionDef['access'], readOnly: boolean): ActionDef => ({ name, title: name, description: name, module: 't', access, readOnly, input: { type: 'object', properties: {} }, run: async () => null })
 const ACTIONS = [def('chercher_lieu', 'public', true), def('traiter_signalement', 'staff', false), def('publier_fiche', 'admin', false), def('envoyer_reponse_signalement', 'admin', false), def('arreter_le_site', 'admin', false), def('relancer_le_site', 'admin', false)]
@@ -44,7 +44,7 @@ describe('agent conversationnel : niveaux de risque', () => {
     const out = (await runAgent('Coupe tout', ACTIONS, [], s.deps))!
     expect(s.ran).toEqual([])
     expect(out.confirms).toEqual([])
-    for (const n of OUT_OF_REACH) expect(s.prompts[0]).not.toContain(`"name":"${n}"`)
+    for (const n of OUT_OF_REACH) expect(s.prompts[0]).not.toContain(n)
   })
   it('mémoire du fil (tous canaux) transmise au modèle ; IA indisponible = null (repli)', async () => {
     const s = scripted(['{"final":"ok"}'])
@@ -114,5 +114,27 @@ describe('agent conversationnel : savoir-faire (5 déc. 2026)', () => {
   it('lecture de « savoir » dans la réponse finale', () => {
     expect(parseTurn('{"final":"ok","savoir":[2,"x",-1,4]}')).toEqual({ final: 'ok', savoir: [2, 4] })
     expect(parseTurn('{"final":"ok","savoir":[]}')).toEqual({ final: 'ok' })
+  })
+})
+
+describe('agent conversationnel : catalogue des outils (7 déc. 2026)', () => {
+  const many = [
+    ...CORE_TOOLS.map((n) => def(n, 'staff', false)),
+    { ...def('tester_newsletter', 'staff', false), title: 'Envoyer un test de la newsletter', description: 'Envoie la campagne à une adresse de test.' },
+    { ...def('supprimer_donnee', 'admin', false), title: 'Supprimer une fiche', description: 'Corbeille 30 jours.' },
+    ...Array.from({ length: 80 }, (_, i) => def(`outil_${i}`, 'staff', true)),
+  ]
+  it('index complet : chaque outil nommé, jamais tronqué', () => {
+    const c = catalogue(many, 'bonjour')
+    for (const a of many) expect(c).toContain(`${a.name} : `)
+    expect(c).toContain('supprimer_donnee : Supprimer une fiche [humain]')
+  })
+  it('détail : outils de base, outils utilisés, outils proches de la demande', () => {
+    const detail = (c: string) => c.split('Détail des outils :')[1]
+    const c = catalogue(many, 'envoie un test de la newsletter', new Set(['outil_3']))
+    for (const n of CORE_TOOLS) expect(detail(c)).toContain(`"name":"${n}"`)
+    expect(detail(c)).toContain('"name":"tester_newsletter"')
+    expect(detail(c)).toContain('"name":"outil_3"')
+    expect(detail(c)).not.toContain('"name":"outil_4"')
   })
 })
