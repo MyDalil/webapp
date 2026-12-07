@@ -1,4 +1,5 @@
 import 'server-only'
+import { isOwnerRole } from '@/platform/access'
 import type { ActionDef } from '@/platform/actions/types'
 import { payload as getPayload } from '@/platform/http'
 import { SITE, TEAM, send } from '@/platform/mail'
@@ -24,7 +25,7 @@ async function channelPost(ctx: Parameters<ActionDef['run']>[1], data: { title: 
   const p = await getPayload()
   const req = await staffReq(p, ctx)
   const post = (await p.create({ collection: 'telegram-posts', req, overrideAccess: false, data: { title: data.title.slice(0, 120), text: data.text.slice(0, 4096), buttons: data.buttons, status: 'draft' } as never })) as unknown as { id: number }
-  const patron = ctx.principal.kind === 'staff' && ctx.principal.role === 'patron'
+  const patron = ctx.principal.kind === 'staff' && isOwnerRole(ctx.principal.role)
   if (publish && patron) {
     // Décision de Saïd : « Programmée » sans date = envoi immédiat après la réponse (channelOnDecision).
     await p.update({ collection: 'telegram-posts', id: post.id, req, overrideAccess: false, data: { status: 'scheduled' } as never })
@@ -154,7 +155,7 @@ export const actions: ActionDef[] = [
     run: async (input: { id?: number; titre?: string; texte?: string; liens?: { label: string; url: string }[] }, ctx) => {
       requireRole(ctx, 'admin')
       if (input.id != null) {
-        const patron = ctx.principal.kind === 'staff' && ctx.principal.role === 'patron'
+        const patron = ctx.principal.kind === 'staff' && isOwnerRole(ctx.principal.role)
         if (!patron) return { id: input.id, etat: 'brouillon — seul un patron (propriétaire) publie sur le canal' }
         const p = await getPayload()
         await p.update({ collection: 'telegram-posts', id: input.id, req: await staffReq(p, ctx), overrideAccess: false, data: { status: 'scheduled' } as never })

@@ -7,14 +7,14 @@ import { botToken, telegramApi } from './send'
 export type NotifyButton = { text: string; data: string }
 
 /**
- * Destinataires des notifications de l’équipe (4 déc. 2026, décision de Rad : Saïd seul pour l’instant) :
- * Commandes › « Destinataires Telegram » si la liste est remplie, sinon le ou les comptes patron.
+ * Destinataires des notifications de l’équipe (7 déc. 2026 : les propriétaires, patron et admin) :
+ * Commandes › « Destinataires Telegram » si la liste est remplie, sinon tous les comptes patron et admin.
  * Prévu : un champ « Équipe » par destinataire pour envoyer plus tard les comptes rendus par équipe.
  */
 export async function recipientChatIds(p: Payload, controls?: Awaited<ReturnType<typeof getControls>>, exceptUserId?: number): Promise<string[]> {
   const c = controls ?? (await getControls(p))
   const chosen = (c.notifyRecipients ?? []).map((r) => (typeof r.user === 'object' && r.user ? r.user.id : r.user)).filter((v): v is number => typeof v === 'number')
-  const where = chosen.length ? { and: [{ id: { in: chosen } }, { telegramId: { exists: true } }] } : { and: [{ role: { equals: 'patron' } }, { telegramId: { exists: true } }] }
+  const where = chosen.length ? { and: [{ id: { in: chosen } }, { telegramId: { exists: true } }] } : { and: [{ role: { in: ['patron', 'admin'] } }, { telegramId: { exists: true } }] }
   const r = await p.find({ collection: 'users', where: where as never, limit: 10, depth: 0, overrideAccess: true })
   return [...new Set(r.docs.filter((d) => (d as { id: unknown }).id !== exceptUserId).map((d) => String((d as { telegramId?: string | null }).telegramId ?? '').trim()).filter(Boolean))]
 }
