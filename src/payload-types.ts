@@ -116,6 +116,7 @@ export interface Config {
     'task-runs': TaskRun;
     'email-deliveries': EmailDelivery;
     'audit-log': AuditLog;
+    confirmations: Confirmation;
     'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -176,6 +177,7 @@ export interface Config {
     'task-runs': TaskRunsSelect<false> | TaskRunsSelect<true>;
     'email-deliveries': EmailDeliveriesSelect<false> | EmailDeliveriesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    confirmations: ConfirmationsSelect<false> | ConfirmationsSelect<true>;
     'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -2617,6 +2619,31 @@ export interface AuditLog {
   createdAt: string;
 }
 /**
+ * Demandes préparées par le bot, en attente du clic signé d’un administrateur. Valables 7 jours, une seule fois.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "confirmations".
+ */
+export interface Confirmation {
+  id: number;
+  titre: string;
+  action: string;
+  entree:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  demandePar?: (number | null) | User;
+  statut: 'attente' | 'faite' | 'echec';
+  resultat?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Données de référence du site (communes, liste des pages, en-tête et pied de page…). Modifier = brouillon ; publier = administrateur.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2854,6 +2881,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-log';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'confirmations';
+        value: number | Confirmation;
       } | null)
     | ({
         relationTo: 'reference-data';
@@ -4177,6 +4208,20 @@ export interface AuditLogSelect<T extends boolean = true> {
   summary?: T;
   changes?: T;
   channel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "confirmations_select".
+ */
+export interface ConfirmationsSelect<T extends boolean = true> {
+  titre?: T;
+  action?: T;
+  entree?: T;
+  demandePar?: T;
+  statut?: T;
+  resultat?: T;
   updatedAt?: T;
   createdAt?: T;
 }

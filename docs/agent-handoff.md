@@ -1,5 +1,13 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Comptes par la conversation et demandes gardées — branche `claude/gracious-davinci-2x8u4z`
+- Décision de Rad (7 déc.) : création et retrait de comptes par le bot, administrateurs seulement, après clic signé. Toute demande d’un administrateur est appliquée ; refus seulement pour éviter une erreur, avec conseil.
+- Code : `src/platform/auth/actions.ts`, `team.ts` ; `src/platform/confirmations/` (collection + migration `20261207_190442_confirmations_gardees`) ; `askOrHold` et branche « p-<n> » de `applySigned` (`remote/core.ts`).
+- Corrigé : suppression d’un compte avec fil de travail (échouait) ; refus métier affichés en clair.
+- Vérifié en local (Postgres) : refus sans clic, création après clic, second clic « Déjà utilisé », retrait de soi refusé, retrait d’un autre fait, ménage avant suppression.
+- Tests : `pnpm check` vert ; vitest communication + platform + parity + adminNav : 478 verts.
+- Prochaine action : PR vers `preview`, essai sur Telegram, puis « main ok » de Rad.
+
 ## Test de newsletter vers toute adresse — branche `claude/gracious-davinci-2x8u4z`
 - Demande de Rad : tester l’arrivée hors spam sur des boîtes extérieures à l’équipe.
 - `tester_newsletter` : 1 à 5 adresses ; hors équipe → clic signé d’un administrateur (code `y`), 20 par jour. Champ `adressesTest` sur `campaigns` (migration `20261207_185638_test_newsletter_adresses`, ajout de colonne seul).

@@ -47,7 +47,9 @@ export const PARITY: Record<string, Parity> = {
   'claim-documents': { exception: 'Pièces justificatives : examen humain dans /admin, décision par decider_revendication.' },
   'provider-documents': { exception: 'Pièces justificatives : examen humain dans /admin.' },
   'contribution-photos': { exception: 'Photos à contrôler visuellement dans /admin.' },
-  users: { exception: 'Comptes et rôles de l’équipe : jamais modifiés à distance (sécurité).' },
+  // 7 déc. 2026, décision de Rad : comptes créés, modifiés, retirés par la conversation, administrateurs seulement, après clic signé.
+  users: { actions: ['lister_comptes_equipe', 'creer_compte_equipe', 'modifier_compte_equipe', 'retirer_compte_equipe'] },
+  confirmations: { exception: 'Journal technique des demandes gardées : écrit par le bot, exécuté par le clic signé d’un administrateur.' },
   subscribers: { exception: 'Abonnés newsletter : double confirmation CNIL, aucune écriture à distance.' },
   events: { actions: ['lister_donnees', 'voir_donnee', 'modifier_donnee', 'appliquer_donnee', 'creer_donnee', 'publier_donnee', 'supprimer_donnee'] },
   missions: { actions: ['lister_donnees', 'voir_donnee', 'appliquer_donnee', 'creer_donnee', 'supprimer_donnee'] },

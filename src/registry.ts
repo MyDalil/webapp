@@ -14,6 +14,7 @@ import { dataActions } from '@/platform/data/actions'
 import { savoirActions } from '@/platform/savoir/actions'
 import { financeActions } from '@/platform/finance/actions'
 import { devActions } from '@/platform/dev/actions'
+import { teamActions } from '@/platform/auth/actions'
 import { taskActions } from '@/taches'
 import { clearPending, traceAction } from '@/platform/threads/store'
 import { confirmUrl, signCallback } from '@/platform/telegram/callback'
@@ -48,6 +49,7 @@ export function allActions(): ActionDef[] {
     ...savoirActions,
     ...financeActions,
     ...devActions,
+    ...teamActions,
     ...pilotageActions,
     ...dataActions,
     ...taskActions,

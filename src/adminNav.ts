@@ -17,7 +17,7 @@ export const ADMIN_NAV: readonly { group: string; slugs: readonly string[] }[] =
   { group: 'Professionnels', slugs: ['subscriptions', 'claims', 'claim-documents', 'leads', 'sponsorships', 'payments', 'pricing'] },
   { group: 'Communication', slugs: ['campaigns', 'subscribers', 'telegram-posts', 'rappels', 'bot-sessions'] },
   { group: 'Pilotage', slugs: ['depenses', 'ai-usage', 'metrics-daily', 'demandes-dev', 'savoir-faire', 'work-threads'] },
-  { group: 'Système', slugs: ['users', 'controls', 'error-logs', 'task-runs', 'email-deliveries', 'audit-log', 'reference-data'] },
+  { group: 'Système', slugs: ['users', 'controls', 'error-logs', 'task-runs', 'email-deliveries', 'audit-log', 'confirmations', 'reference-data'] },
 ]
 
 const POSITION = new Map(ADMIN_NAV.flatMap((s, i) => s.slugs.map((slug, j) => [slug, { group: s.group, rank: i * 100 + j }] as const)))

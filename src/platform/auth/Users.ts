@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { isAdmin, isAdminField, isAdminUser, isAdvisorUser, isPatronUser, isStaffUser } from '@/platform/access'
 import { SITE, TEAM, esc, layout, send } from '@/platform/mail'
@@ -116,6 +116,19 @@ const after: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, r
   return doc
 }
 
+/**
+ * Avant de retirer un compte (7 déc. 2026, erreur constatée) : ses fils de travail et sa place dans les destinataires
+ * Telegram ne peuvent pas rester sans compte (colonnes obligatoires) ; sans ce ménage, la suppression échouait.
+ */
+const beforeDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({ collection: 'work-threads', where: { user: { equals: id } }, overrideAccess: true, req })
+  const controls = (await req.payload.findGlobal({ slug: 'controls', overrideAccess: true, depth: 0, req })) as unknown as { notifyRecipients?: { user?: unknown }[] | null }
+  const list = controls.notifyRecipients ?? []
+  const userId = (u: unknown) => (u && typeof u === 'object' ? (u as { id: unknown }).id : u)
+  const kept = list.filter((r) => String(userId(r.user)) !== String(id))
+  if (kept.length !== list.length) await req.payload.updateGlobal({ slug: 'controls', data: { notifyRecipients: kept } as never, overrideAccess: true, depth: 0, req })
+}
+
 const afterDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
   await tellTeam(teamNotice(authorOf(req.user), 'delete', doc))
   return doc
@@ -139,7 +152,7 @@ export const Users: CollectionConfig = {
         ),
     },
   },
-  hooks: { beforeChange: [before], afterChange: [after], afterDelete: [afterDelete] },
+  hooks: { beforeChange: [before], afterChange: [after], beforeDelete: [beforeDelete], afterDelete: [afterDelete] },
   access: {
     create: isAdmin,
     delete: isAdmin,
