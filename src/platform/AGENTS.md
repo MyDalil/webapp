@@ -31,6 +31,7 @@ Le socle est partagé par tous les métiers et **n’importe jamais un module** 
 - `referentiel/communes.ts` — 1 541 communes (Wikidata, CC0, `scripts/import/fetch-communes.mjs`), distance interne ; `referentiel/languages.ts` — 4 langues.
 - `referentiel/catalog.ts` — secteurs, catégories et critères, guides, 69 wilayas. Modifier un secteur = vérifier `confiance` et les fiches existantes.
 - `shell/`, `ui/` — en-tête, connexion, notifications, icônes de la maquette.
+- `shell/admin/RechercheAdmin.tsx` + `adminSearch.ts` (testé) — barre de recherche de l’en-tête de /admin (`admin.components.actions`, ⌘K / Ctrl+K) : « Aller à » (écrans que le compte peut ouvrir, outils de l’équipe, « Nouveau : … ») sans réseau, et « Fiches » par l’API Payload (titre texte, brouillons compris, droits du compte). Clavier : ↑ ↓, Entrée, Échap.
 
 ## Règles
 - Toute nouvelle dépendance partagée arrive ici seulement si au moins deux métiers en ont besoin.

@@ -27,6 +27,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { PhotoLink as PhotoLink_c31206f89c664c17d402871bde3eba21 } from '@/modules/messages/admin/PhotoLink'
 import { DalilIcon as DalilIcon_296a9f87303335129f9a1af330d2c444 } from '@/modules/pilotage/admin/Brand'
 import { DalilLogo as DalilLogo_296a9f87303335129f9a1af330d2c444 } from '@/modules/pilotage/admin/Brand'
+import { RechercheAdmin as RechercheAdmin_e0a27b499e67ebe8efdf0aee5d3a826f } from '@/platform/shell/admin/RechercheAdmin'
 import { LiensEquipe as LiensEquipe_d6aee83c5567d85414dedc16ab8dafca } from '@/platform/shell/admin/LiensEquipe'
 import { BarreConversation as BarreConversation_edd5146263cd607e93f0bde9972fe27a } from '@/platform/shell/admin/BarreConversation'
 import { AccueilEquipe as AccueilEquipe_52275f51d2d8204f0adb2e0ef5455742 } from '@/platform/shell/admin/AccueilEquipe'
@@ -69,6 +70,7 @@ export const importMap = {
   "@/modules/messages/admin/PhotoLink#PhotoLink": PhotoLink_c31206f89c664c17d402871bde3eba21,
   "@/modules/pilotage/admin/Brand#DalilIcon": DalilIcon_296a9f87303335129f9a1af330d2c444,
   "@/modules/pilotage/admin/Brand#DalilLogo": DalilLogo_296a9f87303335129f9a1af330d2c444,
+  "@/platform/shell/admin/RechercheAdmin#RechercheAdmin": RechercheAdmin_e0a27b499e67ebe8efdf0aee5d3a826f,
   "@/platform/shell/admin/LiensEquipe#LiensEquipe": LiensEquipe_d6aee83c5567d85414dedc16ab8dafca,
   "@/platform/shell/admin/BarreConversation#BarreConversation": BarreConversation_edd5146263cd607e93f0bde9972fe27a,
   "@/platform/shell/admin/AccueilEquipe#AccueilEquipe": AccueilEquipe_52275f51d2d8204f0adb2e0ef5455742,

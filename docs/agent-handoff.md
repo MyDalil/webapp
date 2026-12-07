@@ -1,11 +1,18 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## /admin par catégories et recherche ⌘K — branche `claude/gracious-davinci-2x8u4z`
+- Fait : carte unique du menu `src/adminNav.ts` (11 catégories, ordre du menu et du tableau de bord) ; recherche de l’en-tête (`RechercheAdmin`), écrans + fiches.
+- Vérifié localement (Postgres + PostGIS, `pnpm dev`) : `pnpm check` OK ; tests unitaires (carte complète, recherche) OK ; captures 1440 px et 375 px ; e2e `admin-recherche.spec.ts` réussi (Ctrl+K, « sante » → Praticiens, fiche brouillon trouvée et ouverte).
+- Prochaine action : CI de la PR, fusion dans `preview`, vérification sur preview.mydalil.com.
+
 ## Mesure et rapport de la semaine — PR #117 (branche `claude/gracious-davinci-2x8u4z`)
 - Fait : fiches construites à la première visite ; code mort technique retiré ; lecture de PDF et outils de test **gardés** (décision de Rad : aucune fonction produit retirée sans son accord).
 - Fait : rapport de la semaine (`src/modules/pilotage/semaine.ts`) — « Qu’est-ce qui s’est passé sur notre site ? », `/semaine`, action `rapport_de_la_semaine` ; envoi le dimanche seulement si activité.
 - Vérifié localement : `pnpm check` OK ; tests ciblés pilotage, commandes, parité : 26/26. Pas encore vérifié sur une vraie base (Neon MCP à réautoriser).
 - Proposé à Rad, rien d’installé : Vercel Web Analytics (pages vues, provenance, pays, appareil ; sans cookie) et Speed Insights (vitesse réelle). Pixels publicitaires : seulement avec bannière de consentement, au lancement d’une campagne payante.
-- Prochaine action : CI de la PR #117, fusion dans `preview`, puis `main`.
+- PR #117 : CI verte (2 contrôles), fusionnée dans `preview` (8885c12).
+- Comptes de preview : la base personnelle n’avait aucun compte (les comptes vivent dans la base de production). Rad et Saïd créés le 7 déc. 2026 sur la base preview, rôle patron (mêmes droits), mot de passe inconnu : chacun le choisit par « Mot de passe oublié » sur preview.mydalil.com/admin. Telegram répond à l’adresse enregistrée par /api/telegram/setup (a priori la production, un seul bot) : sur preview, l’orchestrateur se teste par la barre de conversation de /admin.
+- Prochaine action : promotion vers `main` après feu vert de Rad.
 
 ## Preview sur la base Neon du compte de Rad — PR #115 fusionnée, PR #116 (preview → main)
 - Demande de Rad : base sur son propre compte Neon, sans copie de données, toutes les tables créées.
