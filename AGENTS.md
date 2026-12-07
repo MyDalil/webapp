@@ -81,7 +81,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 
 ## Contrôles avant fusion (CI)
 - `.github/workflows/ci.yml`, à chaque PR vers `preview` ou `main` et à chaque push sur `preview` : frontières + types, tests unitaires, **base neuve** (Postgres + PostGIS) migrée depuis zéro, build complet, parcours essentiels Playwright (`e2e/`, ordinateur + mobile).
-- `.github/workflows/deploiement.yml`, après chaque déploiement Vercel réussi : parcours en lecture seule (`--grep-invert @ecriture`) sur l’adresse déployée.
+- `.github/workflows/deploiement.yml`, après chaque déploiement Vercel réussi : parcours en lecture seule (`--grep-invert @ecriture`) sur l’adresse déployée. En production, le robot obtient le laissez-passer Vercel par `/api/controle` (preuve OIDC GitHub) ; `e2e/test.ts` l’ajoute aux seules requêtes vers le site testé. Les specs importent `test` depuis `./test`.
 - Discipline GitHub Free : avant toute fusion, relire manuellement les statuts « Frontières, types et tests unitaires », et « Build et parcours essentiels » (configuration de production, `DALIL_PLUGINS` absent) ; la promotion vers `main` exige aussi « Vercel », « Parcours sur le déploiement » et le feu vert de Rad. Les agents ouvrent une pull request et ne fusionnent pas leur propre travail sans validation explicite.
 - Un parcours essentiel nouveau (page, formulaire, paiement…) = un test dans `e2e/`. Un test qui écrit en base porte `@ecriture` dans son titre.
 

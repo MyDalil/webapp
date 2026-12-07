@@ -16,7 +16,8 @@ export default defineConfig({
   use: {
     baseURL: external || `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
-    extraHTTPHeaders: process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : undefined,
+    // Laissez-passer Vercel (VERCEL_BYPASS) : ajouté par e2e/test.ts aux seules requêtes vers le site testé.
+    serviceWorkers: process.env.VERCEL_BYPASS ? 'block' : 'allow',
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : undefined,
   },
   projects: [

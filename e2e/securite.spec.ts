@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 /** Audit interne du 2 novembre 2026 (A01, A04, A14) : protections vérifiées côté serveur, en visiteur anonyme. */
 const INTERNAL = ['internalNote', 'provenance', 'legalNumber', 'backgroundCheckedAt', 'owner']

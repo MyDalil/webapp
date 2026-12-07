@@ -1,11 +1,13 @@
 name: Contrôle du déploiement
 # Après chaque déploiement Vercel réussi (preview ou production) : parcours en lecture seule sur l’adresse déployée.
 # Statut « Contrôle du déploiement » à rendre obligatoire avant la fusion preview → main.
-# Secret à créer dans GitHub : VERCEL_AUTOMATION_BYPASS_SECRET (Vercel › Settings › Deployment Protection › Protection Bypass for Automation).
+# Production : la protection anti-robots de Vercel bloque un navigateur automatique. Le robot présente sa preuve
+# d’identité GitHub (OIDC) à /api/controle et reçoit le laissez-passer Vercel. Aucun secret stocké dans GitHub.
 on:
   deployment_status:
 permissions:
   contents: read
+  id-token: write
 jobs:
   controle:
     name: Parcours sur le déploiement
@@ -15,9 +17,16 @@ jobs:
     env:
       # Production : le domaine public (l’adresse technique du déploiement exige une connexion Vercel).
       E2E_BASE_URL: ${{ github.event.deployment.environment == 'Production' && 'https://www.mydalil.com' || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
-      VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       E2E_EXPECT_PRODUCTION: ${{ github.event.deployment.environment == 'Production' && '1' || '' }}
     steps:
+      - name: Laissez-passer du robot (production, preuve GitHub)
+        if: github.event.deployment.environment == 'Production'
+        run: |
+          jeton=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mydalil-controle" | jq -r .value)
+          pass=$(curl -sSf -X POST -H "Authorization: Bearer $jeton" https://www.mydalil.com/api/controle | jq -r .bypass)
+          [ -n "$pass" ] && [ "$pass" != null ] || { echo "::error::Laissez-passer refusé par /api/controle."; exit 1; }
+          echo "::add-mask::$pass"
+          echo "VERCEL_BYPASS=$pass" >> "$GITHUB_ENV"
       - name: Déploiement protégé sans secret de contournement
         id: acces
         run: |

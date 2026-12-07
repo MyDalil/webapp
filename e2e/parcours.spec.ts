@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { loginMember } from './comptes'
 
 /** IP distincte par test d’écriture (serveur local) : les limites de débit du site ne bloquent pas les relances. */

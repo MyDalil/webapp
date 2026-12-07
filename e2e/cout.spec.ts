@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 /**
  * Coût minimal (lecture seule) : une page publique vue sans compte ne précharge aucun lien, n’appelle ni le compte
