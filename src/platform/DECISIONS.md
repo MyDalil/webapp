@@ -100,3 +100,4 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - 2026-12-07 — demandes gardées (`confirmations`) : toute action d’administration devient confirmable par bouton, même avec un email ou un texte en entrée. Avant : « se fait dans /admin ».
 - 2026-12-07 — erreur à ne pas refaire : supprimer un compte échouait s’il avait un fil de travail ou une place de destinataire Telegram (colonnes obligatoires, clé « set null »). Ménage dans `beforeDelete` de Users.
 - 2026-12-07 — `OpsError` hérite d’`ActionError` : un refus métier s’affiche en clair, jamais « Erreur interne ».
+- 2026-12-07 — message à l’équipe après une action (demande de Rad) : un seul message, après coup, en une phrase (« ✅ Rad : Fiche supprimée : Dr Démo (praticien). »), sans code, sans JSON, sans référence technique. Avant : deux messages avec données brutes et « Réf. act_… ».
