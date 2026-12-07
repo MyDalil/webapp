@@ -1,3 +1,35 @@
+# Reprise — 7 décembre 2026 (fin)
+
+## Deux propriétaires, chacun ses discussions — même branche
+- Demande de Rad : Saïd et Rad ont chacun leurs discussions (Telegram, IA, WhatsApp) ; tous deux propriétaires, tous les droits.
+- Existant confirmé : fil, mémoire et miroir par compte ; identification nominative sur chaque porte (Telegram et WhatsApp par identifiant, MCP par clé ou OAuth, /admin par session). Tous les droits = rôle `patron`.
+- Fait : notifications sans l’auteur (`exceptUserId`) ; reprendre/terminer limités à son fil ; demandes en attente retirées partout après confirmation ; textes « Saïd seul » → « patron (propriétaire) » ; code mort `chatIdsOf`/`sendTelegram` supprimé.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 729 tests OK ; ESLint OK.
+- À faire par Saïd (aucun code ne le fait à sa place) : /admin › Comptes › compte de Rad › Rôle « Patron (propriétaire) » › Enregistrer. Puis chacun vérifie son identifiant Telegram et son numéro WhatsApp sur son propre compte.
+
+# Reprise — 7 décembre 2026 (suite)
+
+## Continuité Telegram ↔ téléphone ↔ /admin ↔ WhatsApp ↔ MCP — même branche
+- Demande de Rad : la même discussion partout, MCP compris.
+- Existant : fil de travail par compte (mémoire commune) ; Telegram synchronise déjà ordinateur et téléphone. Manquait : voir dans Telegram ce qui se fait ailleurs.
+- Fait : `mirrorToOwner` (`platform/telegram/notify.ts`) ; miroir des tours /admin et MCP (`remote/core.ts` › `agentTurn`), des échanges WhatsApp de l’équipe (`staffInbound`), des écritures MCP directes et par lien signé (`registry.ts`) ; action `noter_au_fil` (fil commun + Telegram) ; consignes MCP ; parité `work-threads`.
+- Sécurité : copie au seul compte concerné (son identifiant Telegram) ; coupée si Telegram ou tout est coupé ; boutons : rappels signés de 64 octets au plus ou liens https ; nom d’IA filtré ; aucune nouvelle écriture métier.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 727 tests OK ; ESLint OK. Non vérifié : envoi réel à Telegram, build, e2e → CI puis preview.
+- Prochaine action : sur preview, écrire dans la barre /admin, puis par MCP (`parler_a_dalil`, `noter_au_fil`) : les copies doivent arriver dans Telegram, sur l’ordinateur et le téléphone.
+
+# Reprise — 7 décembre 2026
+
+## Journal d’audit sans perte — branche `claude/gracious-davinci-2x8u4z` (depuis `preview` 0e1a4f0)
+- Problème : `ValidationError … actionId` puis « [audit] écriture impossible » ; ligne perdue. Deux causes : (1) `ops/restore.ts` repassait `ctx.actionId` après le hook ; (2) `registry.ts` le repassait aussi en fin d’action, car `closeReqContext` ignorait les lignes écrites par `staffReq` (opérations, Commandes).
+- Fait :
+  - `ops/restore.ts` : lignes « restauration » sans `actionId` (commit 9e439d9).
+  - `audit/used.ts` (nouveau) + `audit/audit.ts` : registre des identifiants écrits ; doublon → identifiant neuf ; refus de la base → second essai neuf. Aucune ligne perdue.
+  - `actions/reqContext.ts` : `consumed` lit ce registre.
+  - Tests : `ops/restore.test.ts`, `audit/audit.test.ts`, `actions/reqContext.test.ts` (rouges sans correction, verts après).
+- Sécurité MCP admin relue, inchangée : clé API ou OAuth d’un compte équipe, limites par IP et par compte, outils admin d’écriture non listés, appel hors liste refusé (-32602), brouillon forcé sans clic signé, erreurs internes masquées.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 113 fichiers / 718 tests OK ; ESLint OK sur les fichiers touchés. Non exécuté : `pnpm build`, e2e, base réelle (pas de PostGIS ici) → CI et preview.
+- Prochaine action : PR vers `preview`, relire la CI ; sur preview, restaurer une fiche de la corbeille par le bot puis par MCP : /admin › Journal doit montrer « modification » (identifiant de l’action) + « restauration », sans « écriture impossible » dans les journaux Vercel.
+
 # Reprise — 5 décembre 2026 (nuit)
 
 ## Colonne vertébrale du pilotage — branche `colonne-vertebrale` (depuis `preview` 46ec13f)

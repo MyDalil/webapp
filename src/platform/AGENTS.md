@@ -4,7 +4,7 @@ Département responsable : **Engineering & Platform**. Lire aussi `AGENTS.md` à
 
 Le socle est partagé par tous les métiers et **n’importe jamais un module** (vérifié au build).
 
-- `access.ts` — rôles patron/admin/editor (patron = Saïd : canal Telegram, Vie musulmane, rôle patron), `actorOf`, `publishedOrStaff` ; champs internes `isStaffField`, coordonnées `contactField` ; `guardPublication` (seul un administrateur publie, refus serveur) ; `markTechnicalUpdate` + `keepPublishedBase` (une mise à jour technique ne publie ni ne dépublie un brouillon en attente).
+- `access.ts` — rôles patron/admin/editor (7 déc. 2026, décision de Rad : patron et admin = propriétaires, exactement les mêmes droits partout — `OWNER_ROLES`, `isOwnerRole`), `actorOf`, `publishedOrStaff` ; champs internes `isStaffField`, coordonnées `contactField` ; `guardPublication` (seul un administrateur publie, refus serveur) ; `markTechnicalUpdate` + `keepPublishedBase` (une mise à jour technique ne publie ni ne dépublie un brouillon en attente).
 - `audit/` — journal d’audit greffé sur toutes les collections et réglages ; ajout seul (accès Payload + déclencheur Postgres).
 - `controls/Controls.ts` — global « Commandes et sécurité » : arrêt général à 3 niveaux, Telegram, maintenance.
 - `http.ts` — accès Payload, réponses JSON `no-store`, `isEmail`, `clean`.

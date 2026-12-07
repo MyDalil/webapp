@@ -174,8 +174,8 @@ export const Users: CollectionConfig = {
       saveToJWT: true,
       access: { update: isAdminField, create: isAdminField },
       options: [
-        { label: 'Patron — tous les droits, publie sur le canal Telegram, gère Vie musulmane', value: 'patron' },
-        { label: 'Administrateur — publie et gère tout', value: 'admin' },
+        { label: 'Patron (propriétaire) — tous les droits, partout', value: 'patron' },
+        { label: 'Administrateur (propriétaire) — mêmes droits que patron, partout', value: 'admin' },
         { label: 'Rédacteur — prépare, ne publie pas', value: 'editor' },
         { label: 'Conseiller — traite les demandes d’accompagnement, rien d’autre', value: 'conseiller' },
       ],

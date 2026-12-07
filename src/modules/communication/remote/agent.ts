@@ -37,7 +37,7 @@ export const MAX_STEPS = 6
 /** Temps total au plus (le webhook Telegram coupe à 60 s). */
 export const MAX_MS = 45_000
 /** Jamais à la portée de l’agent, même en proposition. */
-export const OUT_OF_REACH = new Set(['arreter_le_site', 'relancer_le_site', 'parler_a_dalil'])
+export const OUT_OF_REACH = new Set(['arreter_le_site', 'relancer_le_site', 'parler_a_dalil', 'noter_au_fil'])
 
 export const needsHuman = (a: ActionDef) => a.access === 'admin' && !a.readOnly
 

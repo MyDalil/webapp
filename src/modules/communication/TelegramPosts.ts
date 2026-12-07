@@ -22,7 +22,7 @@ const onlyPatronPublishes: CollectionBeforeChangeHook = ({ data, originalDoc, op
   // Dès que Saïd a programmé ou publié un message, son contenu et sa date sont figés pour tous les autres.
   if (!sysJob && ['scheduled', 'published', 'publishing'].includes(before) && !isPatronUser(req.user)) {
     const changed = FROZEN.filter((f) => f in data && JSON.stringify(data[f] ?? null) !== JSON.stringify(originalDoc?.[f] ?? null))
-    if (changed.length) throw new APIError(`Message programmé ou publié : seul Saïd le modifie (${changed.join(', ')}).`, 403)
+    if (changed.length) throw new APIError(`Message programmé ou publié : seul un patron (propriétaire) le modifie (${changed.join(', ')}).`, 403)
   }
   if (operation === 'create') {
     const a = actorOf(req.user)
@@ -65,7 +65,7 @@ export const TelegramPosts: CollectionConfig = {
         { label: 'Échec d’envoi', value: 'failed' },
         { label: 'Retirée du canal (Saïd)', value: 'deleted' },
       ],
-      admin: { description: 'Programmer, publier et retirer : Saïd seul.' },
+      admin: { description: 'Programmer, publier et retirer : patrons (propriétaires) seulement.' },
     },
     { name: 'text', type: 'textarea', label: 'Texte (français)', required: true, maxLength: 4096 },
     { name: 'textAr', type: 'textarea', label: 'Texte (arabe)', maxLength: 4096, admin: { rtl: true } },
