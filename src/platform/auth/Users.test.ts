@@ -25,10 +25,11 @@ describe('verrou de l’équipe', () => {
       expect(fa(field(name).access!.update, admin)).toBe(true)
     }
   })
-  it('un admin ne nomme jamais un patron ; un patron le peut', async () => {
-    await expect(run(admin, { role: 'patron' }, { role: 'editor' })).rejects.toThrow(/patron/)
-    await expect(run(admin, { role: 'admin' }, { role: 'patron' })).rejects.toThrow(/patron/)
+  it('admin = patron (7 déc. 2026, Rad) : un propriétaire nomme ou retire un patron ; un rédacteur jamais', async () => {
+    await expect(run(admin, { role: 'patron' }, { role: 'editor' })).resolves.toEqual({ role: 'patron' })
+    await expect(run(admin, { role: 'admin' }, { role: 'patron' })).resolves.toEqual({ role: 'admin' })
     await expect(run(patron, { role: 'patron' }, { role: 'admin' })).resolves.toEqual({ role: 'patron' })
+    await expect(run(editor, { role: 'patron' }, { role: 'editor' })).rejects.toThrow()
     expect(touchesPatron({ name: 'x' } as never, { role: 'patron' })).toBe(false)
   })
   it('un rédacteur ne change ni rôle, ni Telegram, ni WhatsApp (même sur son compte)', async () => {
