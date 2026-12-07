@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const locs = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 const PRIVATE = /\/(admin|api|mon-compte|espace|espace-pro|missions|connexion|onboarding|recherche|newsletter|login|signin|inscription|signup|mot-de-passe-oublie|compte)(\/|$)|\/annonces\/(deposer|messagerie)|\/professionnels\/espace/
