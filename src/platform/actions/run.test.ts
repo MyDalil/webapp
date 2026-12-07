@@ -82,11 +82,11 @@ describe('runAction : brouillon, notification, audit', () => {
     await setup().run('brouillon', { q: 'a', status: 'published' }, ctx(editor, 'admin'))
     expect(seen.at(-1)).toEqual({ q: 'a', status: 'published' })
   })
-  it('écriture : équipe prévenue avant et après, audit avec l’identifiant', async () => {
+  it('écriture : équipe prévenue une fois, après coup, audit avec l’identifiant', async () => {
     const { run, notify, audits } = setup()
     const c = ctx(editor)
     await run('brouillon', { q: 'a' }, c)
-    expect(notify).toHaveBeenCalledTimes(2)
+    expect(notify).toHaveBeenCalledTimes(1)
     expect(notify.mock.calls.every((x) => (x as unknown[])[1] && ((x as unknown[])[1] as { actionId: string }).actionId === c.actionId)).toBe(true)
     // L’auteur voit l’action dans sa propre discussion : la notification d’équipe l’exclut.
     const author = (c.principal as { userId: number }).userId
@@ -101,7 +101,7 @@ describe('runAction : brouillon, notification, audit', () => {
   it('échec : notifié, audité, erreur relancée', async () => {
     const { run, notify, audits } = setup()
     await expect(run('brouillon', { q: 'boom' }, ctx(editor))).rejects.toMatchObject({ code: 'failed', message: expect.stringContaining('Erreur interne') })
-    expect(notify).toHaveBeenCalledTimes(2)
+    expect(notify).toHaveBeenCalledTimes(1)
     expect(audits[0]).toMatchObject({ ok: false, summary: 'panne' })
   })
 })
@@ -112,5 +112,14 @@ describe('principalFromUser', () => {
     expect(principalFromUser({ collection: 'members', id: 1 })).toEqual({ kind: 'public' })
     expect(principalFromUser({ collection: 'agents', id: 1 })).toEqual({ kind: 'public' })
     expect(principalFromUser(null)).toEqual({ kind: 'public' })
+  })
+})
+
+describe('message à l’équipe après une action (7 déc. 2026)', () => {
+  it('court, lisible, sans code ni référence', async () => {
+    const { teamNotice } = await import('./run')
+    expect(teamNotice('Rad (admin)', 'Supprimer un élément', 'Fiche supprimée : Dr Démo (praticien).', true)).toBe('✅ Rad : Fiche supprimée : Dr Démo (praticien).')
+    expect(teamNotice('Saïd (patron)', 'Publier', '{"id":1}', true)).toBe('✅ Saïd : Publier')
+    expect(teamNotice('Rad (admin)', 'Créer un compte', 'Email invalide.', false)).toBe('❌ Rad : Créer un compte — refusé : Email invalide.')
   })
 })

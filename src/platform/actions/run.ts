@@ -41,6 +41,17 @@ const summaryOf = (result: unknown) => {
   return short(result, 200)
 }
 
+/**
+ * Message à l’équipe après une écriture : court, sans code ni référence. Testé.
+ * « ✅ Rad : Fiche supprimée : Dr Démo (praticien). » ; « ❌ Rad : Supprimer un élément — refusé : … »
+ */
+export function teamNotice(who: string, title: string, detail: string, ok: boolean): string {
+  const name = who.replace(/\s*\([^)]*\)\s*$/, '')
+  const clean = detail.replace(/\s+/g, ' ').trim()
+  const text = ok ? (clean && !clean.startsWith('{') ? clean : title) : `${title} — refusé : ${clean}`
+  return `${ok ? '✅' : '❌'} ${name} : ${text.length > 280 ? `${text.slice(0, 279)}…` : text}`
+}
+
 const safely = async (p: () => Promise<void>) => {
   try {
     await p()
@@ -74,20 +85,20 @@ export function createRunner(deps: RunnerDeps) {
 
     const who = principalLabel(ctx.principal)
     const actorId = ctx.principal.kind === 'staff' ? ctx.principal.userId : undefined
-    await safely(() => deps.notify(`${who} lance « ${def.title} » (${ctx.channel})\n${short(value)}`, { actionId: ctx.actionId, userId: actorId }))
+    // Équipe prévenue une seule fois, après coup, en une phrase lisible (7 déc. 2026, demande de Rad).
     openReqContext(ctx, def.name)
     try {
       const result = await def.run(value, ctx)
       const { consumed } = closeReqContext(ctx.actionId)
       const summary = summaryOf(result)
-      await safely(() => deps.notify(`Terminé : « ${def.title} » — ${summary}`, { actionId: ctx.actionId, userId: actorId }))
+      await safely(() => deps.notify(teamNotice(who, def.title, summary, true), { actionId: ctx.actionId, userId: actorId }))
       await safely(() => deps.audit({ def, ctx, ok: true, summary, consumed }))
       if (deps.trace) await safely(() => deps.trace!({ def, ctx, ok: true, summary, consumed, result }))
       return result
     } catch (e) {
       const { consumed } = closeReqContext(ctx.actionId)
       const msg = e instanceof Error ? e.message : String(e)
-      await safely(() => deps.notify(`Échec : « ${def.title} » — ${msg}`, { actionId: ctx.actionId, userId: actorId }))
+      await safely(() => deps.notify(teamNotice(who, def.title, msg, false), { actionId: ctx.actionId, userId: actorId }))
       await safely(() => deps.audit({ def, ctx, ok: false, summary: msg, consumed }))
       if (deps.trace) await safely(() => deps.trace!({ def, ctx, ok: false, summary: msg, consumed }))
       if (e instanceof ActionError) throw e

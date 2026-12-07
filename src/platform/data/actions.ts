@@ -147,6 +147,15 @@ const publier: ActionDef<{ collection: Coll; id: number }> = {
 export const DELETABLE = [...COLLECTIONS, 'places', 'practitioners', 'providers', 'classifieds'] as const
 type Deletable = (typeof DELETABLE)[number]
 
+/** « Dr Démo (praticien) » : titre de la fiche et nom de sa collection, pour un message lisible. */
+async function describeDoc(payload: Payload, collection: string, id: number): Promise<string> {
+  const cfg = (payload.collections as unknown as Record<string, { config?: unknown } | undefined>)[collection]?.config as { admin?: { useAsTitle?: string }; labels?: { singular?: unknown } } | undefined
+  const label = typeof cfg?.labels?.singular === 'string' ? cfg.labels.singular.toLowerCase() : collection
+  const doc = (await payload.findByID({ collection: collection as never, id, depth: 0, overrideAccess: true, draft: true }).catch(() => null)) as Record<string, unknown> | null
+  const title = doc && cfg?.admin?.useAsTitle ? doc[cfg.admin.useAsTitle] : null
+  return typeof title === 'string' && title.trim() ? `${title.trim()} (${label})` : `${label} n° ${id}`
+}
+
 const supprimer: ActionDef<{ collection: Deletable; id: number }> = {
   name: 'supprimer_donnee',
   title: 'Supprimer un élément',
@@ -158,8 +167,9 @@ const supprimer: ActionDef<{ collection: Deletable; id: number }> = {
   async run(input, ctx) {
     if (!(DELETABLE as readonly string[]).includes(input.collection)) throw new Error(`Suppression impossible ici : ${input.collection}.`)
     const { payload, opts } = await payloadFor(ctx)
+    const what = await describeDoc(payload, input.collection, input.id)
     await payload.delete({ collection: input.collection as never, id: input.id, ...opts })
-    return { summary: `Supprimé : ${input.collection} n° ${input.id}` }
+    return { summary: `Fiche supprimée : ${what}.` }
   },
 }
 
