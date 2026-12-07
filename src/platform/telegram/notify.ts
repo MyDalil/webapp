@@ -33,7 +33,7 @@ export async function notifyStaff(text: string, opts?: { actionId?: string; butt
     const ids = await recipientChatIds(p, c, opts?.exceptUserId)
     if (!ids.length) return
     const rows = (opts?.buttons ?? []).map((row) => row.filter((b) => b.text && Buffer.byteLength(b.data) <= 64).map((b) => ({ text: b.text.slice(0, 40), callback_data: b.data }))).filter((row) => row.length)
-    const body = `${text}${opts?.actionId ? `\n\nRéf. ${opts.actionId}` : ''}`.slice(0, 4000)
+    const body = text.slice(0, 4000)
     await Promise.all(ids.map((chat_id) => telegramApi('sendMessage', { chat_id, text: body, disable_web_page_preview: true, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) }).catch(() => null)))
   } catch {
     // Une notification ne doit jamais faire échouer l’action qui l’a déclenchée.
