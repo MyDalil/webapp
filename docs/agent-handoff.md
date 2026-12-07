@@ -1,5 +1,11 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Message d’équipe lisible — PR #129 (preview) puis #130 (main), 7 déc. 2026
+- Demande de Rad : la notification reçue par Saïd affichait du JSON et « Réf. act_… ».
+- `run.ts` › `teamNotice` : une seule notification, après l’action, en une phrase (« ✅ Rad : Fiche supprimée : Dr Démo (praticien). ») ; refus : « ❌ Nom : titre — refusé : motif ». `notify.ts` : ligne « Réf. » retirée. `supprimer_donnee` nomme la fiche (`describeDoc`).
+- CI #129 : premier échec dû à un téléchargement Docker (registre injoignable côté GitHub), relancé, vert. Preview déployé (Vercel success), #130 fusionnée, production Vercel success (main `42d7394`).
+- Non vérifié : erreurs d’exécution en production (connecteur Vercel indisponible dans cette session). Prochaine action : lire `get_runtime_errors` au prochain passage.
+
 ## Promotion vers main — PR #123 fusionnée (7 déc. 2026, 20 h UTC, feu vert de Rad « push main 100% »)
 - Contenu : PR #120, #121, #122. Production `dpl_FfWKpQW6zQqjCJuYHPoRTsudK5oB` READY (commit 3ff8cad) ; migrations appliquées au build ; aucune erreur d’exécution dans l’heure.
 - Blocage : GitHub Actions ne démarre plus aucun travail depuis 19 h 20 UTC (`startup_failure`, run 47900062976 en file). Cause probable : quota mensuel de minutes Actions (offre gratuite, dépôt privé) ; non vérifiable depuis la session (facturation hors de portée).
