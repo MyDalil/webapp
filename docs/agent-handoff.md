@@ -1,10 +1,15 @@
 # Reprise — 7 décembre 2026
 
-## Audit de la restauration — branche `claude/gracious-davinci-2x8u4z` (depuis `preview` 0e1a4f0)
-- Problème : `restaurer_corbeille` (praticiens) perdait sa ligne d’audit « restauration » : `ValidationError … actionId` (unique). Le hook « modification » consommait déjà l’identifiant réservé par `staffReq` ; l’appel explicite le repassait.
-- Fait : `src/platform/ops/restore.ts` — trois appels `audit(…restauration…)` sans `actionId` (corbeille, versions, journal). Test `src/platform/ops/restore.test.ts` (Payload simulé, unicité de `actionId`, hook d’audit réel) : rouge avant, vert après. `src/platform/DECISIONS.md` complété.
-- Vérifié en local : `pnpm check` OK ; `pnpm test` 110 fichiers / 711 tests OK. Non exécuté : `pnpm build`, e2e, base réelle → CI et preview.
-- Prochaine action : PR vers `preview`, relire la CI, restaurer une fiche de la corbeille sur preview et voir deux lignes dans /admin › Journal (modification + restauration).
+## Journal d’audit sans perte — branche `claude/gracious-davinci-2x8u4z` (depuis `preview` 0e1a4f0)
+- Problème : `ValidationError … actionId` puis « [audit] écriture impossible » ; ligne perdue. Deux causes : (1) `ops/restore.ts` repassait `ctx.actionId` après le hook ; (2) `registry.ts` le repassait aussi en fin d’action, car `closeReqContext` ignorait les lignes écrites par `staffReq` (opérations, Commandes).
+- Fait :
+  - `ops/restore.ts` : lignes « restauration » sans `actionId` (commit 9e439d9).
+  - `audit/used.ts` (nouveau) + `audit/audit.ts` : registre des identifiants écrits ; doublon → identifiant neuf ; refus de la base → second essai neuf. Aucune ligne perdue.
+  - `actions/reqContext.ts` : `consumed` lit ce registre.
+  - Tests : `ops/restore.test.ts`, `audit/audit.test.ts`, `actions/reqContext.test.ts` (rouges sans correction, verts après).
+- Sécurité MCP admin relue, inchangée : clé API ou OAuth d’un compte équipe, limites par IP et par compte, outils admin d’écriture non listés, appel hors liste refusé (-32602), brouillon forcé sans clic signé, erreurs internes masquées.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 113 fichiers / 718 tests OK ; ESLint OK sur les fichiers touchés. Non exécuté : `pnpm build`, e2e, base réelle (pas de PostGIS ici) → CI et preview.
+- Prochaine action : PR vers `preview`, relire la CI ; sur preview, restaurer une fiche de la corbeille par le bot puis par MCP : /admin › Journal doit montrer « modification » (identifiant de l’action) + « restauration », sans « écriture impossible » dans les journaux Vercel.
 
 # Reprise — 5 décembre 2026 (nuit)
 

@@ -1,3 +1,4 @@
+import { wasAudited } from '@/platform/audit/used'
 import type { ActionContext } from './types'
 
 /**
@@ -20,9 +21,12 @@ export function reqContextOf(ctx: ActionContext): ActionReqContext {
   return live.get(ctx.actionId) ?? { actionId: ctx.actionId, channel: ctx.channel, actionName: '' }
 }
 
-/** Ferme le contexte ; `consumed` = une ligne d’audit Payload porte déjà l’identifiant de l’action. */
+/**
+ * Ferme le contexte ; `consumed` = une ligne d’audit porte déjà l’identifiant de l’action,
+ * qu’elle vienne de ce contexte ou d’une autre requête de l’action (`staffReq`, hooks, copie de contexte).
+ */
 export function closeReqContext(actionId: string): { consumed: boolean } {
   const c = live.get(actionId)
   live.delete(actionId)
-  return { consumed: !!c && !c.actionId }
+  return { consumed: (!!c && !c.actionId) || wasAudited(actionId) }
 }

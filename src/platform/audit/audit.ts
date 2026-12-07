@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionConfig, Config, GlobalAfterChangeHook, Payload, PayloadRequest, Plugin } from 'payload'
 import { actorOf } from '@/platform/access'
 import { actionId as newActionId } from './uuidv7'
+import { markAudited, wasAudited } from './used'
 
 type Channel = 'admin' | 'telegram' | 'api' | 'agent' | 'cron'
 /** Canaux des actions (src/platform/actions/types.ts) → canaux du journal (sans migration : mcp, whatsapp et site passent par « api »). */
@@ -50,14 +51,20 @@ const channelOf = (req: PayloadRequest): Channel => {
   return req.user ? 'admin' : 'api'
 }
 
-/** Écrit une ligne. Ne fait jamais échouer l’action d’origine. */
+/**
+ * Écrit une ligne. Ne fait jamais échouer l’action d’origine, et ne perd jamais la ligne.
+ * Identifiant : celui fourni, sinon celui réservé dans `req.context` (consommé), sinon un neuf.
+ * Un identifiant déjà porté par une autre ligne (unicité de `actionId`) est remplacé par un neuf :
+ * la première ligne garde le lien avec l’action, les suivantes restent écrites.
+ */
 export async function audit(payload: Payload, req: PayloadRequest | undefined, entry: AuditEntry): Promise<string> {
   const actor = actorOf(req?.user)
   const reserved = req?.context?.actionId as string | undefined
   if (req?.context && reserved) delete req.context.actionId
-  const id = entry.actionId ?? reserved ?? newActionId()
-  try {
-    await payload.create({
+  const wanted = entry.actionId ?? reserved
+  const linked = wanted && !wasAudited(wanted) ? wanted : undefined
+  const write = (actionId: string) =>
+    payload.create({
       collection: 'audit-log',
       overrideAccess: true,
       // Hors de la transaction de l’action observée : un échec du journal ne doit jamais l’annuler.
@@ -72,11 +79,27 @@ export async function audit(payload: Payload, req: PayloadRequest | undefined, e
         targetId: entry.targetId === undefined ? undefined : String(entry.targetId),
         changes: entry.changes,
         channel: entry.channel ?? (req ? channelOf(req) : 'cron'),
-        actionId: id,
+        actionId,
         tool: actionTool(req?.context),
         environment: environment(),
       },
     })
+  let id = linked ?? newActionId()
+  try {
+    await write(id)
+    if (linked) markAudited(linked)
+    return id
+  } catch (e) {
+    if (!linked) {
+      console.error('[audit] écriture impossible', e)
+      return id
+    }
+    // Identifiant déjà pris ailleurs (autre processus, nouvel essai) : la ligne passe avec un identifiant neuf.
+    markAudited(linked)
+  }
+  id = newActionId()
+  try {
+    await write(id)
   } catch (e) {
     console.error('[audit] écriture impossible', e)
   }

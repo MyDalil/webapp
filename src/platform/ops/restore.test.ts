@@ -15,7 +15,11 @@ vi.mock('./context', async () => {
 const { audit } = await import('@/platform/audit/audit')
 const { restoreFromTrash, restorePrevious } = await import('./restore')
 
-const ctx = { principal: { kind: 'staff', userId: 1, role: 'admin', name: 'Test' }, channel: 'admin', actionId: 'action-1', lang: 'fr' } as never
+// Identifiant neuf par test : le journal se souvient des identifiants déjà écrits dans ce processus.
+let ctx: never
+let n = 0
+beforeEach(() => { ctx = { principal: { kind: 'staff', userId: 1, role: 'admin', name: 'Test' }, channel: 'admin', actionId: `action-${++n}`, lang: 'fr' } as never })
+const current = () => (ctx as unknown as { actionId: string }).actionId
 type Row = { action: string; actionId: string; target?: string }
 
 /**
@@ -53,9 +57,9 @@ afterEach(() => errors.mockRestore())
 function expectTwoLines(rows: Row[]) {
   expect(errors).not.toHaveBeenCalled()
   expect(rows.map((r) => r.action)).toEqual(['modification', 'restauration'])
-  expect(rows[0].actionId).toBe('action-1')
+  expect(rows[0].actionId).toBe(current())
   expect(rows[1].actionId).toMatch(/\S/)
-  expect(rows[1].actionId).not.toBe('action-1')
+  expect(rows[1].actionId).not.toBe(current())
 }
 
 describe('restauration : la ligne « restauration » du journal n’est jamais perdue', () => {
@@ -78,6 +82,6 @@ describe('restauration : la ligne « restauration » du journal n’est jamais p
     const { p, rows } = fakePayload(false)
     await restoreFromTrash(p as never, { collection: 'practitioners', id: 7 }, ctx)
     expect(errors).not.toHaveBeenCalled()
-    expect(rows).toMatchObject([{ action: 'restauration', actionId: 'action-1' }])
+    expect(rows).toMatchObject([{ action: 'restauration', actionId: current() }])
   })
 })
