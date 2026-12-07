@@ -225,3 +225,15 @@ export const AIDE_PUBLIC = [
   'Pour proposer une adresse : « Ajoutez … » suivi du nom, de l’adresse et du téléphone. L’équipe vérifie avant publication.',
   'Tout le guide : https://www.mydalil.com',
 ].join('\n')
+
+/**
+ * Photo reçue d’un compte de l’équipe (7 déc. 2026, erreur constatée : « Efface cet exemple » sous une capture d’écran
+ * devenait un brouillon d’adresse refusé). Sans légende, ou légende qui demande une nouvelle fiche : brouillon d’adresse
+ * (devanture, carte de visite). Toute autre légende : consigne pour l’orchestrateur, avec le texte lu sur l’image.
+ */
+export function photoIntent(caption: string): 'fiche' | 'consigne' {
+  const c = caption.trim().toLowerCase()
+  if (!c) return 'fiche'
+  if (/\b(ajoute[rz]?|nouvel(le)?|nouveau|cr[ée]{2}[rz]?|enregistre[rz]?|brouillon)\b/.test(c) && /\b(fiche|adresse|lieu|commerce|boutique|magasin|établissement|etablissement|cabinet)\b/.test(c)) return 'fiche'
+  return 'consigne'
+}

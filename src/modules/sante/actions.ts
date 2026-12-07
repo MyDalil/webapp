@@ -30,6 +30,7 @@ const chercherPraticien: ActionDef<{ specialite?: string; wilaya?: string; texte
     return {
       total: cards.length,
       resultats: cards.slice(0, limitOf(input.limite)).map((c) => ({
+        ...(ctx.principal.kind === 'staff' ? { id: c.id, collection: 'practitioners' } : {}),
         titre: c.name,
         specialites: c.specialties.map(specialtyLabel),
         adresse: c.address,

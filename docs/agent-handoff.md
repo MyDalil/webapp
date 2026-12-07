@@ -1,5 +1,11 @@
 # Reprise — 7 décembre 2026 (base Neon personnelle)
 
+## Promotion vers main — PR #123 fusionnée (7 déc. 2026, 20 h UTC, feu vert de Rad « push main 100% »)
+- Contenu : PR #120, #121, #122. Production `dpl_FfWKpQW6zQqjCJuYHPoRTsudK5oB` READY (commit 3ff8cad) ; migrations appliquées au build ; aucune erreur d’exécution dans l’heure.
+- Blocage : GitHub Actions ne démarre plus aucun travail depuis 19 h 20 UTC (`startup_failure`, run 47900062976 en file). Cause probable : quota mensuel de minutes Actions (offre gratuite, dépôt privé) ; non vérifiable depuis la session (facturation hors de portée).
+- Contournement vérifié : arbre de `preview` identique (52fada5) à celui de la PR #122, dont la CI était verte ; « Parcours sur le déploiement » non exécuté pour ces deux déploiements.
+- Prochaine action : Rad vérifie GitHub › Settings › Billing › Actions ; ensuite relancer la CI de `main` et le contrôle du déploiement ; essayer sur Telegram la création d’un compte et un test de newsletter vers Gmail.
+
 ## Comptes par la conversation et demandes gardées — branche `claude/gracious-davinci-2x8u4z`
 - Décision de Rad (7 déc.) : création et retrait de comptes par le bot, administrateurs seulement, après clic signé. Toute demande d’un administrateur est appliquée ; refus seulement pour éviter une erreur, avec conseil.
 - Code : `src/platform/auth/actions.ts`, `team.ts` ; `src/platform/confirmations/` (collection + migration `20261207_190442_confirmations_gardees`) ; `askOrHold` et branche « p-<n> » de `applySigned` (`remote/core.ts`).
