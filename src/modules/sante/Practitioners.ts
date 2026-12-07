@@ -31,6 +31,8 @@ const refreshPage: CollectionAfterChangeHook = ({ doc }) => {
 export const Practitioners: CollectionConfig = {
   slug: 'practitioners',
   labels: { singular: 'Praticien', plural: 'Praticiens' },
+  // Corbeille 30 jours (7 déc. 2026) : une fiche supprimée par le bot ou /admin se restaure (restaurer_corbeille).
+  trash: true,
   admin: { group: 'Santé', useAsTitle: 'name', defaultColumns: ['name', 'specialties', 'city', 'status', 'identityVerified'] },
   access: { read: readPublished, create: isStaff, update: isStaff, delete: isAdmin },
   hooks: { beforeValidate: [prepare], beforeChange: [guardPublication('status')], afterChange: [indexPractitioner, refreshPage, translateOnPublish('status')], afterDelete: [unindexPractitioner] },

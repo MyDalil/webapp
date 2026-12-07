@@ -9,7 +9,7 @@ const wilayaName = (code?: string | null) => WILAYAS.find((w) => String(w.code) 
 
 /** Ligne d’index d’un prestataire publié (un exemple est classé après les vrais). */
 export function providerRow(p: Partial<Provider> & { id: number | string }): SearchRow | null {
-  if (p.status !== 'published' || !p.slug || !p.displayName) return null
+  if (p.status !== 'published' || !p.slug || !p.displayName || p.deletedAt) return null
   const cats = ((p.categories ?? []) as string[]).map(categoryLabel)
   const acts = ((p.activities ?? []) as string[]).map(activityLabel)
   return {

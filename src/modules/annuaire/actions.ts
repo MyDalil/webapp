@@ -9,6 +9,8 @@ import { offSet } from '@/platform/controls/offSections'
 import { offKeyForPlace } from '@/platform/controls/sections'
 import { getPublishedPlace, searchPlaces as searchAll, type PlaceCard } from './queries'
 import { pendingReportFor, signalementActions } from './actionsSignalements'
+import { ficheActions } from './actionsFiches'
+import { FICHES, ficheInput, type Fiche } from './fiches'
 
 /** Recherche des actions : sans les fiches d’une rubrique ou catégorie coupée (/admin/rubriques). */
 async function searchPlaces(...a: Parameters<typeof searchAll>) {
@@ -195,17 +197,9 @@ const creerBrouillonLieu: ActionDef<{ nom: string; secteur: string; categorie: s
   },
 }
 
-/** Collections qu’un administrateur publie ou refuse ; champ de statut et chemin public. */
-const COLLECTIONS = {
-  places: { field: '_status', publish: 'published', reject: 'draft', note: 'internalNote', path: (d: Record<string, unknown>) => `/adresses/${d.slug}` },
-  practitioners: { field: 'status', publish: 'published', reject: 'suspended', note: 'internalNote', path: (d: Record<string, unknown>) => `/praticiens/${d.slug}` },
-  providers: { field: 'status', publish: 'published', reject: 'suspended', note: 'internalNote', path: (d: Record<string, unknown>) => `/prestataires/${d.slug}` },
-  classifieds: { field: 'status', publish: 'published', reject: 'rejected', note: null, path: (d: Record<string, unknown>) => `/annonces/${d.category}/${d.slug}` },
-  procedures: { field: 'status', publish: 'published', reject: 'draft', note: null, path: (d: Record<string, unknown>) => `/demarches/${d.slug}` },
-  representations: { field: 'status', publish: 'published', reject: 'draft', note: null, path: (d: Record<string, unknown>) => `/demarches/consulats#${d.slug}` },
-} as const
-type Coll = keyof typeof COLLECTIONS
-const collectionInput = { type: 'string', enum: Object.keys(COLLECTIONS), description: 'places (adresses), practitioners, providers, classifieds (annonces), procedures (démarches), representations (consulats).' }
+const COLLECTIONS = FICHES
+type Coll = Fiche
+const collectionInput = ficheInput
 
 const publierFiche: ActionDef<{ collection: Coll; id: number }> = {
   name: 'publier_fiche',
@@ -255,7 +249,7 @@ const EDITABLE_TYPES = new Set(['text', 'textarea', 'email', 'number'])
 const modifierBrouillon: ActionDef<{ collection: Coll; id: number; champs: Record<string, unknown> }> = {
   name: 'modifier_brouillon',
   title: 'Corriger un brouillon',
-  description: 'Équipe : corrige des champs texte d’une fiche (nom, adresse, téléphone, site, présentation…). Une adresse publiée reçoit un nouveau brouillon à relire ; une autre fiche publiée n’est pas modifiable par ce canal (passer par /admin).',
+  description: 'Équipe : corrige des champs texte d’une fiche en brouillon (nom, adresse, téléphone, site, présentation…). Une adresse publiée reçoit un nouveau brouillon à relire. Fiche publiée d’un autre type, ou plusieurs fiches : modifier_fiches (administrateur, un clic de confirmation).',
   module: 'annuaire',
   access: 'staff',
   readOnly: false,
@@ -272,11 +266,11 @@ const modifierBrouillon: ActionDef<{ collection: Coll; id: number; champs: Recor
       await payload.update({ collection: input.collection, id: input.id, draft: true, data, ...opts })
     } else {
       const current = (await payload.findByID({ collection: input.collection, id: input.id, depth: 0, ...opts })) as unknown as Record<string, unknown>
-      if (current[c.field] === c.publish) return { summary: 'Fiche publiée : corrigez-la dans /admin.', admin: absoluteUrl(`/admin/collections/${input.collection}/${input.id}`) }
+      if (current[c.field] === c.publish) return { summary: 'Fiche publiée : utilisez modifier_fiches (administrateur, confirmation d’un clic).', suite: 'modifier_fiches', admin: absoluteUrl(`/admin/collections/${input.collection}/${input.id}`) }
       await payload.update({ collection: input.collection, id: input.id, data, ...opts })
     }
     return { summary: `Corrigé : ${input.collection} n° ${input.id} (${Object.keys(data).join(', ')})`, collection: input.collection, id: input.id, statut: 'brouillon', ignores: ignored, admin: absoluteUrl(`/admin/collections/${input.collection}/${input.id}`) }
   },
 }
 
-export const actions: ActionDef[] = [chercherLieu, chercherEcole, voirFiche, creerBrouillonLieu, modifierBrouillon, publierFiche, rejeterFiche, ...signalementActions]
+export const actions: ActionDef[] = [chercherLieu, chercherEcole, voirFiche, creerBrouillonLieu, modifierBrouillon, publierFiche, rejeterFiche, ...ficheActions, ...signalementActions]

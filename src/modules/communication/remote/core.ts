@@ -10,6 +10,7 @@ import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
 import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
+import { confirmationFor } from '@/platform/confirmations'
 import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
@@ -117,7 +118,7 @@ async function inbound(payload: Payload, msg: Inbound, deps: RemoteDeps, out: Tr
   const run = async (a: ActionDef, input: Record<string, unknown>) => {
     if (needsClick(a)) {
       if (principal.kind !== 'staff' || !isPublisher(principal)) return reply('Réservé aux comptes patron et admin.')
-      const ask = askConfirm(a, input)
+      const ask = await askConfirmFor(payload, { name: a.name, title: a.title, required: (a.input as { required?: string[] }).required ?? [] }, input, principal, msg.channel)
       return reply(ask.text, ask.buttons)
     }
     const c = ctx()
@@ -229,6 +230,20 @@ export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<s
 }
 
 /**
+ * Confirmation de toute action d’administration (7 déc. 2026) : une entrée qu’un bouton ne peut pas porter (champs,
+ * motif, liste de fiches, action sans code court) devient une opération stockée ; le bouton signé porte son numéro.
+ */
+export async function askConfirmFor(payload: Payload, a: { name: string; title: string; required?: readonly string[] }, input: Record<string, unknown>, principal: Extract<Principal, { kind: 'staff' }>, channel: Channel): Promise<{ text: string; buttons?: Button[][]; link: string | null; ref: string | null }> {
+  if (a.name === 'valider_savoir_faire') return askConfirm(a, input)
+  const c = await confirmationFor(payload, { name: a.name, title: a.title, input, required: a.required, userId: principal.userId, channel })
+  if (!c.operation) return askConfirm(a, input)
+  if (!c.data) return { text: SIGNING_OFF, link: null, ref: c.ref }
+  return { text: `À confirmer : ${c.operation.titre}
+Opération n° ${c.operation.id}.${c.link ? `
+Ou par lien (tout appareil, 7 jours, usage unique) : ${c.link}` : ''}`, buttons: [[{ text: '✅ Confirmer', data: c.data }]], link: c.link, ref: c.ref }
+}
+
+/**
  * Savoir-faire proposé par l’agent : « Souhaites-tu que je mette ça en place ? » avec [Oui] [Non] signés
  * (valider_savoir_faire / refuser_savoir_faire) et le lien signé pour tout autre appareil.
  */
@@ -281,7 +296,7 @@ async function agentTurn(payload: Payload, channel: Channel, principal: Extract<
       seen.push(r)
       return r
     },
-  }, { savoir: savoir.map((s) => ({ id: s.id, texte: bloc(s) })) })
+  }, { savoir: savoir.map((s) => ({ id: s.id, texte: bloc(s) })), who: `${principal.name} (${principal.role === 'patron' ? 'patron' : principal.role === 'admin' ? 'administrateur' : principal.role})` })
   if (!outcome) return null
   if (outcome.applied.length) await noterUsages(payload, outcome.applied, savoir).catch((e) => console.error('[agent] usage savoir-faire non noté', e))
   return deliver(payload, channel, principal, outcome, thread, reply, linkButtons(seen))
@@ -364,7 +379,7 @@ async function deliver(payload: Payload, channel: Channel, principal: Extract<Pr
       last = await reply(`« ${c.title} » : réservé aux comptes patron et admin.`)
       continue
     }
-    const ask = askConfirm(c, c.input)
+    const ask = await askConfirmFor(payload, c, c.input, principal, channel)
     if (ask.link && ask.ref) pending.push({ label: c.title, link: ask.link, ref: ask.ref })
     last = await reply(ask.text, ask.buttons)
   }

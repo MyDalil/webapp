@@ -2,6 +2,7 @@ import { applySigned, webLinks } from '@/modules/communication'
 import { principalFromUser } from '@/platform/actions/context'
 import { esc } from '@/platform/mail'
 import { payload } from '@/platform/http'
+import { readOperation } from '@/platform/confirmations'
 import { confirmRef, readCallback, readConfirmRef, signCallback } from '@/platform/telegram/callback'
 import { actionsFor, newActionId, runAction } from '@/registry'
 
@@ -52,6 +53,10 @@ async function describe(op: string, ref: string): Promise<string> {
   }
   if (op === 'x') {
     const c = readConfirmRef(ref)
+    if (c?.name === 'executer_operation') {
+      const o = await readOperation(await payload(), Number(c.input.id))
+      return o ? `${o.titre} (opération n° ${o.id}${o.statut === 'a_confirmer' ? '' : `, déjà ${o.statut}`})` : `Opération n° ${String(c.input.id)} introuvable`
+    }
     const title = actionsFor({ kind: 'staff', userId: 0, role: 'admin', name: '' }).find((a) => a.name === c?.name)?.title ?? c?.name ?? 'Action'
     return `${title} (${ref})`
   }

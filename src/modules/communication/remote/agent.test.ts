@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionDef } from '@/platform/actions/types'
-import { OUT_OF_REACH, parseTurn, runAgent } from './agent'
+import { catalogueOf, MAX_CATALOGUE, OUT_OF_REACH, parseTurn, runAgent } from './agent'
 
 const def = (name: string, access: ActionDef['access'], readOnly: boolean): ActionDef => ({ name, title: name, description: name, module: 't', access, readOnly, input: { type: 'object', properties: {} }, run: async () => null })
 const ACTIONS = [def('chercher_lieu', 'public', true), def('traiter_signalement', 'staff', false), def('publier_fiche', 'admin', false), def('envoyer_reponse_signalement', 'admin', false), def('arreter_le_site', 'admin', false), def('relancer_le_site', 'admin', false)]
@@ -44,7 +44,8 @@ describe('agent conversationnel : niveaux de risque', () => {
     const out = (await runAgent('Coupe tout', ACTIONS, [], s.deps))!
     expect(s.ran).toEqual([])
     expect(out.confirms).toEqual([])
-    for (const n of OUT_OF_REACH) expect(s.prompts[0]).not.toContain(`"name":"${n}"`)
+    for (const n of OUT_OF_REACH) expect(s.prompts[0]).not.toMatch(new RegExp(`^- ${n}\\b`, 'm'))
+    expect(s.prompts[0]).toMatch(/^- publier_fiche \[humain\]/m)
   })
   it('mémoire du fil (tous canaux) transmise au modèle ; IA indisponible = null (repli)', async () => {
     const s = scripted(['{"final":"ok"}'])
@@ -91,7 +92,7 @@ describe('agent conversationnel : savoir-faire (5 déc. 2026)', () => {
     const s = withProposal(['{"action":"proposer_savoir_faire","input":{"titre":"Corriger un numéro signalé"}}', '{"action":"valider_savoir_faire","input":{"id":7}}', '{"final":"Je propose de le faire seul la prochaine fois."}'])
     const out = (await runAgent('Corrige le numéro', SAVOIR, [], s.deps))!
     expect(s.ran).toEqual(['proposer_savoir_faire'])
-    expect(out.confirms).toEqual([{ name: 'valider_savoir_faire', title: 'Corriger un numéro signalé', input: { id: 7 } }])
+    expect(out.confirms).toMatchObject([{ name: 'valider_savoir_faire', title: 'Corriger un numéro signalé', input: { id: 7 } }])
     expect(out.drafts).toEqual([])
   })
   it('une seule proposition par demande', async () => {
@@ -114,5 +115,21 @@ describe('agent conversationnel : savoir-faire (5 déc. 2026)', () => {
   it('lecture de « savoir » dans la réponse finale', () => {
     expect(parseTurn('{"final":"ok","savoir":[2,"x",-1,4]}')).toEqual({ final: 'ok', savoir: [2, 4] })
     expect(parseTurn('{"final":"ok","savoir":[]}')).toEqual({ final: 'ok' })
+  })
+})
+
+describe('catalogue des outils (7 déc. 2026)', () => {
+  it('tous les outils y figurent, même nombreux : les descriptions raccourcissent, aucun outil n’est coupé', () => {
+    const many: ActionDef[] = Array.from({ length: 150 }, (_, i) => ({ ...def(`outil_${i}`, i % 3 ? 'admin' : 'staff', i % 2 === 0), description: 'x'.repeat(600), input: { type: 'object', required: ['collection', 'ids'], properties: { collection: { type: 'string', enum: ['places', 'practitioners'] }, ids: { type: 'array', items: { type: 'integer' } }, motif: { type: 'string' } } } }))
+    const text = catalogueOf(many)
+    expect(text.length).toBeLessThanOrEqual(MAX_CATALOGUE)
+    for (const a of many) expect(text).toContain(`- ${a.name} `)
+    expect(text).toContain('{collection*: places|practitioners, ids*: [entier], motif: texte}')
+  })
+  it('marques lecture et humain', () => {
+    const text = catalogueOf(ACTIONS)
+    expect(text).toMatch(/^- chercher_lieu \[lecture\]/m)
+    expect(text).toMatch(/^- traiter_signalement :/m)
+    expect(text).toMatch(/^- publier_fiche \[humain\]/m)
   })
 })

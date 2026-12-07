@@ -8,7 +8,7 @@ const wilayaName = (code?: string | null) => WILAYAS.find((w) => String(w.code) 
 
 /** Ligne d’index d’un praticien publié. */
 export function practitionerRow(p: Partial<Practitioner> & { id: number | string }): SearchRow | null {
-  if (p.status !== 'published' || !p.slug || !p.name) return null
+  if (p.status !== 'published' || !p.slug || !p.name || p.deletedAt) return null
   const specs = ((p.specialties ?? []) as string[]).map(specialtyLabel)
   const groups = [...new Set(((p.specialties ?? []) as string[]).map((v) => SPECIALTIES.find((s) => s.value === v)?.group).filter(Boolean))]
   return {

@@ -11,12 +11,24 @@ export const daysLeft = (deletedAt: string | Date, now = new Date()) =>
 export const trashCollections = (payload: Payload) =>
   (payload.config.collections as unknown as Array<{ slug: string; trash?: boolean }>).filter((c) => c.trash).map((c) => c.slug)
 
-/** Suppression définitive des fiches mises de côté depuis plus de 30 jours. La sauvegarde quotidienne garde la trace. */
+/**
+ * Suppression définitive des fiches mises de côté depuis plus de 30 jours. La sauvegarde quotidienne garde la trace.
+ * Une fiche à la fois : une fiche encore liée (rendez-vous, missions) reste dans la corbeille sans bloquer les autres.
+ */
 export async function purgeTrash(payload: Payload, now = new Date()) {
   const out: Record<string, number> = {}
   for (const slug of trashCollections(payload)) {
-    const r = await payload.delete({ collection: slug as never, trash: true, overrideAccess: true, where: { deletedAt: { less_than: trashCutoff(now).toISOString() } } })
-    out[slug] = r.docs.length
+    const r = await payload.find({ collection: slug as never, trash: true, overrideAccess: true, depth: 0, limit: 500, pagination: false, select: {} as never, where: { deletedAt: { less_than: trashCutoff(now).toISOString() } } })
+    let n = 0
+    for (const d of r.docs as unknown as { id: number | string }[]) {
+      try {
+        await payload.delete({ collection: slug as never, id: d.id, trash: true, overrideAccess: true })
+        n++
+      } catch (e) {
+        console.error(`[corbeille] ${slug} n° ${d.id} gardé :`, e instanceof Error ? e.message : e)
+      }
+    }
+    out[slug] = n
   }
   return out
 }

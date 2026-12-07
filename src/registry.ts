@@ -1,7 +1,7 @@
 import 'server-only'
 import type { PayloadRequest } from 'payload'
 import type { ActionContext, ActionDef, Lang, Principal } from '@/platform/actions/types'
-import { allowed, createRunner, siteContext } from '@/platform/actions'
+import { ActionError, allowed, createRunner, siteContext, validateInput } from '@/platform/actions'
 import { audit } from '@/platform/audit/audit'
 import { actionId } from '@/platform/audit/uuidv7'
 import { payload } from '@/platform/http'
@@ -15,7 +15,9 @@ import { savoirActions } from '@/platform/savoir/actions'
 import { financeActions } from '@/platform/finance/actions'
 import { devActions } from '@/platform/dev/actions'
 import { taskActions } from '@/taches'
-import { clearPending, traceAction } from '@/platform/threads/store'
+import { clearPending, currentThread, record, traceAction } from '@/platform/threads/store'
+import { confirmationFor } from '@/platform/confirmations'
+import { operationActions as makeOperationActions } from '@/platform/confirmations/actions'
 import { confirmUrl } from '@/platform/telegram/callback'
 import { annoncesActions } from '@/modules/annonces'
 import { annuaireActions } from '@/modules/annuaire'
@@ -52,6 +54,7 @@ export function allActions(): ActionDef[] {
     ...dataActions,
     ...taskActions,
     ...conversationActions,
+    ...operationActions,
   ].filter((a) => {
     if (seen.has(a.name)) {
       console.error(`[registre] action en double ignorée : ${a.name} (${a.module})`)
@@ -85,6 +88,9 @@ const conversationActions: ActionDef<{ message: string }>[] = [
   },
 ]
 
+/** Opérations confirmées : toute action d’administration, entrée complète, un clic signé (platform/confirmations). */
+const operationActions = makeOperationActions({ runAction: (n, i, c) => runAction(n, i, c), newActionId: () => newActionId() })
+
 /** Actions autorisées pour ce compte. */
 export function actionsFor(principal: Principal): ActionDef[] {
   return allActions().filter((a) => allowed(a.access, principal))
@@ -115,7 +121,28 @@ const run = createRunner({
 
 /** Exécute une action : contrôle d’accès, brouillon forcé selon le canal, journal d’audit, notification équipe. */
 export async function runAction(name: string, input: unknown, ctx: ActionContext): Promise<unknown> {
+  const def = allActions().find((a) => a.name === name)
+  // IA par MCP (Claude, ChatGPT, Gemini) : une action d’administration non confirmée renvoie un lien signé à cliquer.
+  if (def && ctx.channel === 'mcp' && def.access === 'admin' && !def.readOnly && !ctx.confirmed && def.name !== 'executer_operation' && ctx.principal.kind === 'staff' && allowed(def.access, ctx.principal)) {
+    const v = validateInput(def.input, input)
+    if (!v.ok) throw new ActionError('invalid_input', v.error)
+    return askHuman(def, v.value as Record<string, unknown>, ctx)
+  }
   return run(name, input, ctx)
+}
+
+const requiredOf = (def: ActionDef) => ((def.input as { required?: string[] }).required ?? [])
+
+/** Opération préparée pour l’IA : lien signé (7 jours, usage unique) que Rad ou Saïd ouvrent et confirment. */
+async function askHuman(def: ActionDef, input: Record<string, unknown>, ctx: ActionContext) {
+  if (ctx.principal.kind !== 'staff') throw new ActionError('forbidden', 'Réservé à l’équipe DALIL.')
+  const p = await payload()
+  const c = await confirmationFor(p, { name: def.name, title: def.title, input, required: requiredOf(def), userId: ctx.principal.userId, channel: ctx.channel })
+  if (!c.link || !c.data) throw new ActionError('failed', 'Liens désactivés : REMOTE_SIGNING_SECRET manquant.')
+  const titre = c.operation?.titre ?? `${def.title} (${c.ref})`
+  const t = await currentThread(p, ctx.principal.userId, ctx.channel).catch(() => null)
+  if (t) await record(p, t, { channel: ctx.channel, step: { kind: 'confirmation', channel: ctx.channel, text: `À confirmer : ${titre}`, ref: c.ref, link: c.link }, pending: [{ label: titre, link: c.link, ref: c.ref }] }).catch(() => null)
+  return { summary: `À confirmer d’un clic par Rad ou Saïd : ${titre}`, statut: 'a_confirmer', lien: c.link, reference: c.ref, validite: '7 jours, usage unique', consigne: 'Donnez ce lien : un compte patron ou admin connecté à /admin l’ouvre et clique « Confirmer ». Rien n’est fait avant.' }
 }
 
 export function newActionId(): string {

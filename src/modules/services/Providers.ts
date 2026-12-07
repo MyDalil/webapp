@@ -74,6 +74,8 @@ const refreshDeleted = ({ doc }: { doc: { slug?: string | null } }) => {
 export const Providers: CollectionConfig = {
   slug: 'providers',
   labels: { singular: 'Prestataire', plural: 'Prestataires' },
+  // Corbeille 30 jours (7 déc. 2026) : une fiche supprimée par le bot ou /admin se restaure (restaurer_corbeille).
+  trash: true,
   admin: { group: 'Services', useAsTitle: 'displayName', defaultColumns: ['displayName', 'categories', 'wilaya', 'status', 'identityVerified', 'legalVerified'] },
   access: { read: readPublished, create: isStaff, update: isStaff, delete: isAdmin },
   hooks: { beforeValidate: [prepare], beforeChange: [onlyAdminPublishes('status'), guardPublication], afterChange: [purgeCheckedDocuments, indexProvider, refreshPage, translateOnPublish('status')], afterDelete: [unindexProvider, refreshDeleted] },

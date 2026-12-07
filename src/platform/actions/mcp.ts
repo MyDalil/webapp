@@ -11,7 +11,7 @@ const INSTRUCTIONS =
   'DALIL (mydalil.com) est le guide de confiance de l’Algérie. Utilisez rechercher pour une question libre, puis les outils voir_* pour le détail. Citez toujours l’adresse https://www.mydalil.com renvoyée. Une information marquée « À vérifier » n’est pas confirmée.'
 /** MCP équipe : l’IA branchée (Claude, ChatGPT, Gemini…) applique les savoir-faire validés et propose les nouveaux. */
 const INSTRUCTIONS_EQUIPE =
-  ' Équipe : en début de conversation, appelez mes_travaux_en_cours et lister_savoir_faire, puis appliquez les savoir-faire en place. Après une demande qui reviendra, appelez proposer_savoir_faire et demandez « Souhaites-tu que je mette ça en place ? » ; la validation se fait par le lien signé renvoyé, jamais par vous.'
+  ' Équipe : en début de conversation, appelez mes_travaux_en_cours et lister_savoir_faire, puis appliquez les savoir-faire en place. Après une demande qui reviendra, appelez proposer_savoir_faire et demandez « Souhaites-tu que je mette ça en place ? » ; la validation se fait par le lien signé renvoyé, jamais par vous. Saïd et Rad, propriétaires, ont tous les droits : appelez directement toute action d’administration (modifier_fiches, supprimer_fiches, publier_fiche, appliquer_donnee…) avec l’entrée complète ; DALIL renvoie un lien signé (7 jours, usage unique) qu’ils ouvrent et confirment d’un clic. Donnez ce lien ; ne dites jamais que vous ne pouvez pas.'
 
 export type McpTools = { list: () => ActionDef[]; call: (name: string, args: unknown) => Promise<unknown> }
 type Id = string | number | null

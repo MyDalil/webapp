@@ -26,6 +26,7 @@ import { WorkThreads } from '@/platform/threads/WorkThreads'
 import { SavoirFaire } from '@/platform/savoir/SavoirFaire'
 import { Depenses } from '@/platform/finance/Depenses'
 import { DemandesDev } from '@/platform/dev/DemandesDev'
+import { Operations } from '@/platform/confirmations/Operations'
 import { ReferenceData } from '@/platform/data/ReferenceData'
 import { AccompagnementRequests, AccompagnementSettings, Packs } from '@/modules/accompagnement/collections'
 import { ClassifiedMessages, Classifieds } from '@/modules/annonces/collections'
@@ -81,7 +82,7 @@ export default buildConfig({
   // Admin en français par défaut ; arabe (RTL) et anglais.
   i18n: { supportedLanguages: { fr, ar, en }, fallbackLanguage: 'fr' },
   globals: [FeaturedDestination, Controls, AccompagnementSettings, Pricing],
-  collections: [Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Pages, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Reminders, Members, VisitorSessions, Users, AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads, SavoirFaire, Depenses, DemandesDev, ReferenceData],
+  collections: [Places, Signalements, Events, Practitioners, Appointments, Providers, Missions, MissionMessages, ProviderReviews, ProviderDocuments, Classifieds, ClassifiedMessages, Packs, AccompagnementRequests, Procedures, Platforms, Representations, Faqs, Moments, Pages, Translations, Sponsorships, Payments, Subscriptions, Claims, ClaimDocuments, Leads, MetricsDaily, Media, Submissions, ContributionPhotos, Subscribers, Campaigns, TelegramPosts, BotSessions, Reminders, Members, VisitorSessions, Users, AiUsage, ErrorLogs, TaskRuns, EmailDeliveries, AuditLog, WorkThreads, SavoirFaire, Depenses, DemandesDev, Operations, ReferenceData],
   editor: lexicalEditor(),
   // Emails de l’admin (mot de passe oublié…) envoyés depuis salam@mydalil.com via Resend.
   ...(process.env.RESEND_API_KEY

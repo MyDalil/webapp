@@ -116,6 +116,7 @@ export interface Config {
     'savoir-faire': SavoirFaire;
     depenses: Depense;
     'demandes-dev': DemandesDev;
+    operations: Operation;
     'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -176,6 +177,7 @@ export interface Config {
     'savoir-faire': SavoirFaireSelect<false> | SavoirFaireSelect<true>;
     depenses: DepensesSelect<false> | DepensesSelect<true>;
     'demandes-dev': DemandesDevSelect<false> | DemandesDevSelect<true>;
+    operations: OperationsSelect<false> | OperationsSelect<true>;
     'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1011,6 +1013,7 @@ export interface Practitioner {
   slug?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1342,6 +1345,7 @@ export interface Provider {
   missionsDone?: number | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2613,6 +2617,34 @@ export interface DemandesDev {
   createdAt: string;
 }
 /**
+ * Actions d’administration préparées par l’IA et confirmées d’un clic signé (Telegram, WhatsApp, /admin, lien).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operations".
+ */
+export interface Operation {
+  id: number;
+  titre: string;
+  action: string;
+  entree:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  statut: 'a_confirmer' | 'en_cours' | 'faite' | 'echouee';
+  canal?: string | null;
+  expireLe: string;
+  demandePar?: (number | null) | User;
+  confirmePar?: (number | null) | User;
+  resultat?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Données de référence du site (communes, liste des pages, en-tête et pied de page…). Modifier = brouillon ; publier = administrateur.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2850,6 +2882,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'demandes-dev';
         value: number | DemandesDev;
+      } | null)
+    | ({
+        relationTo: 'operations';
+        value: number | Operation;
       } | null)
     | ({
         relationTo: 'reference-data';
@@ -3134,6 +3170,7 @@ export interface PractitionersSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3222,6 +3259,7 @@ export interface ProvidersSelect<T extends boolean = true> {
   missionsDone?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4172,6 +4210,23 @@ export interface DemandesDevSelect<T extends boolean = true> {
   issueUrl?: T;
   prUrl?: T;
   demandeePar?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "operations_select".
+ */
+export interface OperationsSelect<T extends boolean = true> {
+  titre?: T;
+  action?: T;
+  entree?: T;
+  statut?: T;
+  canal?: T;
+  expireLe?: T;
+  demandePar?: T;
+  confirmePar?: T;
+  resultat?: T;
   updatedAt?: T;
   createdAt?: T;
 }
