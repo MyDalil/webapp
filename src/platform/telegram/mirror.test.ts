@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 const controls = { killSwitch: 'off', telegramEnabled: true, notifyRecipients: [] as unknown[] }
 vi.mock('@/platform/controls/Controls', () => ({ getControls: async () => controls }))
-vi.mock('@/platform/http', () => ({ payload: async () => ({}) }))
+vi.mock('@/platform/http', () => ({ payload: async () => p }))
 const api = vi.fn(async (..._a: unknown[]) => ({ ok: true as const, result: {} }))
 vi.mock('./send', () => ({ botToken: () => 'jeton', telegramApi: (...a: unknown[]) => api(...a) }))
 
-const { mirrorToOwner } = await import('./notify')
+const { mirrorToOwner, notifyStaff } = await import('./notify')
 
-/** Comptes : 1 = Rad (admin, Telegram 100), 2 = Saïd (patron, Telegram 200), 3 = sans Telegram. */
-const users: Record<number, { id: number; role: string; telegramId?: string }> = { 1: { id: 1, role: 'admin', telegramId: '100' }, 2: { id: 2, role: 'patron', telegramId: '200' }, 3: { id: 3, role: 'admin' } }
+/** Comptes : 1 = Rad et 2 = Saïd, tous deux patrons (propriétaires), Telegram 100 et 200 ; 3 = sans Telegram. */
+const users: Record<number, { id: number; role: string; telegramId?: string }> = { 1: { id: 1, role: 'patron', telegramId: '100' }, 2: { id: 2, role: 'patron', telegramId: '200' }, 3: { id: 3, role: 'admin' } }
 const p = {
   findByID: async ({ id }: { id: number }) => users[id] ?? null,
   find: async () => ({ docs: Object.values(users).filter((u) => u.role === 'patron' && u.telegramId) }),
@@ -39,9 +39,15 @@ describe('miroir Telegram : continuité sur tous les appareils du compte', () =>
     expect(await mirrorToOwner(p, 1, [{ text: 'x' }])).toBe(0)
     expect(api).not.toHaveBeenCalled()
   })
-  it('skipIfNotified : pas de doublon pour un destinataire des notifications de l’équipe', async () => {
-    expect(await mirrorToOwner(p, 2, [{ text: 'x' }], { skipIfNotified: true })).toBe(0)
-    expect(await mirrorToOwner(p, 1, [{ text: 'x' }], { skipIfNotified: true })).toBe(1)
+  it('notifications de l’équipe : chaque patron reçoit celles de l’autre, jamais les siennes', async () => {
+    await notifyStaff('Rad lance « Publier »', { exceptUserId: 1 })
+    expect(sent().map((m) => m.chat_id)).toEqual(['200'])
+    api.mockClear()
+    await notifyStaff('Saïd lance « Publier »', { exceptUserId: 2 })
+    expect(sent().map((m) => m.chat_id)).toEqual(['100'])
+    api.mockClear()
+    await notifyStaff('Tâche du jour')
+    expect(sent().map((m) => m.chat_id).sort()).toEqual(['100', '200'])
   })
   it('Telegram en panne : aucune erreur levée', async () => {
     api.mockRejectedValueOnce(new Error('réseau'))

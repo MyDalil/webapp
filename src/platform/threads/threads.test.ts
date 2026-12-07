@@ -33,7 +33,7 @@ const mirror = vi.fn(async (..._a: unknown[]) => 1)
 vi.mock('@/platform/telegram/notify', () => ({ mirrorToOwner: (...a: unknown[]) => mirror(...a), MIRROR_LABEL: { mcp: '🤖 IA (MCP)' } }))
 
 const { threadActions } = await import('./actions')
-const { currentThread, record, traceAction } = await import('./store')
+const { clearPending, currentThread, record, traceAction } = await import('./store')
 const act = (n: string) => threadActions.find((a) => a.name === n)!
 const ctx = (channel: string, userId = 1, role: 'patron' | 'editor' = 'patron'): ActionContext => ({ principal: { kind: 'staff', userId, role, name: 'Saïd' }, channel: channel as never, actionId: 'a', lang: 'fr' })
 
@@ -83,5 +83,22 @@ describe('continuité multi-canal : le travail appartient au compte, pas au chat
     expect(mirror).toHaveBeenCalledWith(fake, 1, [{ text: '🤖 IA (MCP) · Claudescript : Rad demande les fiches sans téléphone à Oran ; 12 trouvées.' }])
     await expect(act('noter_au_fil').run({ resume: '   ' }, ctx('mcp'))).rejects.toThrow('Résumé vide')
     await expect(act('noter_au_fil').run({ resume: 'x' }, { ...ctx('mcp'), principal: { kind: 'public' } })).rejects.toThrow('équipe')
+  })
+  it('chacun ses discussions : Saïd et Rad (patrons) ont chacun leur fil ; l’un lit celui de l’autre sans le reprendre ni le clore', async () => {
+    const rad = await currentThread(fake as never, 1, 'telegram', 'Fiches Oran')
+    const said = await currentThread(fake as never, 2, 'mcp', 'Canal Telegram')
+    expect(rad.id).not.toBe(said.id)
+    const mine = (await act('mes_travaux_en_cours').run({}, ctx('mcp', 1))) as { fils: { id: number }[] }
+    expect(mine.fils.map((f) => f.id)).toEqual([rad.id])
+    await expect(act('voir_travail').run({ id: said.id }, ctx('telegram', 1))).resolves.toMatchObject({ id: said.id })
+    await expect(act('reprendre_travail').run({ id: said.id }, ctx('telegram', 1))).rejects.toThrow(/propres discussions/)
+    await expect(act('terminer_travail').run({ id: said.id }, ctx('telegram', 1))).rejects.toThrow(/propres discussions/)
+    expect((await currentThread(fake as never, 2, 'mcp')).id).toBe(said.id)
+  })
+  it('publication faite par l’autre patron : la demande en attente disparaît aussi du fil de celui qui l’a préparée', async () => {
+    await traceAction(fake as never, 1, 'mcp', { title: 'Créer un brouillon', summary: 'ok', ok: true, ref: 'places-12', link: 'https://www.mydalil.com/api/confirmer?d=x' })
+    await clearPending(fake as never, 'places-12')
+    const rad = await currentThread(fake as never, 1, 'mcp')
+    expect(rad.pending).toEqual([])
   })
 })

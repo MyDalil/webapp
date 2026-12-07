@@ -30,7 +30,7 @@ async function channelPost(ctx: Parameters<ActionDef['run']>[1], data: { title: 
     await p.update({ collection: 'telegram-posts', id: post.id, req, overrideAccess: false, data: { status: 'scheduled' } as never })
     return { id: post.id, etat: 'publication en cours' }
   }
-  return { id: post.id, etat: 'brouillon — en attente de la décision de Saïd' }
+  return { id: post.id, etat: 'brouillon — en attente de la décision d’un patron (propriétaire)' }
 }
 
 export const actions: ActionDef[] = [
@@ -155,7 +155,7 @@ export const actions: ActionDef[] = [
       requireRole(ctx, 'admin')
       if (input.id != null) {
         const patron = ctx.principal.kind === 'staff' && ctx.principal.role === 'patron'
-        if (!patron) return { id: input.id, etat: 'brouillon — seul Saïd publie sur le canal' }
+        if (!patron) return { id: input.id, etat: 'brouillon — seul un patron (propriétaire) publie sur le canal' }
         const p = await getPayload()
         await p.update({ collection: 'telegram-posts', id: input.id, req: await staffReq(p, ctx), overrideAccess: false, data: { status: 'scheduled' } as never })
         return { id: input.id, etat: 'publication en cours' }

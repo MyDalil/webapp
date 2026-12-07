@@ -154,7 +154,7 @@ export const savoirActions: ActionDef[] = [
     run: async (i: { id: number }, ctx) => {
       const doc = await decide(ctx, i.id, ['propose'], 'refuse')
       const ref = confirmRef('valider_savoir_faire', { id: doc.id })
-      if (ref && ctx.principal.kind === 'staff') await clearPending(await payload(), ctx.principal.userId, ref).catch(() => null)
+      if (ref && ctx.principal.kind === 'staff') await clearPending(await payload(), ref).catch(() => null)
       return { summary: `Refusé : « ${doc.titre} » (n° ${doc.id}). Je ne le reproposerai pas.`, savoirFaire: view(doc) }
     },
   },

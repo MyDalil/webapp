@@ -92,7 +92,7 @@ export function actionsFor(principal: Principal): ActionDef[] {
 
 const run = createRunner({
   actions: allActions,
-  notify: (text, opts) => notifyStaff(text, opts),
+  notify: (text, opts) => notifyStaff(text, { actionId: opts.actionId, exceptUserId: opts.userId }),
   async audit({ def, ctx, ok, summary, consumed }) {
     // Écriture réussie déjà tracée par Payload (la ligne de la fiche porte l’identifiant de l’action) : rien à ajouter.
     if (ok && consumed) return
@@ -108,13 +108,13 @@ const run = createRunner({
     const p = await payload()
     // Brouillon d’un rédacteur ou d’une IA : lien « Publier » en attente. Publication faite : l’attente est levée.
     const draft = def.access !== 'admin' ? docRef : null
-    if (def.access === 'admin' && ok && docRef) await clearPending(p, ctx.principal.userId, docRef)
+    if (def.access === 'admin' && ok && docRef) await clearPending(p, docRef)
     await traceAction(p, ctx.principal.userId, ctx.channel, { title: def.title, summary, ok, ref: draft ?? docRef, link: draft ? confirmUrl('p', draft) : null })
     // Écriture directe hors Telegram (outil MCP appelé par une IA, lien signé ouvert dans /admin) : copie dans la
     // conversation Telegram du compte. Un tour d’orchestrateur (`agent`) est recopié en entier par `converse`.
     if ((ctx.channel === 'mcp' || ctx.channel === 'admin') && !ctx.agent) {
       const data = draft ? signCallback('p', draft) : null
-      await mirrorToOwner(p, ctx.principal.userId, [{ text: `${MIRROR_LABEL[ctx.channel]} · ${ok ? '' : 'échec : '}${def.title} — ${summary}${draft ? `\nBrouillon ${draft}` : ''}`, buttons: data ? [[{ text: 'Publier', data }]] : undefined }], { skipIfNotified: true })
+      await mirrorToOwner(p, ctx.principal.userId, [{ text: `${MIRROR_LABEL[ctx.channel]} · ${ok ? '' : 'échec : '}${def.title} — ${summary}${draft ? `\nBrouillon ${draft}` : ''}`, buttons: data ? [[{ text: 'Publier', data }]] : undefined }])
     }
   },
 })

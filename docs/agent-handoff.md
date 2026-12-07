@@ -1,3 +1,12 @@
+# Reprise — 7 décembre 2026 (fin)
+
+## Deux propriétaires, chacun ses discussions — même branche
+- Demande de Rad : Saïd et Rad ont chacun leurs discussions (Telegram, IA, WhatsApp) ; tous deux propriétaires, tous les droits.
+- Existant confirmé : fil, mémoire et miroir par compte ; identification nominative sur chaque porte (Telegram et WhatsApp par identifiant, MCP par clé ou OAuth, /admin par session). Tous les droits = rôle `patron`.
+- Fait : notifications sans l’auteur (`exceptUserId`) ; reprendre/terminer limités à son fil ; demandes en attente retirées partout après confirmation ; textes « Saïd seul » → « patron (propriétaire) » ; code mort `chatIdsOf`/`sendTelegram` supprimé.
+- Vérifié en local : `pnpm check` OK ; `pnpm test` 729 tests OK ; ESLint OK.
+- À faire par Saïd (aucun code ne le fait à sa place) : /admin › Comptes › compte de Rad › Rôle « Patron (propriétaire) » › Enregistrer. Puis chacun vérifie son identifiant Telegram et son numéro WhatsApp sur son propre compte.
+
 # Reprise — 7 décembre 2026 (suite)
 
 ## Continuité Telegram ↔ téléphone ↔ /admin ↔ WhatsApp ↔ MCP — même branche

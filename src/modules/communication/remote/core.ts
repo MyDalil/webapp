@@ -531,7 +531,7 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
   // Usage unique : la signature est consommée au premier clic valide (anti-rejeu, 7 jours).
   if ((await hit('remote-click', cb.sig, 1, 7 * 24 * 3600 + 300).catch(() => 1)) > 0) return { ok: false, text: 'Déjà utilisé.' }
   const done = async (r: SignedResult) => {
-    if (r.ok) await clearPending(payload, principal.userId, cb.ref).catch(() => null)
+    if (r.ok) await clearPending(payload, cb.ref).catch(() => null)
     return r
   }
   if (cb.op === 't') {
