@@ -150,6 +150,16 @@ export function confirmRef(name: string, input: Record<string, unknown>): string
   return ref.length <= 38 ? ref : null
 }
 
+/**
+ * Demande gardée (7 déc. 2026) : toute action d’administration dont l’entrée ne tient pas dans une référence courte
+ * (email, texte, plusieurs champs) est rangée dans la collection `confirmations` ; le bouton porte « p-<numéro> ».
+ */
+export const pendingRef = (id: number) => `p-${id}`
+export function readPendingRef(ref: string): number | null {
+  const m = /^p-(\d{1,12})$/.exec(ref)
+  return m ? Number(m[1]) : null
+}
+
 export function readConfirmRef(ref: string): { name: string; input: Record<string, unknown> } | null {
   const bare = /^([a-z])(?:-([a-z]+))?$/.exec(ref)
   if (bare) {

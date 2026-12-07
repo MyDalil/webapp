@@ -8,7 +8,9 @@ import { MAX_CSV_BYTES, MAX_CSV_LABEL } from '@/platform/ops/csv'
 import { SITE } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
-import { confirmRef, confirmUrl, readCallback, readConfirmRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
+import { confirmRef, confirmUrl, pendingRef, readCallback, readConfirmRef, readPendingRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
+import { closeConfirm, holdConfirm, takeConfirm } from '@/platform/confirmations/store'
+import { inputSummary } from '@/platform/confirmations/summary'
 import { MIRROR_LABEL, mirrorToOwner } from '@/platform/telegram/notify'
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
 import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
@@ -137,7 +139,7 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
   const run = async (a: ActionDef, input: Record<string, unknown>) => {
     if (needsClick(a)) {
       if (principal.kind !== 'staff' || !isPublisher(principal)) return reply('Réservé aux comptes patron et admin.')
-      const ask = askConfirm(a, input)
+      const ask = await askOrHold(payload, principal, a, input)
       return reply(ask.text, ask.buttons)
     }
     const c = ctx()
@@ -146,7 +148,7 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
       if (a.readOnly) return reply(formatOutcome(result))
       const ref = docRef(result) ?? c.actionId
       const link = docRef(result) && isPublisher(principal) ? confirmUrl('p', ref) : null
-      return reply(`Brouillon : ${a.title}\n${formatOutcome(result)}\n\nRéf. ${ref}${link ? `\nLien de publication (tout appareil, 7 jours) : ${link}` : ''}`, docRef(result) ? draftButtons(ref, principal) : undefined)
+      return reply(`Brouillon : ${a.title}\n${formatOutcome(result)}${link ? `\nAutre appareil : ${link}` : ''}`, docRef(result) ? draftButtons(ref, principal) : undefined)
     } catch (e) {
       return reply(`Refusé : ${errText(e)}`)
     }
@@ -237,15 +239,32 @@ const confirmLabel = (name: string) => (name === 'envoyer_reponse_signalement' ?
  * Confirmation humaine d’une action d’administration : bouton signé (Telegram, WhatsApp) ET lien signé (tout appareil,
  * toute IA). Publier une fiche passe par le bouton « p » (garde « fiche modifiée depuis »).
  */
-export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<string, unknown>): { text: string; buttons?: Button[][]; link: string | null; ref: string | null } {
+export function askConfirm(a: Pick<ActionDef, 'name' | 'title'>, input: Record<string, unknown>, held?: { id: number; detail: string }): { text: string; buttons?: Button[][]; link: string | null; ref: string | null } {
   if (a.name === 'valider_savoir_faire') return askSavoir(a.title, input)
   const publish = a.name === 'publier_fiche' && typeof input.collection === 'string' && Number.isInteger(input.id)
   const op: CallbackOp = publish ? 'p' : 'x'
-  const ref = publish ? `${input.collection}-${input.id}` : confirmRef(a.name, input)
+  const ref = publish ? `${input.collection}-${input.id}` : (confirmRef(a.name, input) ?? (held ? pendingRef(held.id) : null))
   const data = ref ? signCallback(op, ref) : null
   const link = ref ? confirmUrl(op, ref) : null
-  if (data) return { text: `À confirmer : ${a.title} (${ref}).${link ? `\nOu par lien (tout appareil, 7 jours, usage unique) : ${link}` : ''}`, buttons: [[{ text: confirmLabel(a.name), data }]], link, ref }
+  const what = held?.detail ? `${a.title} — ${held.detail}` : a.title
+  if (data) return { text: `À confirmer : ${what}.${link ? `\nAutre appareil : ${link}` : ''}`, buttons: [[{ text: confirmLabel(a.name), data }]], link, ref }
   return { text: ref ? SIGNING_OFF : `« ${a.title} » se fait dans /admin : ${SITE}/admin`, link: null, ref }
+}
+
+/**
+ * Confirmation de toute action d’administration (7 déc. 2026) : référence courte quand l’entrée s’y prête, sinon
+ * demande gardée dans `confirmations` (email, texte, plusieurs champs), bouton « p-<numéro> ».
+ */
+export async function askOrHold(payload: Payload, principal: Extract<Principal, { kind: 'staff' }>, a: Pick<ActionDef, 'name' | 'title'>, input: Record<string, unknown>) {
+  const short = a.name === 'valider_savoir_faire' || (a.name === 'publier_fiche' && typeof input.collection === 'string' && Number.isInteger(input.id)) || confirmRef(a.name, input)
+  if (short) return askConfirm(a, input)
+  const detail = inputSummary(input)
+  try {
+    const id = await holdConfirm(payload, { action: a.name, input, titre: `${a.title}${detail ? ` — ${detail}` : ''}`, userId: principal.userId })
+    return askConfirm(a, input, { id, detail })
+  } catch {
+    return askConfirm(a, input)
+  }
 }
 
 /**
@@ -261,7 +280,7 @@ export function askSavoir(titre: string, input: Record<string, unknown>): { text
   if (!yes) return { text: ref ? SIGNING_OFF : `Savoir-faire à valider dans /admin : ${SITE}/admin/collections/savoir-faire`, link: null, ref }
   const row: Button[] = [{ text: '✅ Oui, mets-le en place', data: yes }]
   if (nope) row.push({ text: 'Non', data: nope })
-  return { text: `Souhaites-tu que je mette ça en place ?\n« ${titre} » (n° ${String(input.id)})${link ? `\nOu par lien (tout appareil, 7 jours, usage unique) : ${link}` : ''}`, buttons: [row], link, ref }
+  return { text: `Souhaites-tu que je mette ça en place ?\n« ${titre} » (n° ${String(input.id)})${link ? `\nAutre appareil : ${link}` : ''}`, buttons: [row], link, ref }
 }
 
 /** Savoir-faire validés utiles pour ce message (jamais bloquant : liste vide en cas d’erreur). */
@@ -383,7 +402,7 @@ async function deliver(payload: Payload, channel: Channel, principal: Extract<Pr
   for (const ref of outcome.drafts) {
     const link = isPublisher(principal) ? confirmUrl('p', ref) : null
     if (link) pending.push({ label: `Publier ${ref}`, link, ref })
-    last = await reply(`Brouillon ${ref} à relire.${link ? `\nLien de publication (tout appareil, 7 jours) : ${link}` : ''}`, draftButtons(ref, principal))
+    last = await reply(`Brouillon à relire.${link ? `\nAutre appareil : ${link}` : ''}`, draftButtons(ref, principal))
   }
   for (const r of outcome.results) {
     const proposal = (r as { reponseProposee?: unknown; signalement?: unknown } | null)?.reponseProposee
@@ -394,7 +413,7 @@ async function deliver(payload: Payload, channel: Channel, principal: Extract<Pr
       last = await reply(`« ${c.title} » : réservé aux comptes patron et admin.`)
       continue
     }
-    const ask = askConfirm(c, c.input)
+    const ask = await askOrHold(payload, principal, c, c.input)
     if (ask.link && ask.ref) pending.push({ label: c.title, link: ask.link, ref: ask.ref })
     last = await reply(ask.text, ask.buttons)
   }
@@ -546,6 +565,21 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
     }
   }
   const actions = deps.actionsFor(principal)
+  const heldId = cb.op === 'x' ? readPendingRef(cb.ref) : null
+  if (heldId) {
+    const held = await takeConfirm(payload, heldId)
+    const def = held ? actions.find((x) => x.name === held.action) : undefined
+    if (!held || !def) return { ok: false, text: 'Demande expirée ou déjà traitée.' }
+    try {
+      const result = await deps.runAction(def.name, fitInput(def, { ...held.input, confirmer: true }), ctx())
+      await closeConfirm(payload, heldId, true, formatOutcome(result)).catch(() => null)
+      const follow = reportFollowUp(result)
+      return done({ ok: true, text: `Fait : ${def.title}.\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
+    } catch (e) {
+      await closeConfirm(payload, heldId, false, errText(e)).catch(() => null)
+      return { ok: false, text: `Refusé : ${errText(e)}` }
+    }
+  }
   if (cb.op === 'x') {
     const def = confirmed ? actions.find((x) => x.name === confirmed.name) : undefined
     if (!confirmed || !def) return { ok: false, text: 'Bouton expiré ou action indisponible.' }
