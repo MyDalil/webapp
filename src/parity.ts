@@ -12,14 +12,14 @@ const PRIVE = 'Données privées de membres : jamais pilotées à distance.'
 const PAYLOAD = 'Table interne de Payload.'
 
 export const PARITY: Record<string, Parity> = {
-  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'publier_fiche', 'rejeter_fiche', 'importer_csv'] },
+  places: { actions: ['chercher_lieu', 'chercher_ecole', 'voir_fiche', 'creer_brouillon_lieu', 'modifier_brouillon', 'recenser_fiches', 'modifier_fiches', 'supprimer_fiches', 'restaurer_corbeille', 'publier_fiche', 'rejeter_fiche', 'importer_csv'] },
   signalements: { actions: ['traiter_signalement', 'modifier_signalement', 'envoyer_reponse_signalement'] },
-  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'publier_fiche', 'rejeter_fiche'] },
+  practitioners: { actions: ['chercher_praticien', 'voir_praticien', 'recenser_fiches', 'modifier_fiches', 'supprimer_fiches', 'restaurer_corbeille', 'publier_fiche', 'rejeter_fiche'] },
   appointments: { actions: ['creneaux_praticien'] },
-  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'publier_fiche', 'rejeter_fiche'] },
-  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'publier_fiche', 'rejeter_fiche'] },
-  procedures: { actions: ['chercher_demarche', 'voir_demarche', 'publier_fiche'] },
-  representations: { actions: ['chercher_consulat', 'publier_fiche'] },
+  providers: { actions: ['chercher_prestataire', 'voir_prestataire', 'recenser_fiches', 'modifier_fiches', 'supprimer_fiches', 'restaurer_corbeille', 'publier_fiche', 'rejeter_fiche'] },
+  classifieds: { actions: ['chercher_annonce', 'voir_annonce', 'recenser_fiches', 'modifier_fiches', 'publier_fiche', 'rejeter_fiche'] },
+  procedures: { actions: ['chercher_demarche', 'voir_demarche', 'recenser_fiches', 'modifier_fiches', 'publier_fiche', 'rejeter_fiche'] },
+  representations: { actions: ['chercher_consulat', 'recenser_fiches', 'modifier_fiches', 'publier_fiche', 'rejeter_fiche'] },
   translations: { actions: ['traduire'] },
   sponsorships: { actions: ['demandes_sponsoring', 'activer_sponsoring', 'refuser_sponsoring'] },
   payments: { actions: ['paiements_en_attente', 'valider_paiement'] },
@@ -33,6 +33,7 @@ export const PARITY: Record<string, Parity> = {
   depenses: { actions: ['noter_depense', 'valider_depense', 'arreter_depense', 'lister_depenses', 'rapport_financier', 'importer_couts'] },
   'demandes-dev': { actions: ['proposer_developpement', 'lancer_developpement', 'demandes_developpement', 'prendre_demande_dev', 'livrer_demande_dev'] },
   'savoir-faire': { actions: ['proposer_savoir_faire', 'valider_savoir_faire', 'refuser_savoir_faire', 'retirer_savoir_faire', 'lister_savoir_faire'] },
+  operations: { actions: ['executer_operation'] },
   'work-threads': { actions: ['mes_travaux_en_cours', 'voir_travail', 'reprendre_travail', 'terminer_travail', 'lien_de_confirmation'] },
   'error-logs': { actions: ['etat_du_site', 'controle_securite'] },
   'task-runs': { exception: JOURNAL },

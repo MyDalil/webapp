@@ -100,7 +100,7 @@ export const threadActions: ActionDef[] = [
   {
     name: 'lien_de_confirmation',
     title: 'Lien de confirmation signé',
-    description: 'Prépare un lien de confirmation signé pour une action que seul un humain valide (publier une fiche, envoyer la réponse d’un signalement, newsletter, canal, restauration, abonnement, paiement). L’IA ne publie jamais : elle donne ce lien ; un compte patron ou admin connecté à /admin l’ouvre et clique « Confirmer ». Usage unique, 7 jours, refusé si la fiche a changé entre-temps.',
+    description: 'Prépare un lien de confirmation signé pour une action que seul un humain valide (publier une fiche, envoyer la réponse d’un signalement, newsletter, canal, restauration, abonnement, paiement). L’IA ne publie jamais : elle donne ce lien ; un compte patron ou admin connecté à /admin l’ouvre et clique « Confirmer ». Usage unique, 7 jours, refusé si la fiche a changé entre-temps. Toute autre action d’administration (modifier_fiches, supprimer_fiches, appliquer_donnee…) : appelez-la directement, elle renvoie son propre lien.',
     module: 'platform',
     access: 'staff',
     readOnly: true,

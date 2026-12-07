@@ -1,3 +1,16 @@
+# Reprise — 7 décembre 2026
+
+## Bot : Saïd et Rad pilotent tout (praticiens et toute action d’administration) — branche `claude/peaceful-allen-z54gb9` (depuis `preview` 0e1a4f0)
+
+- Constat (capture de Saïd) : « Je ne peux pas supprimer définitivement les praticiens… seulement suspendre… à valider par un administrateur ».
+- Causes vérifiées : (1) catalogue d’outils de l’agent coupé à 30 000 caractères pour 55 309 réels : 47 outils sur 91 invisibles ; (2) aucune action de suppression ni de modification en lot des praticiens ; (3) toute action d’administration dont l’entrée ne tient pas dans un bouton (motif, champs, liste) renvoyait vers /admin, et le motif de `rejeter_fiche` était perdu au clic ; (4) la consigne ignorait que l’interlocuteur est administrateur.
+- Fait (code) : `catalogueOf` (une ligne par outil, tous présents : 87 outils, 28 404 caractères) ; consigne de l’agent + nom et rôle de l’interlocuteur ; `src/platform/confirmations/` (collection `operations`, `confirmationFor`, `executer_operation`, code signé `y`) ; `askConfirmFor` (Telegram, WhatsApp, /admin) ; MCP : action d’administration non confirmée → lien signé ; `recenser_fiches`, `modifier_fiches`, `supprimer_fiches` (annuaire) ; corbeille 30 jours sur practitioners et providers ; `purgeTrash` fiche par fiche ; page /api/confirmer décrit l’opération.
+- Migration additive `20261207_092251_operations_corbeille_fiches` (table `operations`, colonnes `deleted_at`).
+- Vérifié en local (Postgres 16 + PostGIS, base migrée depuis zéro) : `pnpm check` OK ; `pnpm test` 110 fichiers / 713 tests OK ; ESLint 0 erreur sur les fichiers touchés ; script local sur vraie base : 18/18 (recensement, refus sans clic, opération y-, suppression en corbeille, usage unique, restauration, modification en lot, motif gardé, MCP = lien sans exécution, index de recherche nettoyé, catalogue complet).
+- Non vérifié : tour réel avec l’IA (passerelle Vercel), boutons Telegram et WhatsApp réels, e2e (CI), preview.
+- Écart connu, hors périmètre : `restoreFromTrash` écrit une ligne d’audit avec un actionId déjà pris (erreur journalisée, restauration faite). Tâche proposée à part.
+- Prochaine action : CI de la PR vers `preview`, essai sur preview par Saïd (« supprime les praticiens démo » → bouton Confirmer), puis promotion vers `main` sur feu vert de Rad.
+
 # Reprise — 5 décembre 2026 (nuit)
 
 ## Colonne vertébrale du pilotage — branche `colonne-vertebrale` (depuis `preview` 46ec13f)

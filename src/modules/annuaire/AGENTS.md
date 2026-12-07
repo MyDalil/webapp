@@ -7,6 +7,7 @@ Les adresses de DALIL : fiches, secteurs, carte, pages /annuaire, /annuaire/[sec
 
 ## Contenu du module
 - Collection `places` (Adresses) — `Places.ts`, champs Fiche / Localisation / Contacts & horaires ; l’onglet Vérification vient de `confiance`.
+- `fiches.ts` (carte des fiches pilotées : statut, nom, corbeille, chemin) + `actionsFiches.ts` (7 déc. 2026) : `recenser_fiches` (tous statuts, total par statut, filtres), `modifier_fiches` et `supprimer_fiches` (administrateur, un clic signé, 200 fiches au plus ; corbeille 30 jours pour adresses, praticiens, prestataires).
 - `queries.ts` : lecture des fiches publiées (brouillons via Aperçu), position exacte ou approximative (centre-ville).
 - `listings.ts/json` : 10 adresses reprises du prototype (seed initial).
 - `photos.ts` : règles d’affichage des photos d’une fiche (couverture, galerie, crédit) ; `photosLibres.ts` : tâche quotidienne qui copie les photos libres dans la médiathèque, crédit et licence conservés (testée, `photosLibres.test.ts`).
