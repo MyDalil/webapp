@@ -4,14 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from '@/platform/ui/Link'
 import { MicButton } from '@/platform/ui/MicButton'
 import { lazyBg } from '@/platform/ui/lazyBg'
-import type { Topic } from '../officiel/topics'
 
 export type BrowserItem = { slug: string; title: string; summary: string; online: boolean; onlineUrl: string | null; platform: string | null; where: string | null; audience: string[] }
 type Aud = '' | 'residents' | 'diaspora' | 'etrangers'
 const AUD: [Aud, string][] = [['', 'Toutes les situations'], ['residents', 'Je vis en Algérie'], ['diaspora', 'Je vis à l’étranger'], ['etrangers', 'Étranger en Algérie']]
 const KEY = 'dalil-situation'
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const host = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 
 /** Démarches d’un thème groupées par sujet (3 visibles par sujet), filtres situation, en ligne et texte. */
 type T = { key: string; title: string; sub: string; match: string; photo: string; tone: string }

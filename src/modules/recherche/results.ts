@@ -177,7 +177,7 @@ export async function suggest(q: string, prefer: string | null = null): Promise<
   // Praticiens : premier créneau libre (au plus 4 lectures d’agenda ; réponse gardée 5 min par le CDN).
   const slots = await nextFreeSlots(rows.filter((h) => h.type === 'praticien').map((h) => h.id)).catch(() => ({}) as Record<string, string>)
   const withSlots = rows.map((h) => (h.type === 'praticien' && slots[h.id] ? { ...h, slot: slots[h.id] } : h))
-  const chips = withRelated(dedupeCategories(cats)).filter((h) => !hitOff(h, off)).slice(0, 4).map((h) => localizeHit(h, place.wilaya, place.label))
+  const chips = withRelated(dedupeCategories(cats)).filter((h) => !hitOff(h, off)).slice(0, 4).map((h) => localizeHit(h, place.wilaya))
   return { items: [...chips, ...withSlots], place: place.wilaya ? place.label : null }
 }
 
@@ -212,7 +212,7 @@ export function dedupeCategories(hits: SearchHit[]): SearchHit[] {
 }
 
 /** Catégorie trouvée avec un lieu : le lien ouvre directement la catégorie dans cette wilaya. */
-export function localizeHit(h: SearchHit, wilaya: string | null, label: string | null): SearchHit {
+export function localizeHit(h: SearchHit, wilaya: string | null): SearchHit {
   if (!wilaya || (h.type !== 'categorie' && h.type !== 'rubrique')) return h
   if (h.id.startsWith('annuaire:') && h.type === 'categorie') return { ...h, url: `${h.url}/${wilayaSlug(wilaya)}` }
   if (/^\/(praticiens|services|annonces)/.test(h.url)) return { ...h, url: `${h.url}${h.url.includes('?') ? '&' : '?'}wilaya=${wilaya}` }

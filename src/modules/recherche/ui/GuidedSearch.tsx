@@ -86,29 +86,19 @@ type SpeechCtor = new () => {
 
 export function GuidedSearch({ guides, initialQuery = '', compact = false }: { guides: Guide[]; initialQuery?: string; compact?: boolean }) {
   const [query, setQuery] = useState(initialQuery)
-  const [file, setFile] = useState<{ name: string; text: string } | null>(null)
   const [status, setStatus] = useState('')
-  const [reading, setReading] = useState(false)
   const [listening, setListening] = useState(false)
   const [result, setResult] = useState<Result | null>(() => (initialQuery ? orient(initialQuery, guides) : null))
   const textRef = useRef<HTMLTextAreaElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   const recRef = useRef<InstanceType<SpeechCtor> | null>(null)
   const headRef = useRef<HTMLHeadingElement>(null)
-  const seq = useRef(0)
 
   useEffect(() => {
     setQuery(initialQuery)
     setResult(initialQuery ? orient(initialQuery, guides) : null)
   }, [initialQuery, guides])
 
-  useEffect(() => {
-    const s = seq
-    return () => {
-      s.current++
-      recRef.current?.abort()
-    }
-  }, [])
+  useEffect(() => () => recRef.current?.abort(), [])
 
   function dictate() {
     if (listening) {
@@ -145,47 +135,11 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
     }
   }
 
-  async function readFile(f?: File) {
-    if (!f) return
-    const id = ++seq.current
-    setStatus('')
-    setFile(null)
-    if (f.size > 5 * 1024 * 1024) return setStatus('Choisissez un document de moins de 5 Mo.')
-    if (!/\.(pdf|txt|md|csv)$/i.test(f.name)) return setStatus('Formats acceptés : PDF avec texte, TXT, MD et CSV.')
-    setReading(true)
-    try {
-      let text = ''
-      if (/\.pdf$/i.test(f.name)) {
-        const pdfjs = await import('pdfjs-dist')
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
-        const task = pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) })
-        try {
-          const doc = await task.promise
-          for (let p = 1; p <= Math.min(doc.numPages, 12) && text.length < 8000; p++) {
-            const c = await (await doc.getPage(p)).getTextContent()
-            text += c.items.map((i) => ('str' in i ? i.str : '')).join(' ') + '\n'
-          }
-        } finally {
-          await task.destroy()
-        }
-      } else text = await f.text()
-      if (id !== seq.current) return
-      if (!text.trim()) throw new Error('Ce document ne contient pas de texte lisible. Pour un scan, copiez les passages utiles dans votre demande.')
-      setFile({ name: f.name, text: text.slice(0, 8000) })
-      setStatus('Document lu dans cette page : ses premiers passages serviront à trouver les guides utiles. Il n’est ni téléversé ni enregistré.')
-    } catch (e) {
-      if (id === seq.current) setStatus(e instanceof Error && e.message.startsWith('Ce document') ? e.message : 'Impossible de lire ce document. Essayez un fichier texte ou copiez le passage utile.')
-    } finally {
-      if (id === seq.current) setReading(false)
-      if (fileRef.current) fileRef.current.value = ''
-    }
-  }
-
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!query.trim() && !file) return textRef.current?.focus()
+    if (!query.trim()) return textRef.current?.focus()
     recRef.current?.stop()
-    setResult(orient(`${query}\n${file?.text ?? ''}`, guides))
+    setResult(orient(query, guides))
     setStatus('')
     const url = new URL(window.location.href)
     if (url.pathname === '/recherche') {
@@ -203,34 +157,14 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
           Décrivez votre recherche
         </label>
         <textarea ref={textRef} id={id} value={query} onChange={(e) => setQuery(e.target.value)} maxLength={4000} rows={2} placeholder="Une sortie en famille demain, un restaurant, une école près de chez moi…" />
-        {file && (
-          <div className="search-file">
-            <span>{file.name}</span>
-            <button
-              type="button"
-              aria-label="Retirer le document"
-              onClick={() => {
-                seq.current++
-                setFile(null)
-                setStatus('')
-              }}
-            >
-              ×
-            </button>
-            <details>
-              <summary>Voir le texte retenu</summary>
-              <pre>{file.text}</pre>
-            </details>
-          </div>
-        )}
         <div className="composer-toolbar">
           <div>
             <button type="button" className={`composer-icon ${listening ? 'recording' : ''}`} aria-label={listening ? 'Arrêter la dictée' : 'Dicter ma recherche'} aria-pressed={listening} onClick={dictate}>
               <Icon kind="mic" />
             </button>
           </div>
-          <small>{reading ? 'Lecture du document…' : 'Lieux, services, informations et idées'}</small>
-          <button className="composer-submit" aria-label="Trouver les informations utiles" type="submit" disabled={reading || (!query.trim() && !file)}>
+          <small>Lieux, services, informations et idées</small>
+          <button className="composer-submit" aria-label="Trouver les informations utiles" type="submit" disabled={!query.trim()}>
             <Icon kind="send" />
           </button>
         </div>
