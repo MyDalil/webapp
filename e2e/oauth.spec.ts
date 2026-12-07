@@ -109,7 +109,7 @@ test.describe.serial('OAuth : parcours complet @ecriture', () => {
     expect(list.status()).toBe(200)
     const names = ((await list.json()).result.tools as { name: string }[]).map((x) => x.name)
     expect(names).toContain('creer_brouillon_lieu')
-    expect(names).not.toContain('publier_fiche')
+    expect(names).toContain('publier_fiche') // god mode : compte propriétaire (8 déc. 2026)
 
     // Jeton de rafraîchissement : rotation, usage unique (avant le rejeu du code, qui révoque toute la famille).
     const r1 = await request.post('/api/oauth/token', { form: { grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: client.client_id } })
