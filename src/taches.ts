@@ -8,6 +8,7 @@ import { purgeDemoAppointments, reindexPractitioners, santeTaxonomyRows, sendRem
 import { dailyServicesTasks, reindexProviders, servicesTaxonomyRows } from '@/modules/services'
 import { reindexProcedures, reindexRepresentations } from '@/modules/contenus'
 import { purgeMisses } from '@/modules/recherche'
+import { weeklyReport } from '@/modules/pilotage'
 import { expireSponsorships, expireSubscriptions } from '@/modules/pros'
 import { payload } from '@/platform/http'
 import { rebuildIndex } from '@/platform/search/rebuild'
@@ -26,7 +27,8 @@ import type { ActionDef } from '@/platform/actions/types'
  * - QUOTIDIEN : seulement les engagements datés envers les utilisateurs (rappels de rendez-vous de la veille,
  *   publications du canal à échéance, fins d'abonnements et de sponsorisations, clôtures d'annonces et de missions).
  *   Une passe courte par jour (quelques minutes de calcul Neon).
- * - HEBDOMADAIRE (dimanche nuit) : sauvegarde et ménages.
+ * - HEBDOMADAIRE (dimanche nuit) : sauvegarde, ménages, et rapport de la semaine (envoyé seulement s'il s'est passé
+ *   quelque chose ; à la demande : « Qu'est-ce qui s'est passé sur notre site ? » ou /semaine).
  * - À LA DEMANDE (action `lancer_tache`, bouton signé) : traductions manquantes, photos libres, reconstruction de
  *   l'index de recherche, sauvegarde immédiate. Plus aucune passe planifiée pour elles.
  */
@@ -47,6 +49,7 @@ export const TASKS: Record<string, Task> = {
   'photos-proposees': { titre: 'Ménage des photos proposées', run: () => runTask('photos-proposees', purgeContributionPhotos) },
   'limites-de-debit': { titre: 'Ménage des limites de débit', run: () => runTask('limites-de-debit', purgeRateLimits) },
   corbeille: { titre: 'Vidage de la corbeille (30 jours)', run: () => runTask('corbeille', async () => purgeTrash(await payload())) },
+  'rapport-semaine': { titre: 'Rapport de la semaine (si activité)', run: () => runTask('rapport-semaine', async () => weeklyReport(await payload())) },
   'recherches-sans-resultat': { titre: 'Ménage des recherches sans résultat', run: () => runTask('recherches-sans-resultat', async () => purgeMisses(await payload())) },
   'index-recherche': {
     titre: 'Reconstruction de l’index de recherche',
@@ -76,7 +79,7 @@ export const TASKS: Record<string, Task> = {
 }
 
 export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services'] as const
-export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat'] as const
+export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde'] as const
 
 /** Exécute des tâches l'une après l'autre ; une panne n'arrête pas les suivantes. */

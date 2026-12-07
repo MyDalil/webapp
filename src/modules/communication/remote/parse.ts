@@ -18,7 +18,7 @@ export type RemoteCommand =
   | { kind: 'erreur'; message: string }
 
 /** Commandes qui appellent une action du registre avec le reste du message. */
-export type CommandName = 'chercher' | 'fiche' | 'brouillon' | 'csv' | 'controle' | 'newsletter' | 'traduire' | 'restaurer' | 'etat' | 'finir' | 'relancer' | 'bilan' | 'travaux' | 'oubli'
+export type CommandName = 'chercher' | 'fiche' | 'brouillon' | 'csv' | 'controle' | 'newsletter' | 'traduire' | 'restaurer' | 'etat' | 'finir' | 'relancer' | 'bilan' | 'semaine' | 'travaux' | 'oubli'
 
 /**
  * Noms d’actions possibles pour chaque commande, par ordre de préférence. Le premier nom présent dans
@@ -37,6 +37,7 @@ export const COMMAND_ACTIONS: Record<CommandName | 'publier' | 'rejeter' | 'corr
   finir: ['arreter_le_site'],
   relancer: ['relancer_le_site'],
   bilan: ['bilan_du_jour'],
+  semaine: ['rapport_de_la_semaine'],
   travaux: ['mes_travaux_en_cours'],
   oubli: ['terminer_travail'],
   publier: ['publier_fiche'],
@@ -47,7 +48,7 @@ export const COMMAND_ACTIONS: Record<CommandName | 'publier' | 'rejeter' | 'corr
   reponse: ['modifier_signalement'],
 }
 
-const SIMPLE: readonly CommandName[] = ['chercher', 'fiche', 'brouillon', 'csv', 'controle', 'newsletter', 'traduire', 'restaurer', 'etat', 'finir', 'relancer', 'bilan', 'travaux', 'oubli']
+const SIMPLE: readonly CommandName[] = ['chercher', 'fiche', 'brouillon', 'csv', 'controle', 'newsletter', 'traduire', 'restaurer', 'etat', 'finir', 'relancer', 'bilan', 'semaine', 'travaux', 'oubli']
 const REF = /^[A-Za-z0-9-]{1,40}$/
 
 /** Analyse un message. `botName` : nom du bot (sans @), pour accepter « /chercher@DalilBot ». */
@@ -213,7 +214,7 @@ export const AIDE_EQUIPE = [
   '/defi Oran pharmacies — défi wilaya pour le canal (Publier après clic)',
   '/signalement texte reçu — corriger une fiche signalée (seulement les champs fautifs, en brouillon)',
   '/reponse 12 nom@exemple.com — adresse du signaleur du signalement n° 12',
-  '/bilan — bilan du jour · /travaux — mes travaux en cours (tous canaux) · /oubli — clore le fil et repartir de zéro',
+  '/bilan — bilan du jour · /semaine — ce qui s’est passé en 7 jours · /travaux — mes travaux en cours (tous canaux) · /oubli — clore le fil et repartir de zéro',
   'Message libre : l’agent enchaîne les étapes (chercher, lire, préparer). Le travail se reprend dans Claude, ChatGPT ou Gemini (MCP équipe).',
   'Toute écriture crée un brouillon. Publication et envois : bouton ou lien signé, comptes patron et admin seulement.',
 ].join('\n')

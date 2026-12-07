@@ -80,42 +80,42 @@ export interface Config {
     'provider-documents': ProviderDocument;
     classifieds: Classified;
     'classified-messages': ClassifiedMessage;
-    packs: Pack;
     'demandes-accompagnement': DemandesAccompagnement;
+    packs: Pack;
     procedures: Procedure;
-    platforms: Platform;
     representations: Representation;
+    platforms: Platform;
+    pages: Page;
     faqs: Faq;
     moments: Moment;
-    pages: Page;
+    media: Media;
     translations: Translation;
-    sponsorships: Sponsorship;
-    payments: Payment;
+    members: Member;
+    submissions: Submission;
+    'contribution-photos': ContributionPhoto;
+    'visitor-sessions': VisitorSession;
     subscriptions: Subscription;
     claims: Claim;
     'claim-documents': ClaimDocument;
     leads: Lead;
-    'metrics-daily': MetricsDaily;
-    media: Media;
-    submissions: Submission;
-    'contribution-photos': ContributionPhoto;
-    subscribers: Subscriber;
+    sponsorships: Sponsorship;
+    payments: Payment;
     campaigns: Campaign;
+    subscribers: Subscriber;
     'telegram-posts': TelegramPost;
-    'bot-sessions': BotSession;
     rappels: Rappel;
-    members: Member;
-    'visitor-sessions': VisitorSession;
-    users: User;
+    'bot-sessions': BotSession;
+    depenses: Depense;
     'ai-usage': AiUsage;
+    'metrics-daily': MetricsDaily;
+    'demandes-dev': DemandesDev;
+    'savoir-faire': SavoirFaire;
+    'work-threads': WorkThread;
+    users: User;
     'error-logs': ErrorLog;
     'task-runs': TaskRun;
     'email-deliveries': EmailDelivery;
     'audit-log': AuditLog;
-    'work-threads': WorkThread;
-    'savoir-faire': SavoirFaire;
-    depenses: Depense;
-    'demandes-dev': DemandesDev;
     'reference-data': ReferenceDatum;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -140,42 +140,42 @@ export interface Config {
     'provider-documents': ProviderDocumentsSelect<false> | ProviderDocumentsSelect<true>;
     classifieds: ClassifiedsSelect<false> | ClassifiedsSelect<true>;
     'classified-messages': ClassifiedMessagesSelect<false> | ClassifiedMessagesSelect<true>;
-    packs: PacksSelect<false> | PacksSelect<true>;
     'demandes-accompagnement': DemandesAccompagnementSelect<false> | DemandesAccompagnementSelect<true>;
+    packs: PacksSelect<false> | PacksSelect<true>;
     procedures: ProceduresSelect<false> | ProceduresSelect<true>;
-    platforms: PlatformsSelect<false> | PlatformsSelect<true>;
     representations: RepresentationsSelect<false> | RepresentationsSelect<true>;
+    platforms: PlatformsSelect<false> | PlatformsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     faqs: FaqsSelect<false> | FaqsSelect<true>;
     moments: MomentsSelect<false> | MomentsSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
-    sponsorships: SponsorshipsSelect<false> | SponsorshipsSelect<true>;
-    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    members: MembersSelect<false> | MembersSelect<true>;
+    submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
+    'contribution-photos': ContributionPhotosSelect<false> | ContributionPhotosSelect<true>;
+    'visitor-sessions': VisitorSessionsSelect<false> | VisitorSessionsSelect<true>;
     subscriptions: SubscriptionsSelect<false> | SubscriptionsSelect<true>;
     claims: ClaimsSelect<false> | ClaimsSelect<true>;
     'claim-documents': ClaimDocumentsSelect<false> | ClaimDocumentsSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
-    'metrics-daily': MetricsDailySelect<false> | MetricsDailySelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
-    'contribution-photos': ContributionPhotosSelect<false> | ContributionPhotosSelect<true>;
-    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    sponsorships: SponsorshipsSelect<false> | SponsorshipsSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     'telegram-posts': TelegramPostsSelect<false> | TelegramPostsSelect<true>;
-    'bot-sessions': BotSessionsSelect<false> | BotSessionsSelect<true>;
     rappels: RappelsSelect<false> | RappelsSelect<true>;
-    members: MembersSelect<false> | MembersSelect<true>;
-    'visitor-sessions': VisitorSessionsSelect<false> | VisitorSessionsSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
+    'bot-sessions': BotSessionsSelect<false> | BotSessionsSelect<true>;
+    depenses: DepensesSelect<false> | DepensesSelect<true>;
     'ai-usage': AiUsageSelect<false> | AiUsageSelect<true>;
+    'metrics-daily': MetricsDailySelect<false> | MetricsDailySelect<true>;
+    'demandes-dev': DemandesDevSelect<false> | DemandesDevSelect<true>;
+    'savoir-faire': SavoirFaireSelect<false> | SavoirFaireSelect<true>;
+    'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'error-logs': ErrorLogsSelect<false> | ErrorLogsSelect<true>;
     'task-runs': TaskRunsSelect<false> | TaskRunsSelect<true>;
     'email-deliveries': EmailDeliveriesSelect<false> | EmailDeliveriesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
-    'work-threads': WorkThreadsSelect<false> | WorkThreadsSelect<true>;
-    'savoir-faire': SavoirFaireSelect<false> | SavoirFaireSelect<true>;
-    depenses: DepensesSelect<false> | DepensesSelect<true>;
-    'demandes-dev': DemandesDevSelect<false> | DemandesDevSelect<true>;
     'reference-data': ReferenceDataSelect<false> | ReferenceDataSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -188,15 +188,15 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'featured-destination': FeaturedDestination;
-    controls: Control;
     accompagnement: Accompagnement;
     pricing: Pricing;
+    controls: Control;
   };
   globalsSelect: {
     'featured-destination': FeaturedDestinationSelect<false> | FeaturedDestinationSelect<true>;
-    controls: ControlsSelect<false> | ControlsSelect<true>;
     accompagnement: AccompagnementSelect<false> | AccompagnementSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
+    controls: ControlsSelect<false> | ControlsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1655,6 +1655,28 @@ export interface ClassifiedMessage {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-accompagnement".
+ */
+export interface DemandesAccompagnement {
+  id: number;
+  pack: number | Pack;
+  name: string;
+  email: string;
+  phone?: string | null;
+  country?: string | null;
+  persons?: number | null;
+  message?: string | null;
+  status: 'attente' | 'a-contacter' | 'en-cours' | 'terminee' | 'annulee';
+  advisor?: (number | null) | User;
+  /**
+   * Jamais envoyées au demandeur.
+   */
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "packs".
  */
 export interface Pack {
@@ -1690,28 +1712,6 @@ export interface Pack {
   perPerson?: boolean | null;
   active?: boolean | null;
   order?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demandes-accompagnement".
- */
-export interface DemandesAccompagnement {
-  id: number;
-  pack: number | Pack;
-  name: string;
-  email: string;
-  phone?: string | null;
-  country?: string | null;
-  persons?: number | null;
-  message?: string | null;
-  status: 'attente' | 'a-contacter' | 'en-cours' | 'terminee' | 'annulee';
-  advisor?: (number | null) | User;
-  /**
-   * Jamais envoyées au demandeur.
-   */
-  notes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1788,35 +1788,6 @@ export interface Procedure {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "platforms".
- */
-export interface Platform {
-  id: number;
-  name: string;
-  slug: string;
-  url: string;
-  organisme?: string | null;
-  services?:
-    | {
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
-  sources?:
-    | {
-        url: string;
-        title: string;
-        checked: string;
-        id?: string | null;
-      }[]
-    | null;
-  order?: number | null;
-  status: 'published' | 'draft' | 'retired';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Garde-fous : src/rubriques/demarches/consulats/AGENTS.md.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1854,6 +1825,61 @@ export interface Representation {
   status: 'published' | 'draft' | 'retired';
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platforms".
+ */
+export interface Platform {
+  id: number;
+  name: string;
+  slug: string;
+  url: string;
+  organisme?: string | null;
+  services?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  sources?:
+    | {
+        url: string;
+        title: string;
+        checked: string;
+        id?: string | null;
+      }[]
+    | null;
+  order?: number | null;
+  status: 'published' | 'draft' | 'retired';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Textes des pages du site. Modifier = brouillon ; publier = administrateur (la page est rafraîchie).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  /**
+   * Ex. /vivre/sante
+   */
+  route: string;
+  titre?: string | null;
+  contenu:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1916,32 +1942,6 @@ export interface Moment {
   createdAt: string;
 }
 /**
- * Textes des pages du site. Modifier = brouillon ; publier = administrateur (la page est rafraîchie).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: number;
-  /**
-   * Ex. /vivre/sante
-   */
-  route: string;
-  titre?: string | null;
-  contenu:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translations".
  */
@@ -1954,168 +1954,6 @@ export interface Translation {
   text?: string | null;
   sourceHash?: string | null;
   status: 'auto' | 'relue';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsorships".
- */
-export interface Sponsorship {
-  id: number;
-  targetCollection: 'places' | 'practitioners' | 'providers' | 'classifieds';
-  targetId: string;
-  kind: 'a-la-une' | 'remontee' | 'partenaire';
-  wilaya?: string | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  status: 'demande' | 'active' | 'terminee' | 'refusee';
-  /**
-   * BaridiMob, CCP, espèces… et référence éventuelle. Pour activer : un paiement « Reçu » lié ou cette note.
-   */
-  paymentNote?: string | null;
-  requestedBy?: (number | null) | Member;
-  country:
-    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
-  payments?: {
-    docs?: (number | Payment)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments".
- */
-export interface Payment {
-  id: number;
-  provider:
-    'cib' | 'edahabia' | 'baridimob' | 'ccp' | 'especes' | 'virement' | 'stripe' | 'chargily' | 'slickpay' | 'autre';
-  /**
-   * Numéro de transaction, de reçu ou de virement.
-   */
-  reference?: string | null;
-  purpose?: ('abonnement' | 'boost' | 'projecteur' | 'leads' | 'autre') | null;
-  externalId?: string | null;
-  /**
-   * 1 500 DA = 150000.
-   */
-  amount: number;
-  currency: 'DZD' | 'EUR' | 'USD';
-  status: 'en_attente' | 'recu' | 'rembourse' | 'annule';
-  paidAt?: string | null;
-  member?: (number | null) | Member;
-  sponsorship?: (number | null) | Sponsorship;
-  subscription?: (number | null) | Subscription;
-  /**
-   * Reçu téléversé par le professionnel (document privé, lecture administrateur seulement).
-   */
-  proofFile?: (number | null) | ClaimDocument;
-  country:
-    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscriptions".
- */
-export interface Subscription {
-  id: number;
-  member: number | Member;
-  targetCollection: 'places' | 'practitioners' | 'providers';
-  targetId: string;
-  plan: 'pro_mensuel' | 'pro_annuel' | 'premium_mensuel' | 'premium_annuel';
-  status: 'en_attente' | 'active' | 'expiree' | 'annulee';
-  startsAt?: string | null;
-  /**
-   * Calculée à l’activation si vide (annuel : 12 mois + mois offerts).
-   */
-  endsAt?: string | null;
-  payment?: (number | null) | Payment;
-  remindedAt?: string | null;
-  note?: string | null;
-  country:
-    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "claim-documents".
- */
-export interface ClaimDocument {
-  id: number;
-  member?: (number | null) | Member;
-  filename: string;
-  mimetype: 'application/pdf' | 'image/jpeg' | 'image/png';
-  size: number;
-  data: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "claims".
- */
-export interface Claim {
-  id: number;
-  member: number | Member;
-  targetCollection: 'places' | 'practitioners' | 'providers';
-  targetId: string;
-  proofType: 'telephone' | 'registre_commerce' | 'carte_pro' | 'autre';
-  proofText?: string | null;
-  proofFile?: (number | null) | ClaimDocument;
-  /**
-   * Décidez avec les boutons de la vue Validation : la fiche est alors rattachée au compte et le membre prévenu.
-   */
-  status: 'en_attente' | 'acceptee' | 'refusee';
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "leads".
- */
-export interface Lead {
-  id: number;
-  targetCollection: 'places' | 'practitioners' | 'providers';
-  targetId: string;
-  kind: 'devis' | 'preinscription' | 'rappel' | 'rdv';
-  name: string;
-  phone: string;
-  email?: string | null;
-  message?: string | null;
-  consent: boolean;
-  status: 'nouveau' | 'transmis' | 'traite' | 'spam';
-  /**
-   * Visiteur connecté qui envoie la demande (facultatif). Le destinataire est le propriétaire de la fiche (champ owner), jamais ce champ.
-   */
-  member?: (number | null) | Member;
-  country:
-    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "metrics-daily".
- */
-export interface MetricsDaily {
-  id: number;
-  day: string;
-  targetCollection: string;
-  targetId: string;
-  views: number;
-  calls: number;
-  whatsapp: number;
-  directions: number;
-  shares: number;
-  leads: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -2180,19 +2018,174 @@ export interface ContributionPhoto {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers".
+ * via the `definition` "visitor-sessions".
  */
-export interface Subscriber {
+export interface VisitorSession {
   id: number;
-  email: string;
-  source?: string | null;
+  sid: string;
+  expiresAt: string;
+  profile?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  state?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions".
+ */
+export interface Subscription {
+  id: number;
+  member: number | Member;
+  targetCollection: 'places' | 'practitioners' | 'providers';
+  targetId: string;
+  plan: 'pro_mensuel' | 'pro_annuel' | 'premium_mensuel' | 'premium_annuel';
+  status: 'en_attente' | 'active' | 'expiree' | 'annulee';
+  startsAt?: string | null;
   /**
-   * Vide = lien de confirmation pas encore cliqué (ne pas lui écrire).
+   * Calculée à l’activation si vide (annuel : 12 mois + mois offerts).
    */
-  confirmedAt?: string | null;
-  unsubscribedAt?: string | null;
-  token?: string | null;
-  unsubToken?: string | null;
+  endsAt?: string | null;
+  payment?: (number | null) | Payment;
+  remindedAt?: string | null;
+  note?: string | null;
+  country:
+    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  provider:
+    'cib' | 'edahabia' | 'baridimob' | 'ccp' | 'especes' | 'virement' | 'stripe' | 'chargily' | 'slickpay' | 'autre';
+  /**
+   * Numéro de transaction, de reçu ou de virement.
+   */
+  reference?: string | null;
+  purpose?: ('abonnement' | 'boost' | 'projecteur' | 'leads' | 'autre') | null;
+  externalId?: string | null;
+  /**
+   * 1 500 DA = 150000.
+   */
+  amount: number;
+  currency: 'DZD' | 'EUR' | 'USD';
+  status: 'en_attente' | 'recu' | 'rembourse' | 'annule';
+  paidAt?: string | null;
+  member?: (number | null) | Member;
+  sponsorship?: (number | null) | Sponsorship;
+  subscription?: (number | null) | Subscription;
+  /**
+   * Reçu téléversé par le professionnel (document privé, lecture administrateur seulement).
+   */
+  proofFile?: (number | null) | ClaimDocument;
+  country:
+    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsorships".
+ */
+export interface Sponsorship {
+  id: number;
+  targetCollection: 'places' | 'practitioners' | 'providers' | 'classifieds';
+  targetId: string;
+  kind: 'a-la-une' | 'remontee' | 'partenaire';
+  wilaya?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  status: 'demande' | 'active' | 'terminee' | 'refusee';
+  /**
+   * BaridiMob, CCP, espèces… et référence éventuelle. Pour activer : un paiement « Reçu » lié ou cette note.
+   */
+  paymentNote?: string | null;
+  requestedBy?: (number | null) | Member;
+  country:
+    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
+  payments?: {
+    docs?: (number | Payment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "claim-documents".
+ */
+export interface ClaimDocument {
+  id: number;
+  member?: (number | null) | Member;
+  filename: string;
+  mimetype: 'application/pdf' | 'image/jpeg' | 'image/png';
+  size: number;
+  data: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "claims".
+ */
+export interface Claim {
+  id: number;
+  member: number | Member;
+  targetCollection: 'places' | 'practitioners' | 'providers';
+  targetId: string;
+  proofType: 'telephone' | 'registre_commerce' | 'carte_pro' | 'autre';
+  proofText?: string | null;
+  proofFile?: (number | null) | ClaimDocument;
+  /**
+   * Décidez avec les boutons de la vue Validation : la fiche est alors rattachée au compte et le membre prévenu.
+   */
+  status: 'en_attente' | 'acceptee' | 'refusee';
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads".
+ */
+export interface Lead {
+  id: number;
+  targetCollection: 'places' | 'practitioners' | 'providers';
+  targetId: string;
+  kind: 'devis' | 'preinscription' | 'rappel' | 'rdv';
+  name: string;
+  phone: string;
+  email?: string | null;
+  message?: string | null;
+  consent: boolean;
+  status: 'nouveau' | 'transmis' | 'traite' | 'spam';
+  /**
+   * Visiteur connecté qui envoie la demande (facultatif). Le destinataire est le propriétaire de la fiche (champ owner), jamais ce champ.
+   */
+  member?: (number | null) | Member;
+  country:
+    'DZ' | 'FR' | 'BE' | 'CA' | 'CH' | 'ES' | 'IT' | 'DE' | 'GB' | 'US' | 'TN' | 'MA' | 'AE' | 'QA' | 'SA' | 'TR';
   updatedAt: string;
   createdAt: string;
 }
@@ -2240,13 +2233,31 @@ export interface Campaign {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  source?: string | null;
+  /**
+   * Vide = lien de confirmation pas encore cliqué (ne pas lui écrire).
+   */
+  confirmedAt?: string | null;
+  unsubscribedAt?: string | null;
+  token?: string | null;
+  unsubToken?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "telegram-posts".
  */
 export interface TelegramPost {
   id: number;
   title: string;
   /**
-   * Programmer, publier et retirer : Saïd seul.
+   * Programmer, publier et retirer : patrons (propriétaires) seulement.
    */
   status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'deleted';
   text: string;
@@ -2274,6 +2285,23 @@ export interface TelegramPost {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rappels".
+ */
+export interface Rappel {
+  id: number;
+  texte: string;
+  /**
+   * Envoyé sur Telegram à l’équipe la nuit qui suit cette date (2 h UTC).
+   */
+  echeance: string;
+  statut: 'a_envoyer' | 'envoye' | 'annule';
+  auteur?: string | null;
+  envoyeLe?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bot-sessions".
  */
 export interface BotSession {
@@ -2295,48 +2323,35 @@ export interface BotSession {
   createdAt: string;
 }
 /**
+ * Une dépense récurrente se déclare une fois (mensuelle ou annuelle) ; elle compte chaque mois jusqu’à sa date de fin. Coûts Vercel et IA importés le 1er du mois.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "rappels".
+ * via the `definition` "depenses".
  */
-export interface Rappel {
+export interface Depense {
   id: number;
-  texte: string;
-  /**
-   * Envoyé sur Telegram à l’équipe la nuit qui suit cette date (2 h UTC).
-   */
-  echeance: string;
-  statut: 'a_envoyer' | 'envoye' | 'annule';
-  auteur?: string | null;
-  envoyeLe?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "visitor-sessions".
- */
-export interface VisitorSession {
-  id: number;
-  sid: string;
-  expiresAt: string;
-  profile?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  state?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
+  libelle: string;
+  montant: number;
+  devise: 'EUR' | 'USD' | 'DZD';
+  date: string;
+  categorie:
+    | 'hebergement'
+    | 'base-de-donnees'
+    | 'ia'
+    | 'emails'
+    | 'domaine'
+    | 'logiciels'
+    | 'marketing'
+    | 'juridique'
+    | 'materiel'
+    | 'autre';
+  fournisseur?: string | null;
+  recurrence: 'aucune' | 'mensuelle' | 'annuelle';
+  fin?: string | null;
+  statut: 'proposee' | 'validee';
+  source: 'saisie' | 'conversation' | 'import-vercel' | 'import-ia';
+  note?: string | null;
+  cle?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2354,6 +2369,134 @@ export interface AiUsage {
   outputTokens?: number | null;
   costMicros?: number | null;
   model?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "metrics-daily".
+ */
+export interface MetricsDaily {
+  id: number;
+  day: string;
+  targetCollection: string;
+  targetId: string;
+  views: number;
+  calls: number;
+  whatsapp: number;
+  directions: number;
+  shares: number;
+  leads: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Code proposé par l’IA de DALIL. Lancer = issue GitHub « a-coder », prise par Claude Code, Codex ou l’IA locale. Toujours une branche depuis preview et une pull request vers preview.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-dev".
+ */
+export interface DemandesDev {
+  id: number;
+  titre: string;
+  /**
+   * Le problème, le résultat attendu, les fichiers ou modules concernés si connus.
+   */
+  description: string;
+  criteres?: string | null;
+  statut: 'proposee' | 'a-coder' | 'en-cours' | 'pr-ouverte' | 'terminee' | 'refusee';
+  prisePar?: ('claude-code' | 'codex' | 'ia-locale' | 'humain') | null;
+  issue?: number | null;
+  issueUrl?: string | null;
+  prUrl?: string | null;
+  demandeePar?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Ce que l’agent a appris et que Rad ou Saïd ont validé. Il l’applique sur Telegram, WhatsApp et les IA (MCP). Retirer plutôt que supprimer.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savoir-faire".
+ */
+export interface SavoirFaire {
+  id: number;
+  /**
+   * Une phrase : ce que l’agent fait.
+   */
+  titre: string;
+  /**
+   * Le type de demande ou la situation qui déclenche ce savoir-faire.
+   */
+  quand: string;
+  /**
+   * Ce que l’agent fait, étape par étape, avec les outils du registre.
+   */
+  consigne: string;
+  /**
+   * Séparés par des virgules. Servent à retrouver le savoir-faire.
+   */
+  motsCles?: string | null;
+  statut: 'propose' | 'valide' | 'refuse' | 'retire';
+  portee: 'si_pertinent' | 'toujours';
+  /**
+   * Version précédente, retirée à la validation de celle-ci.
+   */
+  remplace?: (number | null) | SavoirFaire;
+  proposePar?: string | null;
+  /**
+   * Canal et fil de travail.
+   */
+  origine?: string | null;
+  validePar?: (number | null) | User;
+  decideLe?: string | null;
+  usages?: number | null;
+  dernierUsage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Travail en cours de chaque compte, commun à Telegram, WhatsApp et aux IA (MCP).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-threads".
+ */
+export interface WorkThread {
+  id: number;
+  user: number | User;
+  title?: string | null;
+  status?: ('open' | 'done') | null;
+  originChannel?: string | null;
+  lastChannel?: string | null;
+  steps?:
+    | {
+        at?: string | null;
+        channel?: string | null;
+        kind?: string | null;
+        ref?: string | null;
+        text?: string | null;
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  memory?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pending?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2470,149 +2613,6 @@ export interface AuditLog {
   createdAt: string;
 }
 /**
- * Travail en cours de chaque compte, commun à Telegram, WhatsApp et aux IA (MCP).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "work-threads".
- */
-export interface WorkThread {
-  id: number;
-  user: number | User;
-  title?: string | null;
-  status?: ('open' | 'done') | null;
-  originChannel?: string | null;
-  lastChannel?: string | null;
-  steps?:
-    | {
-        at?: string | null;
-        channel?: string | null;
-        kind?: string | null;
-        ref?: string | null;
-        text?: string | null;
-        link?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  memory?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  pending?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Ce que l’agent a appris et que Rad ou Saïd ont validé. Il l’applique sur Telegram, WhatsApp et les IA (MCP). Retirer plutôt que supprimer.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "savoir-faire".
- */
-export interface SavoirFaire {
-  id: number;
-  /**
-   * Une phrase : ce que l’agent fait.
-   */
-  titre: string;
-  /**
-   * Le type de demande ou la situation qui déclenche ce savoir-faire.
-   */
-  quand: string;
-  /**
-   * Ce que l’agent fait, étape par étape, avec les outils du registre.
-   */
-  consigne: string;
-  /**
-   * Séparés par des virgules. Servent à retrouver le savoir-faire.
-   */
-  motsCles?: string | null;
-  statut: 'propose' | 'valide' | 'refuse' | 'retire';
-  portee: 'si_pertinent' | 'toujours';
-  /**
-   * Version précédente, retirée à la validation de celle-ci.
-   */
-  remplace?: (number | null) | SavoirFaire;
-  proposePar?: string | null;
-  /**
-   * Canal et fil de travail.
-   */
-  origine?: string | null;
-  validePar?: (number | null) | User;
-  decideLe?: string | null;
-  usages?: number | null;
-  dernierUsage?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Une dépense récurrente se déclare une fois (mensuelle ou annuelle) ; elle compte chaque mois jusqu’à sa date de fin. Coûts Vercel et IA importés le 1er du mois.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "depenses".
- */
-export interface Depense {
-  id: number;
-  libelle: string;
-  montant: number;
-  devise: 'EUR' | 'USD' | 'DZD';
-  date: string;
-  categorie:
-    | 'hebergement'
-    | 'base-de-donnees'
-    | 'ia'
-    | 'emails'
-    | 'domaine'
-    | 'logiciels'
-    | 'marketing'
-    | 'juridique'
-    | 'materiel'
-    | 'autre';
-  fournisseur?: string | null;
-  recurrence: 'aucune' | 'mensuelle' | 'annuelle';
-  fin?: string | null;
-  statut: 'proposee' | 'validee';
-  source: 'saisie' | 'conversation' | 'import-vercel' | 'import-ia';
-  note?: string | null;
-  cle?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Code proposé par l’IA de DALIL. Lancer = issue GitHub « a-coder », prise par Claude Code, Codex ou l’IA locale. Toujours une branche depuis preview et une pull request vers preview.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demandes-dev".
- */
-export interface DemandesDev {
-  id: number;
-  titre: string;
-  /**
-   * Le problème, le résultat attendu, les fichiers ou modules concernés si connus.
-   */
-  description: string;
-  criteres?: string | null;
-  statut: 'proposee' | 'a-coder' | 'en-cours' | 'pr-ouverte' | 'terminee' | 'refusee';
-  prisePar?: ('claude-code' | 'codex' | 'ia-locale' | 'humain') | null;
-  issue?: number | null;
-  issueUrl?: string | null;
-  prUrl?: string | null;
-  demandeePar?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Données de référence du site (communes, liste des pages, en-tête et pied de page…). Modifier = brouillon ; publier = administrateur.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2708,24 +2708,28 @@ export interface PayloadLockedDocument {
         value: number | ClassifiedMessage;
       } | null)
     | ({
-        relationTo: 'packs';
-        value: number | Pack;
-      } | null)
-    | ({
         relationTo: 'demandes-accompagnement';
         value: number | DemandesAccompagnement;
+      } | null)
+    | ({
+        relationTo: 'packs';
+        value: number | Pack;
       } | null)
     | ({
         relationTo: 'procedures';
         value: number | Procedure;
       } | null)
     | ({
+        relationTo: 'representations';
+        value: number | Representation;
+      } | null)
+    | ({
         relationTo: 'platforms';
         value: number | Platform;
       } | null)
     | ({
-        relationTo: 'representations';
-        value: number | Representation;
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'faqs';
@@ -2736,20 +2740,28 @@ export interface PayloadLockedDocument {
         value: number | Moment;
       } | null)
     | ({
-        relationTo: 'pages';
-        value: number | Page;
+        relationTo: 'media';
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'translations';
         value: number | Translation;
       } | null)
     | ({
-        relationTo: 'sponsorships';
-        value: number | Sponsorship;
+        relationTo: 'members';
+        value: number | Member;
       } | null)
     | ({
-        relationTo: 'payments';
-        value: number | Payment;
+        relationTo: 'submissions';
+        value: number | Submission;
+      } | null)
+    | ({
+        relationTo: 'contribution-photos';
+        value: number | ContributionPhoto;
+      } | null)
+    | ({
+        relationTo: 'visitor-sessions';
+        value: number | VisitorSession;
       } | null)
     | ({
         relationTo: 'subscriptions';
@@ -2768,56 +2780,60 @@ export interface PayloadLockedDocument {
         value: number | Lead;
       } | null)
     | ({
-        relationTo: 'metrics-daily';
-        value: number | MetricsDaily;
+        relationTo: 'sponsorships';
+        value: number | Sponsorship;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'submissions';
-        value: number | Submission;
-      } | null)
-    | ({
-        relationTo: 'contribution-photos';
-        value: number | ContributionPhoto;
-      } | null)
-    | ({
-        relationTo: 'subscribers';
-        value: number | Subscriber;
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
         relationTo: 'campaigns';
         value: number | Campaign;
       } | null)
     | ({
-        relationTo: 'telegram-posts';
-        value: number | TelegramPost;
+        relationTo: 'subscribers';
+        value: number | Subscriber;
       } | null)
     | ({
-        relationTo: 'bot-sessions';
-        value: number | BotSession;
+        relationTo: 'telegram-posts';
+        value: number | TelegramPost;
       } | null)
     | ({
         relationTo: 'rappels';
         value: number | Rappel;
       } | null)
     | ({
-        relationTo: 'members';
-        value: number | Member;
+        relationTo: 'bot-sessions';
+        value: number | BotSession;
       } | null)
     | ({
-        relationTo: 'visitor-sessions';
-        value: number | VisitorSession;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'depenses';
+        value: number | Depense;
       } | null)
     | ({
         relationTo: 'ai-usage';
         value: number | AiUsage;
+      } | null)
+    | ({
+        relationTo: 'metrics-daily';
+        value: number | MetricsDaily;
+      } | null)
+    | ({
+        relationTo: 'demandes-dev';
+        value: number | DemandesDev;
+      } | null)
+    | ({
+        relationTo: 'savoir-faire';
+        value: number | SavoirFaire;
+      } | null)
+    | ({
+        relationTo: 'work-threads';
+        value: number | WorkThread;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
         relationTo: 'error-logs';
@@ -2834,22 +2850,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-log';
         value: number | AuditLog;
-      } | null)
-    | ({
-        relationTo: 'work-threads';
-        value: number | WorkThread;
-      } | null)
-    | ({
-        relationTo: 'savoir-faire';
-        value: number | SavoirFaire;
-      } | null)
-    | ({
-        relationTo: 'depenses';
-        value: number | Depense;
-      } | null)
-    | ({
-        relationTo: 'demandes-dev';
-        value: number | DemandesDev;
       } | null)
     | ({
         relationTo: 'reference-data';
@@ -3360,6 +3360,24 @@ export interface ClassifiedMessagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-accompagnement_select".
+ */
+export interface DemandesAccompagnementSelect<T extends boolean = true> {
+  pack?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  country?: T;
+  persons?: T;
+  message?: T;
+  status?: T;
+  advisor?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "packs_select".
  */
 export interface PacksSelect<T extends boolean = true> {
@@ -3379,24 +3397,6 @@ export interface PacksSelect<T extends boolean = true> {
   perPerson?: T;
   active?: T;
   order?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demandes-accompagnement_select".
- */
-export interface DemandesAccompagnementSelect<T extends boolean = true> {
-  pack?: T;
-  name?: T;
-  email?: T;
-  phone?: T;
-  country?: T;
-  persons?: T;
-  message?: T;
-  status?: T;
-  advisor?: T;
-  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3456,34 +3456,6 @@ export interface ProceduresSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "platforms_select".
- */
-export interface PlatformsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  url?: T;
-  organisme?: T;
-  services?:
-    | T
-    | {
-        text?: T;
-        id?: T;
-      };
-  sources?:
-    | T
-    | {
-        url?: T;
-        title?: T;
-        checked?: T;
-        id?: T;
-      };
-  order?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "representations_select".
  */
 export interface RepresentationsSelect<T extends boolean = true> {
@@ -3516,6 +3488,46 @@ export interface RepresentationsSelect<T extends boolean = true> {
   status?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "platforms_select".
+ */
+export interface PlatformsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  url?: T;
+  organisme?: T;
+  services?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  sources?:
+    | T
+    | {
+        url?: T;
+        title?: T;
+        checked?: T;
+        id?: T;
+      };
+  order?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  route?: T;
+  titre?: T;
+  contenu?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3553,158 +3565,6 @@ export interface MomentsSelect<T extends boolean = true> {
       };
   published?: T;
   country?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  route?: T;
-  titre?: T;
-  contenu?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "translations_select".
- */
-export interface TranslationsSelect<T extends boolean = true> {
-  collection?: T;
-  docId?: T;
-  field?: T;
-  lang?: T;
-  text?: T;
-  sourceHash?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsorships_select".
- */
-export interface SponsorshipsSelect<T extends boolean = true> {
-  targetCollection?: T;
-  targetId?: T;
-  kind?: T;
-  wilaya?: T;
-  startsAt?: T;
-  endsAt?: T;
-  status?: T;
-  paymentNote?: T;
-  requestedBy?: T;
-  country?: T;
-  payments?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments_select".
- */
-export interface PaymentsSelect<T extends boolean = true> {
-  provider?: T;
-  reference?: T;
-  purpose?: T;
-  externalId?: T;
-  amount?: T;
-  currency?: T;
-  status?: T;
-  paidAt?: T;
-  member?: T;
-  sponsorship?: T;
-  subscription?: T;
-  proofFile?: T;
-  country?: T;
-  note?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscriptions_select".
- */
-export interface SubscriptionsSelect<T extends boolean = true> {
-  member?: T;
-  targetCollection?: T;
-  targetId?: T;
-  plan?: T;
-  status?: T;
-  startsAt?: T;
-  endsAt?: T;
-  payment?: T;
-  remindedAt?: T;
-  note?: T;
-  country?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "claims_select".
- */
-export interface ClaimsSelect<T extends boolean = true> {
-  member?: T;
-  targetCollection?: T;
-  targetId?: T;
-  proofType?: T;
-  proofText?: T;
-  proofFile?: T;
-  status?: T;
-  note?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "claim-documents_select".
- */
-export interface ClaimDocumentsSelect<T extends boolean = true> {
-  member?: T;
-  filename?: T;
-  mimetype?: T;
-  size?: T;
-  data?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "leads_select".
- */
-export interface LeadsSelect<T extends boolean = true> {
-  targetCollection?: T;
-  targetId?: T;
-  kind?: T;
-  name?: T;
-  phone?: T;
-  email?: T;
-  message?: T;
-  consent?: T;
-  status?: T;
-  member?: T;
-  country?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "metrics-daily_select".
- */
-export interface MetricsDailySelect<T extends boolean = true> {
-  day?: T;
-  targetCollection?: T;
-  targetId?: T;
-  views?: T;
-  calls?: T;
-  whatsapp?: T;
-  directions?: T;
-  shares?: T;
-  leads?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3801,127 +3661,16 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "submissions_select".
+ * via the `definition` "translations_select".
  */
-export interface SubmissionsSelect<T extends boolean = true> {
-  kind?: T;
-  status?: T;
-  subject?: T;
-  email?: T;
-  data?: T;
-  session?: T;
-  reply?: T;
-  internalNote?: T;
-  thread?: T;
-  externalId?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "contribution-photos_select".
- */
-export interface ContributionPhotosSelect<T extends boolean = true> {
-  submission?: T;
-  author?: T;
-  license?: T;
-  certifiedAt?: T;
-  filename?: T;
-  mimetype?: T;
-  size?: T;
-  expiresAt?: T;
-  data?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers_select".
- */
-export interface SubscribersSelect<T extends boolean = true> {
-  email?: T;
-  source?: T;
-  confirmedAt?: T;
-  unsubscribedAt?: T;
-  token?: T;
-  unsubToken?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "campaigns_select".
- */
-export interface CampaignsSelect<T extends boolean = true> {
-  subject?: T;
-  title?: T;
-  body?: T;
-  ctaLabel?: T;
-  ctaUrl?: T;
-  sendTest?: T;
-  sendNow?: T;
-  sentAt?: T;
-  recipients?: T;
-  statutEnvoi?: T;
-  programmeeLe?: T;
-  cibleSources?: T;
-  cibleDepuisJours?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "telegram-posts_select".
- */
-export interface TelegramPostsSelect<T extends boolean = true> {
-  title?: T;
-  status?: T;
+export interface TranslationsSelect<T extends boolean = true> {
+  collection?: T;
+  docId?: T;
+  field?: T;
+  lang?: T;
   text?: T;
-  textAr?: T;
-  photo?: T;
-  buttons?:
-    | T
-    | {
-        label?: T;
-        url?: T;
-        id?: T;
-      };
-  scheduledAt?: T;
-  silent?: T;
-  pin?: T;
-  preparedBy?: T;
-  decidedBy?: T;
-  decidedAt?: T;
-  messageId?: T;
-  publishedAt?: T;
-  views?: T;
-  error?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bot-sessions_select".
- */
-export interface BotSessionsSelect<T extends boolean = true> {
-  channel?: T;
-  chatId?: T;
-  step?: T;
-  data?: T;
-  expiresAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "rappels_select".
- */
-export interface RappelsSelect<T extends boolean = true> {
-  texte?: T;
-  echeance?: T;
-  statut?: T;
-  auteur?: T;
-  envoyeLe?: T;
+  sourceHash?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3959,6 +3708,41 @@ export interface MembersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submissions_select".
+ */
+export interface SubmissionsSelect<T extends boolean = true> {
+  kind?: T;
+  status?: T;
+  subject?: T;
+  email?: T;
+  data?: T;
+  session?: T;
+  reply?: T;
+  internalNote?: T;
+  thread?: T;
+  externalId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contribution-photos_select".
+ */
+export interface ContributionPhotosSelect<T extends boolean = true> {
+  submission?: T;
+  author?: T;
+  license?: T;
+  certifiedAt?: T;
+  filename?: T;
+  mimetype?: T;
+  size?: T;
+  expiresAt?: T;
+  data?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "visitor-sessions_select".
  */
 export interface VisitorSessionsSelect<T extends boolean = true> {
@@ -3966,6 +3750,320 @@ export interface VisitorSessionsSelect<T extends boolean = true> {
   expiresAt?: T;
   profile?: T;
   state?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions_select".
+ */
+export interface SubscriptionsSelect<T extends boolean = true> {
+  member?: T;
+  targetCollection?: T;
+  targetId?: T;
+  plan?: T;
+  status?: T;
+  startsAt?: T;
+  endsAt?: T;
+  payment?: T;
+  remindedAt?: T;
+  note?: T;
+  country?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "claims_select".
+ */
+export interface ClaimsSelect<T extends boolean = true> {
+  member?: T;
+  targetCollection?: T;
+  targetId?: T;
+  proofType?: T;
+  proofText?: T;
+  proofFile?: T;
+  status?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "claim-documents_select".
+ */
+export interface ClaimDocumentsSelect<T extends boolean = true> {
+  member?: T;
+  filename?: T;
+  mimetype?: T;
+  size?: T;
+  data?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads_select".
+ */
+export interface LeadsSelect<T extends boolean = true> {
+  targetCollection?: T;
+  targetId?: T;
+  kind?: T;
+  name?: T;
+  phone?: T;
+  email?: T;
+  message?: T;
+  consent?: T;
+  status?: T;
+  member?: T;
+  country?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsorships_select".
+ */
+export interface SponsorshipsSelect<T extends boolean = true> {
+  targetCollection?: T;
+  targetId?: T;
+  kind?: T;
+  wilaya?: T;
+  startsAt?: T;
+  endsAt?: T;
+  status?: T;
+  paymentNote?: T;
+  requestedBy?: T;
+  country?: T;
+  payments?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  provider?: T;
+  reference?: T;
+  purpose?: T;
+  externalId?: T;
+  amount?: T;
+  currency?: T;
+  status?: T;
+  paidAt?: T;
+  member?: T;
+  sponsorship?: T;
+  subscription?: T;
+  proofFile?: T;
+  country?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns_select".
+ */
+export interface CampaignsSelect<T extends boolean = true> {
+  subject?: T;
+  title?: T;
+  body?: T;
+  ctaLabel?: T;
+  ctaUrl?: T;
+  sendTest?: T;
+  sendNow?: T;
+  sentAt?: T;
+  recipients?: T;
+  statutEnvoi?: T;
+  programmeeLe?: T;
+  cibleSources?: T;
+  cibleDepuisJours?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  source?: T;
+  confirmedAt?: T;
+  unsubscribedAt?: T;
+  token?: T;
+  unsubToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-posts_select".
+ */
+export interface TelegramPostsSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  text?: T;
+  textAr?: T;
+  photo?: T;
+  buttons?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  scheduledAt?: T;
+  silent?: T;
+  pin?: T;
+  preparedBy?: T;
+  decidedBy?: T;
+  decidedAt?: T;
+  messageId?: T;
+  publishedAt?: T;
+  views?: T;
+  error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rappels_select".
+ */
+export interface RappelsSelect<T extends boolean = true> {
+  texte?: T;
+  echeance?: T;
+  statut?: T;
+  auteur?: T;
+  envoyeLe?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bot-sessions_select".
+ */
+export interface BotSessionsSelect<T extends boolean = true> {
+  channel?: T;
+  chatId?: T;
+  step?: T;
+  data?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "depenses_select".
+ */
+export interface DepensesSelect<T extends boolean = true> {
+  libelle?: T;
+  montant?: T;
+  devise?: T;
+  date?: T;
+  categorie?: T;
+  fournisseur?: T;
+  recurrence?: T;
+  fin?: T;
+  statut?: T;
+  source?: T;
+  note?: T;
+  cle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-usage_select".
+ */
+export interface AiUsageSelect<T extends boolean = true> {
+  feature?: T;
+  member?: T;
+  inputTokens?: T;
+  outputTokens?: T;
+  costMicros?: T;
+  model?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "metrics-daily_select".
+ */
+export interface MetricsDailySelect<T extends boolean = true> {
+  day?: T;
+  targetCollection?: T;
+  targetId?: T;
+  views?: T;
+  calls?: T;
+  whatsapp?: T;
+  directions?: T;
+  shares?: T;
+  leads?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "demandes-dev_select".
+ */
+export interface DemandesDevSelect<T extends boolean = true> {
+  titre?: T;
+  description?: T;
+  criteres?: T;
+  statut?: T;
+  prisePar?: T;
+  issue?: T;
+  issueUrl?: T;
+  prUrl?: T;
+  demandeePar?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savoir-faire_select".
+ */
+export interface SavoirFaireSelect<T extends boolean = true> {
+  titre?: T;
+  quand?: T;
+  consigne?: T;
+  motsCles?: T;
+  statut?: T;
+  portee?: T;
+  remplace?: T;
+  proposePar?: T;
+  origine?: T;
+  validePar?: T;
+  decideLe?: T;
+  usages?: T;
+  dernierUsage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-threads_select".
+ */
+export interface WorkThreadsSelect<T extends boolean = true> {
+  user?: T;
+  title?: T;
+  status?: T;
+  originChannel?: T;
+  lastChannel?: T;
+  steps?:
+    | T
+    | {
+        at?: T;
+        channel?: T;
+        kind?: T;
+        ref?: T;
+        text?: T;
+        link?: T;
+        id?: T;
+      };
+  memory?: T;
+  pending?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3995,20 +4093,6 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ai-usage_select".
- */
-export interface AiUsageSelect<T extends boolean = true> {
-  feature?: T;
-  member?: T;
-  inputTokens?: T;
-  outputTokens?: T;
-  costMicros?: T;
-  model?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4093,90 +4177,6 @@ export interface AuditLogSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "work-threads_select".
- */
-export interface WorkThreadsSelect<T extends boolean = true> {
-  user?: T;
-  title?: T;
-  status?: T;
-  originChannel?: T;
-  lastChannel?: T;
-  steps?:
-    | T
-    | {
-        at?: T;
-        channel?: T;
-        kind?: T;
-        ref?: T;
-        text?: T;
-        link?: T;
-        id?: T;
-      };
-  memory?: T;
-  pending?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "savoir-faire_select".
- */
-export interface SavoirFaireSelect<T extends boolean = true> {
-  titre?: T;
-  quand?: T;
-  consigne?: T;
-  motsCles?: T;
-  statut?: T;
-  portee?: T;
-  remplace?: T;
-  proposePar?: T;
-  origine?: T;
-  validePar?: T;
-  decideLe?: T;
-  usages?: T;
-  dernierUsage?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "depenses_select".
- */
-export interface DepensesSelect<T extends boolean = true> {
-  libelle?: T;
-  montant?: T;
-  devise?: T;
-  date?: T;
-  categorie?: T;
-  fournisseur?: T;
-  recurrence?: T;
-  fin?: T;
-  statut?: T;
-  source?: T;
-  note?: T;
-  cle?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demandes-dev_select".
- */
-export interface DemandesDevSelect<T extends boolean = true> {
-  titre?: T;
-  description?: T;
-  criteres?: T;
-  statut?: T;
-  prisePar?: T;
-  issue?: T;
-  issueUrl?: T;
-  prUrl?: T;
-  demandeePar?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reference-data_select".
  */
 export interface ReferenceDataSelect<T extends boolean = true> {
@@ -4246,52 +4246,6 @@ export interface FeaturedDestination {
    * Vide : « Découvrir » + nom du lieu.
    */
   cta?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "controls".
- */
-export interface Control {
-  id: number;
-  killSwitch: 'off' | 'stop' | 'cut';
-  killSwitchAt?: string | null;
-  killSwitchBy?: string | null;
-  killSwitchReason?: string | null;
-  telegramEnabled?: boolean | null;
-  maintenance?: boolean | null;
-  /**
-   * Se règle dans /admin/rubriques (un interrupteur par ligne). Clés : r:<rubrique>, c:<secteur>/<catégorie>.
-   */
-  offSections?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Vide = « Cette rubrique revient sous peu. » (anglais et arabe : message par défaut).
-   */
-  offMessage?: string | null;
-  /**
-   * Modifiable par le patron seulement. Le bot doit être administrateur du canal.
-   */
-  telegramChannelId?: string | null;
-  /**
-   * Vide = le ou les comptes patron (Saïd). Chaque compte doit avoir son « Identifiant Telegram ». Le champ « Équipe » prépare l’envoi des comptes rendus par équipe (pas encore utilisé).
-   */
-  notifyRecipients?:
-    | {
-        user: number | User;
-        team?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  morningBrief?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4375,6 +4329,52 @@ export interface Pricing {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "controls".
+ */
+export interface Control {
+  id: number;
+  killSwitch: 'off' | 'stop' | 'cut';
+  killSwitchAt?: string | null;
+  killSwitchBy?: string | null;
+  killSwitchReason?: string | null;
+  telegramEnabled?: boolean | null;
+  maintenance?: boolean | null;
+  /**
+   * Se règle dans /admin/rubriques (un interrupteur par ligne). Clés : r:<rubrique>, c:<secteur>/<catégorie>.
+   */
+  offSections?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Vide = « Cette rubrique revient sous peu. » (anglais et arabe : message par défaut).
+   */
+  offMessage?: string | null;
+  /**
+   * Modifiable par le patron seulement. Le bot doit être administrateur du canal.
+   */
+  telegramChannelId?: string | null;
+  /**
+   * Vide = le ou les comptes patron (Saïd). Chaque compte doit avoir son « Identifiant Telegram ». Le champ « Équipe » prépare l’envoi des comptes rendus par équipe (pas encore utilisé).
+   */
+  notifyRecipients?:
+    | {
+        user: number | User;
+        team?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  morningBrief?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "featured-destination_select".
  */
 export interface FeaturedDestinationSelect<T extends boolean = true> {
@@ -4383,32 +4383,6 @@ export interface FeaturedDestinationSelect<T extends boolean = true> {
   title?: T;
   text?: T;
   cta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "controls_select".
- */
-export interface ControlsSelect<T extends boolean = true> {
-  killSwitch?: T;
-  killSwitchAt?: T;
-  killSwitchBy?: T;
-  killSwitchReason?: T;
-  telegramEnabled?: T;
-  maintenance?: T;
-  offSections?: T;
-  offMessage?: T;
-  telegramChannelId?: T;
-  notifyRecipients?:
-    | T
-    | {
-        user?: T;
-        team?: T;
-        id?: T;
-      };
-  morningBrief?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -4448,6 +4422,32 @@ export interface PricingSelect<T extends boolean = true> {
   projecteurEUR?: T;
   leadPack20DZD?: T;
   leadPack20EUR?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "controls_select".
+ */
+export interface ControlsSelect<T extends boolean = true> {
+  killSwitch?: T;
+  killSwitchAt?: T;
+  killSwitchBy?: T;
+  killSwitchReason?: T;
+  telegramEnabled?: T;
+  maintenance?: T;
+  offSections?: T;
+  offMessage?: T;
+  telegramChannelId?: T;
+  notifyRecipients?:
+    | T
+    | {
+        user?: T;
+        team?: T;
+        id?: T;
+      };
+  morningBrief?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
