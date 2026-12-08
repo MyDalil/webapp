@@ -2,9 +2,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypt
 import { gunzipSync, gzipSync } from 'zlib'
 
 /**
- * Sauvegarde logique de la base : une table = un fichier JSON compressé puis chiffré (AES-256-GCM).
+ * Sauvegarde logique de la base : JSON compressé puis chiffré (AES-256-GCM).
  * Clé dérivée du secret Payload (variable Vercel) : un fichier volé est illisible sans elle.
  * Utilisé par la tâche quotidienne (Vercel Blob) et par `scripts/backup.ts` / `scripts/restore-backup.ts`.
+ * Format v3 (8 déc. 2026) : toute la base dans un seul fichier.
  */
 export type Query = (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 
@@ -42,65 +43,76 @@ export const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex'
 /** Empreinte publique de la clé : dit si une sauvegarde est lisible avec le secret du moment, sans le révéler. */
 export const keyId = (secret: string) => sha256(key(secret)).slice(0, 12)
 
-/** Manifeste : date, lignes par table, nom exact et empreinte de chaque fichier, empreinte de la clé. */
+/** Ancien format (v2, avant le 8 déc. 2026) : un dossier, une table = un fichier, manifeste avec empreintes. Lecture seule. */
 export type Manifest = { at: string; version: 2; keyId: string; counts: Record<string, number>; files: Record<string, { name: string; sha256: string; bytes: number }> }
+
+/** Format v3 (8 déc. 2026) : toute la base dans un seul fichier chiffré (1 écriture Vercel Blob au lieu d’une par table). */
+export type Bundle = { at: string; version: 3; keyId: string; counts: Record<string, number>; tables: Record<string, Record<string, unknown>[]> }
+
+/** Alarme « sauvegarde en retard » : 24 h + 1 h de décalage possible de la tâche Vercel (offre Hobby) + 2 h de marge. */
+export const BACKUP_MAX_AGE_HOURS = 27
+
+/** Mois gardés en rotation (une case par mois, réécrite 3 mois plus tard). */
+export const MONTH_SLOTS = 3
+
+/**
+ * Cases fixes de la sauvegarde (8 déc. 2026) : 7 cases quotidiennes (`jour-1` = lundi … `jour-7`), réécrites chaque
+ * semaine, et 3 cases mensuelles. Le stockage ne grossit jamais ; aucun listage ni effacement nécessaire.
+ */
+export function slots(env: string, d = new Date()) {
+  const weekday = ((d.getUTCDay() + 6) % 7) + 1
+  const month = d.getUTCFullYear() * 12 + d.getUTCMonth()
+  return { jour: `backups/${env}/jour-${weekday}.enc`, mois: `backups/${env}/mois-${(month % MONTH_SLOTS) + 1}.enc`, moisCourant: d.toISOString().slice(0, 7) }
+}
+
+/** Vrai pour un fichier de case (tout autre fichier du dossier est un reste ancien, effaçable après 30 jours). */
+export const isSlot = (env: string, pathname: string) => new RegExp(`^backups/${env}/(jour-[1-7]|mois-[1-${MONTH_SLOTS}])\\.enc$`).test(pathname)
 
 /**
  * Exporte chaque table dans un instantané transactionnel commun (REPEATABLE READ, lecture seule) : toutes les tables
  * sont lues au même instant, même si la base change pendant l’export. `q` doit donc utiliser une seule connexion.
- * `put` range le fichier sous un nom déterministe (Blob ou disque). Renvoie le manifeste.
+ * Renvoie un seul fichier chiffré ; l’étiquette d’authentification AES-GCM garantit qu’il est complet et intact.
  */
-export async function backup(q: Query, secret: string, put: (name: string, data: Buffer) => Promise<void>): Promise<Manifest> {
+export async function backupFile(q: Query, secret: string): Promise<{ file: Buffer; bundle: Omit<Bundle, 'tables'> }> {
   const counts: Record<string, number> = {}
-  const files: Manifest['files'] = {}
+  const data: Bundle['tables'] = {}
   await q('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
   try {
     for (const t of await tables(q)) {
       const list = await columns(q, t)
       const { rows } = await q(`SELECT COALESCE(json_agg(x), '[]'::json) AS data FROM (SELECT ${list} FROM "${t}") x`)
-      const data = rows[0].data as unknown[]
-      counts[t] = data.length
-      const file = seal(secret, Buffer.from(JSON.stringify(data)))
-      const name = `${t}.json.enc`
-      await put(name, file)
-      files[t] = { name, sha256: sha256(file), bytes: file.length }
+      data[t] = rows[0].data as Record<string, unknown>[]
+      counts[t] = data[t].length
     }
     await q('COMMIT')
   } catch (e) {
     await q('ROLLBACK').catch(() => {})
     throw e
   }
-  const manifest: Manifest = { at: new Date().toISOString(), version: 2, keyId: keyId(secret), counts, files }
-  await put('manifest.json.enc', seal(secret, Buffer.from(JSON.stringify(manifest))))
-  return manifest
+  const head = { at: new Date().toISOString(), version: 3 as const, keyId: keyId(secret), counts }
+  return { file: seal(secret, Buffer.from(JSON.stringify({ ...head, tables: data }))), bundle: head }
 }
 
-/**
- * Restaure dans une base au même schéma (migrée, vide ou non) : tables vidées puis remplies, contraintes différées,
- * séquences recalées. `get` lit un fichier par nom.
- */
-export async function restore(q: Query, secret: string, get: (name: string) => Promise<Buffer>) {
-  let manifest: Partial<Manifest> & { at: string; counts: Record<string, number> }
+/** Ouvre un fichier v3 ; message clair si la clé n’est pas la bonne ou si le fichier est abîmé. */
+export function openFile(secret: string, file: Buffer): Bundle {
+  let b: Bundle
   try {
-    manifest = JSON.parse(open(secret, await get('manifest.json.enc')).toString())
+    b = JSON.parse(open(secret, file).toString())
   } catch {
-    throw new Error(`Manifeste illisible : mauvaise clé (clé du moment : ${keyId(secret)}) ou fichier absent.`)
+    throw new Error(`Sauvegarde illisible : mauvaise clé (clé du moment : ${keyId(secret)}) ou fichier abîmé.`)
   }
-  const names = Object.keys(manifest.counts)
-  // Tous les fichiers sont lus et contrôlés avant de toucher à la base.
-  const blobs = new Map<string, Buffer>()
-  for (const t of names) {
-    const ref = manifest.files?.[t]
-    const file = await get(ref?.name ?? `${t}.json.enc`)
-    if (ref && sha256(file) !== ref.sha256) throw new Error(`Fichier ${ref.name} altéré ou incomplet (empreinte différente).`)
-    blobs.set(t, file)
-  }
+  if (b.version !== 3) throw new Error('Ce fichier n’est pas une sauvegarde au format v3.')
+  return b
+}
+
+/** Vide puis remplit les tables, contraintes différées, séquences recalées. `rowsOf` donne les lignes d’une table. */
+async function load(q: Query, names: string[], rowsOf: (t: string) => Record<string, unknown>[]) {
   await q('BEGIN')
   try {
     await q(`SET LOCAL session_replication_role = replica`)
     await q(`TRUNCATE ${names.map((t) => `"${t}"`).join(', ')} CASCADE`)
     for (const t of names) {
-      const rows = JSON.parse(open(secret, blobs.get(t)!).toString()) as Record<string, unknown>[]
+      const rows = rowsOf(t)
       const list = await columns(q, t)
       for (let i = 0; i < rows.length; i += 2000) {
         await q(`INSERT INTO "${t}" (${list}) SELECT ${list} FROM json_populate_recordset(NULL::"${t}", $1::json)`, [JSON.stringify(rows.slice(i, i + 2000))])
@@ -115,6 +127,35 @@ export async function restore(q: Query, secret: string, get: (name: string) => P
     await q('ROLLBACK')
     throw e
   }
+}
+
+/** Restaure un fichier v3 dans une base au même schéma (migrée, vide ou non). */
+export async function restoreFile(q: Query, secret: string, file: Buffer) {
+  const b = openFile(secret, file)
+  await load(q, Object.keys(b.counts), (t) => b.tables[t] ?? [])
+  return b
+}
+
+/**
+ * Restaure l’ancien format v2 (dossier). `get` lit un fichier par nom. Tous les fichiers sont lus et contrôlés avant
+ * de toucher à la base. À retirer une fois la dernière sauvegarde v2 effacée (30 jours après le 6 déc. 2026).
+ */
+export async function restore(q: Query, secret: string, get: (name: string) => Promise<Buffer>) {
+  let manifest: Partial<Manifest> & { at: string; counts: Record<string, number> }
+  try {
+    manifest = JSON.parse(open(secret, await get('manifest.json.enc')).toString())
+  } catch {
+    throw new Error(`Manifeste illisible : mauvaise clé (clé du moment : ${keyId(secret)}) ou fichier absent.`)
+  }
+  const names = Object.keys(manifest.counts)
+  const blobs = new Map<string, Buffer>()
+  for (const t of names) {
+    const ref = manifest.files?.[t]
+    const file = await get(ref?.name ?? `${t}.json.enc`)
+    if (ref && sha256(file) !== ref.sha256) throw new Error(`Fichier ${ref.name} altéré ou incomplet (empreinte différente).`)
+    blobs.set(t, file)
+  }
+  await load(q, names, (t) => JSON.parse(open(secret, blobs.get(t)!).toString()))
   return manifest
 }
 
@@ -123,7 +164,7 @@ export async function restore(q: Query, secret: string, get: (name: string) => P
  * 1. BACKUP_SECRET — secret dédié, à conserver hors de Vercel (coffre de l’équipe) : recommandé ;
  * 2. PAYLOAD_SECRET ;
  * 3. dérivé de l’URL de la base (ancien fonctionnement : changer le mot de passe Neon rend les anciennes sauvegardes illisibles).
- * Rotation : garder l’ancien secret tant que des sauvegardes chiffrées avec lui existent (30 jours). Voir platform/AGENTS.md.
+ * Rotation : garder l’ancien secret tant que des sauvegardes chiffrées avec lui existent (cases mensuelles : 3 mois). Voir platform/AGENTS.md.
  */
 export function backupSecret() {
   const url = process.env.DALIL_OWN_DATABASE_URL || process.env.DALIL_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''

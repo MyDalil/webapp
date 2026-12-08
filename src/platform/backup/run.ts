@@ -1,43 +1,61 @@
 import 'server-only'
 import { del, list, put } from '@vercel/blob'
 import { payload } from '@/platform/http'
-import { backup, backupSecret, type Query } from './core'
+import { lastSuccess } from '@/platform/tasks/run'
+import { backupFile, backupSecret, isSlot, slots, type Query } from './core'
 
 
 type Client = { query: Query; release: () => void }
 type Db = { pool: { connect: () => Promise<Client> } }
 const KEEP_DAYS = 30
+const OPTIONS = { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream', cacheControlMaxAge: 60 } as const
 
 /**
- * Sauvegarde quotidienne (tâche /api/taches) vers Vercel Blob `backups/<env>/<AAAA-MM-JJ>/<table>.json.enc`, 30 jours gardés.
- * Noms déterministes (sans suffixe aléatoire) : le dossier se restaure par son URL. Manifeste = noms exacts + empreintes.
+ * Sauvegarde quotidienne (tâche /api/taches, 8 déc. 2026) : un seul fichier chiffré vers Vercel Blob, dans une case fixe.
+ * - chaque nuit : `backups/<env>/jour-<1..7>.enc` (1 = lundi), réécrite la semaine suivante → 7 jours gardés ;
+ * - à la première sauvegarde du mois : en plus `backups/<env>/mois-<1..3>.enc` → 3 mois gardés ;
+ * - une fois par mois : les restes anciens (hors cases) de plus de 30 jours sont effacés (un listage, effacements gratuits).
+ * Coût : ≈ 31 écritures Blob par mois (quota gratuit Hobby : 2 000, partagé avec les photos). Cache CDN 60 s : une case
+ * réécrite se relit à jour.
  */
 export async function dailyBackup() {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return { ignoree: 'BLOB_READ_WRITE_TOKEN absent' }
   const p = await payload()
   const env = process.env.VERCEL_ENV ?? 'local'
-  const day = new Date().toISOString().slice(0, 10)
-  const prefix = `backups/${env}/${day}/`
+  const s = slots(env)
+  const previous = (await lastSuccess('sauvegarde').catch(() => null))?.result as { moisEcrit?: string } | null | undefined
+  const monthly = previous?.moisEcrit !== s.moisCourant
   const client = await (p.db as unknown as Db).pool.connect()
-  let manifest
-  let base = ''
+  let out
   try {
-    manifest = await backup((text, params) => client.query(text, params), backupSecret(), async (name, data) => {
-      const blob = await put(prefix + name, data, { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream' })
-      if (name === 'manifest.json.enc') base = blob.url.slice(0, -name.length)
-    })
+    out = await backupFile((text, params) => client.query(text, params), backupSecret())
   } finally {
     client.release()
   }
-  // Ménage : dossiers de plus de 30 jours supprimés, toutes les pages de la liste parcourues.
-  const limit = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10)
-  const old: string[] = []
-  let cursor: string | undefined
-  do {
-    const page = await list({ prefix: `backups/${env}/`, cursor, limit: 1000 })
-    for (const b of page.blobs) if ((b.pathname.split('/')[2] ?? '9') < limit) old.push(b.url)
-    cursor = page.hasMore ? page.cursor : undefined
-  } while (cursor)
-  for (let i = 0; i < old.length; i += 500) await del(old.slice(i, i + 500))
-  return { dossier: prefix, url: base, cle: manifest.keyId, tables: Object.keys(manifest.counts).length, lignes: Object.values(manifest.counts).reduce((a, b) => a + b, 0), supprimes: old.length }
+  const blob = await put(s.jour, out.file, OPTIONS)
+  let removed = 0
+  if (monthly) {
+    await put(s.mois, out.file, OPTIONS)
+    const limit = Date.now() - KEEP_DAYS * 864e5
+    const old: string[] = []
+    let cursor: string | undefined
+    do {
+      const page = await list({ prefix: `backups/${env}/`, cursor, limit: 1000 })
+      for (const b of page.blobs) if (!isSlot(env, b.pathname) && new Date(b.uploadedAt).getTime() < limit) old.push(b.url)
+      cursor = page.hasMore ? page.cursor : undefined
+    } while (cursor)
+    for (let i = 0; i < old.length; i += 500) await del(old.slice(i, i + 500))
+    removed = old.length
+  }
+  return {
+    fichier: s.jour,
+    url: blob.url,
+    mensuelle: monthly ? s.mois : null,
+    moisEcrit: monthly ? s.moisCourant : previous?.moisEcrit ?? null,
+    cle: out.bundle.keyId,
+    tables: Object.keys(out.bundle.counts).length,
+    lignes: Object.values(out.bundle.counts).reduce((a, b) => a + b, 0),
+    octets: out.file.length,
+    supprimes: removed,
+  }
 }
