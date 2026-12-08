@@ -1,3 +1,10 @@
+# Reprise — 8 décembre 2026 (facture Vercel)
+
+## Coûts Vercel — branche `claude/sauvegarde-quotidienne` (base preview 13b15dd)
+- Constat (facturation FOCUS 7 nov. → 7 déc. : 47,30 $ dont Pro 22,84 $ ; observabilité Vercel) : « ISR Writes » 1,92 M d’unités du 25 nov. au 8 déc., 93 % sur `/[lang]/adresses/[slug]` (63 %) et son image d’aperçu (30 %, supprimée le 5 déc.) ; lecteurs des fiches du 1er au 8 déc. : Amzn-SearchBot 58 632, Applebot 23 706, meta-webindexer 20 657 ; 59 déploiements en 4 jours (27 en production).
+- Fait : Amzn-SearchBot exclu (`src/app/robots.ts`) ; `ignoreCommand` (`vercel.json`, testé en local : doc seule → 0 = pas de build, code → 1, sans SHA précédent → 1) ; règle « mise en ligne groupée, une par jour au plus » (`AGENTS.md`).
+- Prochaine action : dans 3 à 7 jours, relire les écritures ISR par jour et les lectures Amzn-SearchBot (observabilité Vercel) ; attendu : forte baisse.
+
 # Reprise — 8 décembre 2026 (sauvegarde quotidienne à coût quasi nul)
 
 ## Sauvegarde v3 — branche `claude/sauvegarde-quotidienne` (base preview a231834)
