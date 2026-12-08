@@ -1,4 +1,5 @@
 {
+  "ignoreCommand": "P=\"$VERCEL_GIT_PREVIOUS_SHA\"; [ -n \"$P\" ] && [ \"$P\" != \"$(git rev-parse HEAD)\" ] && git diff --quiet \"$P\" HEAD -- . ':(exclude)*.md' ':(exclude)docs' ':(exclude).agents' ':(exclude).claude' ':(exclude).github'",
   "regions": [
     "fra1"
   ],
