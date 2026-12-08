@@ -17,6 +17,7 @@ import { financeActions } from '@/platform/finance/actions'
 import { devActions } from '@/platform/dev/actions'
 import { teamActions } from '@/platform/auth/actions'
 import { taskActions } from '@/taches'
+import { backupActions } from '@/platform/backup/actions'
 import { clearPending, traceAction } from '@/platform/threads/store'
 import { confirmUrl, signCallback } from '@/platform/telegram/callback'
 import { annoncesActions } from '@/modules/annonces'
@@ -55,6 +56,7 @@ export function allActions(): ActionDef[] {
     ...dataActions,
     ...storageActions,
     ...taskActions,
+    ...backupActions,
     ...conversationActions,
   ].filter((a) => {
     if (seen.has(a.name)) {

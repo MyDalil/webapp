@@ -65,7 +65,7 @@ export function slots(env: string, d = new Date()) {
   return { jour: `backups/${env}/jour-${weekday}.enc`, mois: `backups/${env}/mois-${(month % MONTH_SLOTS) + 1}.enc`, moisCourant: d.toISOString().slice(0, 7) }
 }
 
-/** Vrai pour un fichier de case (tout autre fichier du dossier est un reste ancien, effaçable après 30 jours). */
+/** Vrai pour un fichier de case (tout autre fichier du dossier est un reste ancien : listé après 30 jours, effacé après accord). */
 export const isSlot = (env: string, pathname: string) => new RegExp(`^backups/${env}/(jour-[1-7]|mois-[1-${MONTH_SLOTS}])\\.enc$`).test(pathname)
 
 /**
