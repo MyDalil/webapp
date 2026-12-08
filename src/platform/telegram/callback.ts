@@ -120,10 +120,12 @@ const CONFIRM: Record<string, string> = {
   supprimer_donnee: 't',
   // 7 déc. 2026 — test de newsletter vers une adresse hors de l’équipe (adresses gardées sur la newsletter).
   tester_newsletter: 'y',
+  // 8 déc. 2026 — ménage des sauvegardes : liste envoyée sur Telegram, effacement après clic.
+  effacer_vieilles_sauvegardes: 'x',
 }
 const CONFIRM_BACK = Object.fromEntries(Object.entries(CONFIRM).map(([k, v]) => [v, k]))
 /** Actions confirmées sans numéro de document (arrêt général) : la référence porte seulement le mode. */
-const NO_ID: Record<string, readonly string[]> = { arreter_le_site: [], relancer_le_site: [], importer_couts: [] }
+const NO_ID: Record<string, readonly string[]> = { arreter_le_site: [], relancer_le_site: [], importer_couts: [], effacer_vieilles_sauvegardes: [] }
 
 /** Décision d’une revendication portée par la référence : « d-ok-12 » (acceptee) ou « d-no-12 » (refusee). */
 const DECISION: Record<string, Record<string, string>> = { decider_revendication: { acceptee: 'ok', refusee: 'no' } }

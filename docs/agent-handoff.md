@@ -5,7 +5,9 @@
 - Constat (MCP `etat_du_site`) : « EN RETARD, 60 h ». Cause : sauvegarde passée au dimanche le 4 déc., alarmes restées à 36 h ; ≈ 130 fichiers Blob par sauvegarde (quota gratuit Hobby 2 000 écritures/mois, partagé avec les photos).
 - Code : `backup/core.ts` (format v3 un fichier, `slots`, `isSlot`, `BACKUP_MAX_AGE_HOURS` = 27, lecture v2 gardée), `backup/run.ts` (cases `jour-1..7`, `mois-1..3`, ménage mensuel), `taches.ts` (sauvegarde dans `DAILY`), seuil 27 h dans `controls/state.ts`, `ops/security.ts`, `api/sante`, scripts `backup.ts` / `restore-backup.ts`, CI (aller-retour sur `/tmp/sauvegarde.enc`).
 - Tests : `pnpm check` vert, `pnpm typecheck` vert, `pnpm test` 122 fichiers, 765 tests verts (dont `backup/core.test.ts`). Aller-retour Postgres réel : CI.
-- Prochaine action : PR vers `preview`, CI verte, fusion preview puis main ; la nuit suivante, vérifier `etat_du_site` (sauvegarde < 27 h) et la présence de `jour-<n>.enc` et `mois-<n>.enc`.
+- Livré : PR #133 (preview) et #134 (main), production verte ; sauvegarde lancée à la main en production à 14 h 35 UTC : `jour-2.enc` + `mois-3.enc`, 115 tables, 13 Mo ; `etat_du_site` sans retard.
+- Écart : ce premier passage a effacé seul 174 vieux fichiers (> 30 jours). Correctif (même branche) : liste envoyée sur Telegram chaque mois, effacement après clic signé (`effacer_vieilles_sauvegardes`, code `x`, `backup/actions.ts`). Tests : `pnpm check`, `pnpm typecheck` verts, `pnpm test` 766 verts.
+- Prochaine action : demain, vérifier `etat_du_site` (sauvegarde < 27 h) ; le 1er janv., vérifier que la liste arrive sur Telegram avant tout effacement.
 
 # Reprise — 8 décembre 2026 (god mode MCP + bouclier)
 
