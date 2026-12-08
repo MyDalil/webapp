@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { confirmRef, readConfirmRef } from '@/platform/telegram/callback'
 import { BACKUP_MAX_AGE_HOURS, backupFile, isSlot, openFile, slots, type Query } from './core'
 
 /** Base factice : une table « places » (2 lignes) et une table technique jamais sauvegardée. */
@@ -40,5 +41,9 @@ describe('sauvegarde v3', () => {
   it('alarme : un retard d’une heure de la tâche Vercel ne déclenche rien, une nuit manquée oui', () => {
     expect(25 > BACKUP_MAX_AGE_HOURS).toBe(false)
     expect(29 > BACKUP_MAX_AGE_HOURS).toBe(true)
+  })
+  it('effacement des vieux fichiers : seulement par bouton signé', () => {
+    expect(confirmRef('effacer_vieilles_sauvegardes', {})).toBe('x')
+    expect(readConfirmRef('x')).toEqual({ name: 'effacer_vieilles_sauvegardes', input: { confirmer: true } })
   })
 })
