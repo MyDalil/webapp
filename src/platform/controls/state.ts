@@ -1,4 +1,5 @@
 import type { ControlsDoc, KillSwitch } from './Controls'
+import { BACKUP_MAX_AGE_HOURS } from '@/platform/backup/core'
 
 /** Logique pure de l’arrêt général et de l’état du site (testée dans state.test.ts). */
 export type StateInput = {
@@ -27,7 +28,7 @@ export function siteState(s: StateInput, now = Date.now()) {
     `Arrêt général : ${LABEL[c.killSwitch] ?? c.killSwitch}`,
     `Telegram : ${c.telegramEnabled === false ? 'désactivé' : 'actif'} · maintenance : ${c.maintenance ? 'oui' : 'non'}`,
     `IA du site : ${s.aiConfigured ? 'clé présente' : 'clé absente'} · dépense du mois : ${spentUsd == null ? 'à vérifier' : `${spentUsd} $`} / ${s.aiBudgetUsd} $`,
-    `Dernière sauvegarde réussie : ${hours == null ? 'aucune trouvée' : `il y a ${hours} h${hours > 36 ? ' (EN RETARD)' : ''}`}`,
+    `Dernière sauvegarde réussie : ${hours == null ? 'aucune trouvée' : `il y a ${hours} h${hours > BACKUP_MAX_AGE_HOURS ? ' (EN RETARD)' : ''}`}`,
     `Erreurs non résolues (24 h) : ${s.errors == null ? 'à vérifier' : s.errors.total}${s.errors?.last.length ? `\n- ${s.errors.last.join('\n- ')}` : ''}`,
   ]
   return {
@@ -36,7 +37,7 @@ export function siteState(s: StateInput, now = Date.now()) {
     telegram: c.telegramEnabled !== false,
     maintenance: Boolean(c.maintenance),
     ia: { cle: s.aiConfigured, depenseMoisUsd: spentUsd, budgetUsd: s.aiBudgetUsd },
-    sauvegarde: { derniereReussie: s.lastBackup, ilYaHeures: hours, enRetard: hours == null || hours > 36 },
+    sauvegarde: { derniereReussie: s.lastBackup, ilYaHeures: hours, enRetard: hours == null || hours > BACKUP_MAX_AGE_HOURS },
     erreurs24h: s.errors,
   }
 }

@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Payload, Where } from 'payload'
 import { duplicatePairs, type Known } from './csv'
+import { BACKUP_MAX_AGE_HOURS } from '@/platform/backup/core'
 
 /** Variables indispensables (noms seulement, jamais les valeurs). */
 export const CRITICAL_ENV = ['PAYLOAD_SECRET', 'CRON_SECRET', 'DALIL_DATABASE_URL', 'BLOB_READ_WRITE_TOKEN', 'RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET', 'BACKUP_SECRET', 'ANTHROPIC_API_KEY', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET', 'OAUTH_SECRET', 'REMOTE_SIGNING_SECRET'] as const
@@ -62,7 +63,7 @@ export async function securityReport(payload: Payload) {
       const runs = r.docs as unknown as { status: string; startedAt?: string; finishedAt?: string; error?: string | null }[]
       const ok = runs.find((x) => x.status === 'succeeded')
       const hours = ok?.finishedAt ? Math.round((Date.now() - Date.parse(ok.finishedAt)) / 3_600_000) : null
-      return { derniereReussie: ok?.finishedAt ?? null, ilYaHeures: hours, enRetard: hours == null || hours > 36, dernierEtat: runs[0]?.status ?? null, derniereErreur: runs.find((x) => x.status === 'failed')?.error?.slice(0, 160) ?? null }
+      return { derniereReussie: ok?.finishedAt ?? null, ilYaHeures: hours, enRetard: hours == null || hours > BACKUP_MAX_AGE_HOURS, dernierEtat: runs[0]?.status ?? null, derniereErreur: runs.find((x) => x.status === 'failed')?.error?.slice(0, 160) ?? null }
     }),
     safe(async () => {
       const r = await payload.find({ collection: 'users', limit: 200, depth: 0, overrideAccess: true, pagination: false })

@@ -6,7 +6,7 @@ export const maxDuration = 300
 
 /**
  * Tâches planifiées Vercel (vercel.json), fonctionnement « à la demande » (4 déc. 2026) :
- * - chaque jour : engagements datés seulement (`DAILY` dans src/taches.ts) ; le dimanche, en plus, sauvegarde et ménages (`WEEKLY`).
+ * - chaque jour : engagements datés et sauvegarde (`DAILY` dans src/taches.ts, sauvegarde quotidienne depuis le 8 déc. 2026) ; le dimanche, en plus, ménages (`WEEKLY`).
  * - traductions, photos libres, index de recherche : action `lancer_tache` (bouton signé), plus aucune passe planifiée.
  * Authentification : `Authorization: Bearer <CRON_SECRET>` (Vercel l’envoie seul). Sans secret : refus systématique.
  * Réponse 500 si une tâche échoue.
