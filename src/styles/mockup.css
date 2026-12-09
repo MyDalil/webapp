@@ -90,7 +90,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .icon-button { width: 42px; height: 42px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: background .2s ease, transform .2s ease; }
 .icon-button:hover { background: var(--surface-2); transform: translateY(-1px); }
 .flag-button { font-size: 1.15rem; }
-.utility-menu { position: absolute; top: 52px; right: 0; width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
+.utility-menu { position: absolute; top: 52px; inset-inline-end: 0; width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
 .utility-menu button { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 8px; background: transparent; padding: 11px 10px; cursor: pointer; text-align: left; }
 .utility-menu button:hover { background: var(--surface-2); }
 .utility-menu b { margin-left: auto; color: var(--green); }
@@ -627,7 +627,6 @@ body[data-route="admin"] .assistant-dock, body[data-route="operations"] .assista
 }
 
 @media (max-width: 460px) {
-  .flag-button { display: none; }
   .mobile-menu::after { content: "🇫🇷  ·  ☀"; display: block; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 1.15rem; letter-spacing: .3em; }
   .hero-content h1 { font-size: 2.75rem; }
   .filter-panel { grid-template-columns: 1fr; }

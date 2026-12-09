@@ -1,3 +1,11 @@
+# Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
+
+## Choix de langue — branche `claude/langue-drapeau` (base preview 51167b0)
+- Demande de Rad (9 déc.) : choix de langue en drapeau à gauche du soleil sur mobile, retiré du menu ; feu vert : push preview.
+- Code : `mockup.css` (drapeau plus masqué sous 460 px ; liste ouverte avec `inset-inline-end`, correcte en arabe), `Header.tsx` (rangée des drapeaux retirée du bas du menu), `i18n.ts` (texte « Langue » devenu inutile, retiré).
+- Tests : `pnpm check` vert ; `pnpm test` 122 fichiers, 766 tests verts. Rendu 375 px et 1440 px : à vérifier sur preview.mydalil.com.
+- Prochaine action : contrôle visuel sur preview, puis promotion vers `main` après feu vert de Rad.
+
 # Reprise — 8 décembre 2026 (facture Vercel)
 
 ## Coûts Vercel — branche `claude/sauvegarde-quotidienne` (base preview 13b15dd)
