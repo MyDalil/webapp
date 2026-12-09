@@ -399,13 +399,6 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
               </section>
 
               <div className="nav-sheet-foot">
-                <div className="nav-sheet-seg" role="group" aria-label={t.language}>
-                  {LANGS.map((l) => (
-                    <a key={l.code} href={langPath(l.code as Lang, path)} hrefLang={l.code} className={l.code === lang ? 'is-on' : ''} aria-current={l.code === lang ? 'true' : undefined} aria-label={l.label} title={l.label} onClick={() => chooseLang(l)}>
-                      <span aria-hidden="true">{l.flag}</span>
-                    </a>
-                  ))}
-                </div>
                 <div className="nav-sheet-seg" role="group" aria-label={t.appearance}>
                   <button type="button" className={theme === 'light' ? 'is-on' : ''} aria-pressed={theme === 'light'} aria-label={t.light} title={t.light} onClick={() => applyTheme('light')}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -1,3 +1,19 @@
+# Reprise — 9 décembre 2026 (code privé, bases, contrôle, Google)
+
+- Demande de Rad (9 déc.) : finir les 4 points (dépôt privé sans payer, vraie base de production, contrôle à 7 jours, Google Search Console).
+- Bases : production = base de l’intégration Neon de Vercel ; preview = `dalil-db` (compte Neon de Rad) ; le MCP Neon des agents ne voit que la preview (`AGENTS.md` › Infrastructure corrigé). Aucune copie inutile.
+- CI : plus de passe au push sur `preview` ni sur la promotion `preview` → `main` ; documentation seule ignorée (`paths-ignore`). Mesure : un passage ≈ 9 min facturées ; ≈ 950 min d’horloge du 1er au 7 déc. (quota 2 000 min/mois atteint le 7 déc. en privé).
+- Google Search Console : propriété `https://www.mydalil.com/` créée sur le compte bryanduvalpro@gmail.com ; fichier `public/google116758b952e8aa41.html`.
+- Suite : voir les lignes ajoutées en fin de séance ci-dessous.
+
+# Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
+
+## Choix de langue — branche `claude/langue-drapeau` (base preview 51167b0)
+- Demande de Rad (9 déc.) : choix de langue en drapeau à gauche du soleil sur mobile, retiré du menu ; feu vert : push preview.
+- Code : `mockup.css` (drapeau plus masqué sous 460 px ; liste ouverte avec `inset-inline-end`, correcte en arabe), `Header.tsx` (rangée des drapeaux retirée du bas du menu), `i18n.ts` (texte « Langue » devenu inutile, retiré).
+- Tests : `pnpm check` vert ; `pnpm test` 122 fichiers, 766 tests verts. Rendu 375 px et 1440 px : à vérifier sur preview.mydalil.com.
+- Prochaine action : contrôle visuel sur preview, puis promotion vers `main` après feu vert de Rad.
+
 # Reprise — 8 décembre 2026 (facture Vercel)
 
 ## Coûts Vercel — branche `claude/sauvegarde-quotidienne` (base preview 13b15dd)
