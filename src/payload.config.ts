@@ -94,7 +94,7 @@ export default buildConfig({
   editor: lexicalEditor(),
   // Emails de l’admin (mot de passe oublié…) envoyés depuis salam@mydalil.com via Resend.
   ...(process.env.RESEND_API_KEY
-    ? { email: resendAdapter({ defaultFromAddress: 'salam@mydalil.com', defaultFromName: 'DALIL', apiKey: process.env.RESEND_API_KEY }) }
+    ? { email: resendAdapter({ defaultFromAddress: 'salam@mydalil.com', defaultFromName: 'L’Équipe MyDalil', apiKey: process.env.RESEND_API_KEY }) }
     : {}),
   secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

@@ -24,6 +24,8 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { ContenuRecu as ContenuRecu_e9c5b1f56fdaf3aa5422c5977cc16f06 } from '@/modules/messages/admin/ContenuRecu'
+import { ReponsesEnvoyees as ReponsesEnvoyees_e9c5b1f56fdaf3aa5422c5977cc16f06 } from '@/modules/messages/admin/ContenuRecu'
 import { PhotoLink as PhotoLink_c31206f89c664c17d402871bde3eba21 } from '@/modules/messages/admin/PhotoLink'
 import { DalilIcon as DalilIcon_296a9f87303335129f9a1af330d2c444 } from '@/modules/pilotage/admin/Brand'
 import { DalilLogo as DalilLogo_296a9f87303335129f9a1af330d2c444 } from '@/modules/pilotage/admin/Brand'
@@ -67,6 +69,8 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/modules/messages/admin/ContenuRecu#ContenuRecu": ContenuRecu_e9c5b1f56fdaf3aa5422c5977cc16f06,
+  "@/modules/messages/admin/ContenuRecu#ReponsesEnvoyees": ReponsesEnvoyees_e9c5b1f56fdaf3aa5422c5977cc16f06,
   "@/modules/messages/admin/PhotoLink#PhotoLink": PhotoLink_c31206f89c664c17d402871bde3eba21,
   "@/modules/pilotage/admin/Brand#DalilIcon": DalilIcon_296a9f87303335129f9a1af330d2c444,
   "@/modules/pilotage/admin/Brand#DalilLogo": DalilLogo_296a9f87303335129f9a1af330d2c444,

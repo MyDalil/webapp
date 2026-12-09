@@ -1,3 +1,11 @@
+# Reprise — 9 décembre 2026 (boîte de réception lisible)
+
+- Demande de Rad : « Contenu reçu » s’affichait en JSON brut (« \n », guillemets) dans /admin › Demandes reçues. Cause : rendu par défaut de Payload pour un champ `json`, pas un choix.
+- Branche `fix/messages-contenu-recu` (base preview). Code : `messages/contenu.ts` (+ test), `messages/admin/ContenuRecu.tsx` (champs `data` et `thread` de `Submissions.ts`), `importMap.js` régénéré.
+- Vérifié : `pnpm check`, `pnpm test` (125 fichiers, 780 tests), eslint du module. Non vérifié : rendu réel dans /admin (375 px et 1440 px), build complet (CI).
+- Ajout (même séance) : expéditeur « L’Équipe MyDalil » sur tous les emails, signatures alignées.
+- Accord de Rad : mise en ligne immédiate (preview puis main).
+
 # Reprise — 9 décembre 2026 (nuit : alertes, chiffres du jour, pictogrammes)
 
 - Demandes de Rad (9 déc.) : alertes pour l’important, « chiffres par jour » pour les inscriptions, pictogrammes fins « Style A, traits fins gris » partout dans /admin, frais au plus bas.

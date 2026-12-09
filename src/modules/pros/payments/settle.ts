@@ -52,7 +52,7 @@ async function sendReceipt(deps: Deps, payment: Doc, activated: boolean) {
       `<p>Bonjour ${esc(m?.firstName ?? '')},</p>`,
       `<p>Nous avons bien reçu votre paiement de <strong>${esc(formatAmount(Number(payment.amount), String(payment.currency)))}</strong> (${esc(PURPOSE_LABEL[purpose])}).</p>`,
       `<p>Référence DALIL : <strong>P-${esc(payment.id)}</strong>${payment.reference ? ` — référence du paiement : ${esc(payment.reference)}` : ''}.</p>`,
-      `<p>${activated ? 'Votre formule est active.' : 'L’équipe DALIL active votre formule et vous prévient.'}</p>`,
+      `<p>${activated ? 'Votre formule est active.' : 'L’équipe MyDalil active votre formule et vous prévient.'}</p>`,
       '<p>Rappel : un abonnement ou une mise en avant n’achète jamais le label « Vérifié ». La vérification reste indépendante.</p>',
     ].join('')
     await deps.mail(email, 'Paiement reçu — DALIL', layout('Paiement reçu', body, { label: 'Mon espace pro', href: `${deps.site}/espace-pro` }), { idempotencyKey: `paiement-recu-${payment.id}` })

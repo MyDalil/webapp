@@ -7,7 +7,7 @@ const mine = `${SITE}/mon-compte#annonces`
 const day = (iso: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
 
 export const classifiedSubmitted = (to: string, a: ClassifiedMail) =>
-  send(to, `Annonce reçue — ${a.title}`, layout('Votre annonce est reçue.', `<p>« ${esc(a.title)} »</p><p>L’équipe DALIL la contrôle avant publication. Vous recevrez le résultat par email.</p>`, { label: 'Mes annonces', href: mine }))
+  send(to, `Annonce reçue — ${a.title}`, layout('Votre annonce est reçue.', `<p>« ${esc(a.title)} »</p><p>L’équipe MyDalil la contrôle avant publication. Vous recevrez le résultat par email.</p>`, { label: 'Mes annonces', href: mine }))
 
 export const classifiedPublished = (to: string, a: ClassifiedMail) =>
   send(to, `Annonce publiée — ${a.title}`, layout('Votre annonce est en ligne.', `<p>« ${esc(a.title)} »</p><p>Les personnes intéressées vous écrivent dans la messagerie DALIL. Vous recevez un email à chaque nouveau message.</p>`, { label: 'Voir l’annonce', href: page(a) }))
