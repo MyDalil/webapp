@@ -3,7 +3,7 @@
 - Demande de Rad (9 déc.) : finir les 4 points (dépôt privé sans payer, vraie base de production, contrôle à 7 jours, Google Search Console).
 - Bases : production = base de l’intégration Neon de Vercel ; preview = `dalil-db` (compte Neon de Rad) ; le MCP Neon des agents ne voit que la preview (`AGENTS.md` › Infrastructure corrigé). Aucune copie inutile.
 - CI : plus de passe au push sur `preview` ni sur la promotion `preview` → `main` ; documentation seule ignorée (`paths-ignore`). Mesure : un passage ≈ 9 min facturées ; ≈ 950 min d’horloge du 1er au 7 déc. (quota 2 000 min/mois atteint le 7 déc. en privé).
-- Google Search Console : propriété `https://www.mydalil.com/` créée sur le compte bryanduvalpro@gmail.com ; fichier `public/google116758b952e8aa41.html`.
+- Google Search Console : propriété `https://www.mydalil.com/` créée sur le compte Google DALIL de Rad ; fichier `public/google116758b952e8aa41.html`.
 - Suite : voir les lignes ajoutées en fin de séance ci-dessous.
 
 # Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
@@ -60,7 +60,7 @@
 ## Test de newsletter vers toute adresse — branche `claude/gracious-davinci-2x8u4z`
 - Demande de Rad : tester l’arrivée hors spam sur des boîtes extérieures à l’équipe.
 - `tester_newsletter` : 1 à 5 adresses ; hors équipe → clic signé d’un administrateur (code `y`), 20 par jour. Champ `adressesTest` sur `campaigns` (migration `20261207_185638_test_newsletter_adresses`, ajout de colonne seul).
-- Preview : noms des comptes corrigés dans Neon (soual.jawab1 = Saïd, bryanduvalpro = Rad ; rôles inchangés).
+- Preview : noms des comptes corrigés dans Neon (Saïd et Rad ; rôles inchangés).
 - Tests : `pnpm check` vert ; vitest communication, telegram, parity verts (92).
 - Prochaine action : PR vers `preview`, puis feu vert de Rad pour `main`.
 
