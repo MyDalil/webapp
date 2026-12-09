@@ -4,6 +4,7 @@ import { record, saveContributionPhotos } from '@/modules/messages'
 import { guard } from '@/platform/security/rateLimit'
 import { cleanImage, readFile, type CleanFile } from '@/platform/storage/images'
 import { isVerifiedHuman, proofError } from '@/platform/security/proof'
+import { botFields } from '@/platform/security/spam'
 
 const MAX_PHOTOS = 3
 
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   const fd = await req.formData().catch(() => null)
   if (!fd) return fail('Formulaire invalide.')
   if (clean(fd.get('website'))) return json({ ok: true })
+  // Texte aléatoire de robot : réponse normale, rien n’est enregistré.
+  if (botFields(Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === 'string')))) return json({ ok: true })
   const data: Record<string, unknown> = {}
   const photos: CleanFile[] = []
   for (const [k, v] of fd.entries()) {
