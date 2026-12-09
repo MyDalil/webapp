@@ -124,7 +124,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Arabe : `dir="rtl"` posé par la mise en page ; noms, adresses et horaires jamais traduits.
 
 ## Référencement
-- Google Search Console (9 déc. 2026) : propriété `https://www.mydalil.com/`, compte Google DALIL de Rad (bryanduvalpro@gmail.com) ; validation par le fichier `public/google116758b952e8aa41.html` (ne jamais le supprimer) ; plan du site `/sitemap.xml` soumis. Ajouter Saïd comme propriétaire avant le transfert.
+- Google Search Console (9 déc. 2026) : propriété `https://www.mydalil.com/`, compte Google DALIL de Rad (adresse hors du dépôt, règle de Rad : aucune adresse personnelle publiée) ; validation par le fichier `public/google116758b952e8aa41.html` (ne jamais le supprimer) ; plan du site `/sitemap.xml` soumis. Ajouter Saïd comme propriétaire avant le transfert.
 - `/sitemap.xml` (index) → `/sitemaps/pages.xml`, `professionnels.xml`, `annonces.xml`, `adresses-N.xml` : calculé à la lecture (cache 1 h), contenus publiés seulement (`src/modules/recherche/sitemap.ts`).
 - `/robots.txt` : tout bloqué hors production ; en production, espaces privés et outils exclus.
 - Une page privée ou de compte : `robots: { index: false }` dans sa page **et** son chemin dans `ROBOTS_DISALLOW`.
