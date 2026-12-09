@@ -75,12 +75,12 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 
 ## Infrastructure
 - GitHub `MyDalil/webapp` : `main` → www.mydalil.com ; `preview` → preview.mydalil.com (protégé par la connexion Vercel).
-- Vercel projet `mydalil` ; Neon `dalil-db` (Frankfurt), variable `DALIL_DATABASE_URL`, une branche Neon par preview.
+- Vercel projet `mydalil`. Bases Neon : **production** = base de l’intégration Neon de Vercel (`DALIL_DATABASE_URL`, environnement Production) ; **preview** = projet `dalil-db` du compte Neon de Rad (`solitary-leaf-25852821`, Frankfurt, `DALIL_OWN_DATABASE_URL`, lue avant `DALIL_DATABASE_URL`). Le serveur MCP Neon des agents ne voit que `dalil-db` : jamais la production.
 - Vercel Blob `dalil-photos` (`BLOB_READ_WRITE_TOKEN`) ; Resend `RESEND_API_KEY` (domaine mydalil.com vérifié, eu-west-1).
 - Gandi : DNS + redirection salam@mydalil.com vers la boîte de l’équipe.
 
 ## Contrôles avant fusion (CI)
-- `.github/workflows/ci.yml`, à chaque PR vers `preview` ou `main` et à chaque push sur `preview` : frontières + types, tests unitaires, **base neuve** (Postgres + PostGIS) migrée depuis zéro, build complet, parcours essentiels Playwright (`e2e/`, ordinateur + mobile).
+- `.github/workflows/ci.yml`, à chaque PR vers `preview` (et vers `main` hors promotion depuis `preview`, même arbre déjà testé) : frontières + types, tests unitaires, **base neuve** (Postgres + PostGIS) migrée depuis zéro, build complet, parcours essentiels Playwright (`e2e/`, ordinateur + mobile).
 - `.github/workflows/deploiement.yml`, après chaque déploiement Vercel réussi : parcours en lecture seule (`--grep-invert @ecriture`) sur l’adresse déployée.
 - **Décision de Rad (7 déc. 2026, demande explicite : « preview + main pour toutes les autres demandes »)** : pour toute demande de Rad ou Saïd, l’agent travaille sur une seule branche de travail (pas de branche nouvelle par demande), puis fusionne vers `preview`, puis vers `main`, dès que la CI est verte et le déploiement preview réussi, sans redemander « main ok ». Il prévient après coup, en une phrase.
 - **Mise en ligne groupée (8 déc. 2026, décision de Rad, facture Vercel)** : chaque mise en ligne coûte un build et vide le cache des pages (les robots font tout recalculer : 59 déploiements en 4 jours, 1,9 M d’écritures ISR en 13 jours). L’agent regroupe le travail : **une seule fusion vers `preview` puis vers `main` par séance de travail, une par jour au plus**, sauf correctif urgent (site cassé, faille, donnée fausse publiée). Un changement de documentation seule (`*.md`, `docs/`, `.agents/`, `.claude/`, `.github/`) ne reconstruit pas le site (`ignoreCommand`, `vercel.json`). Accord explicite toujours exigé : migration destructive, suppression irréversible de données, nouvel abonnement ou nouveau tiers.
@@ -124,6 +124,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Arabe : `dir="rtl"` posé par la mise en page ; noms, adresses et horaires jamais traduits.
 
 ## Référencement
+- Google Search Console (9 déc. 2026) : propriété `https://www.mydalil.com/`, compte Google DALIL de Rad (bryanduvalpro@gmail.com) ; validation par le fichier `public/google116758b952e8aa41.html` (ne jamais le supprimer) ; plan du site `/sitemap.xml` soumis. Ajouter Saïd comme propriétaire avant le transfert.
 - `/sitemap.xml` (index) → `/sitemaps/pages.xml`, `professionnels.xml`, `annonces.xml`, `adresses-N.xml` : calculé à la lecture (cache 1 h), contenus publiés seulement (`src/modules/recherche/sitemap.ts`).
 - `/robots.txt` : tout bloqué hors production ; en production, espaces privés et outils exclus.
 - Une page privée ou de compte : `robots: { index: false }` dans sa page **et** son chemin dans `ROBOTS_DISALLOW`.
