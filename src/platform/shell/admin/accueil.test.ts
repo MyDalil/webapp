@@ -8,7 +8,7 @@ describe('accueil de l’équipe', () => {
   })
   it('cases attendues', () => {
     expect(A_RELIRE.map((t) => t.collection)).toEqual(['places', 'practitioners', 'providers', 'classifieds', 'procedures'])
-    expect(CASES.map((t) => t.label)).toEqual(['Contributions', 'Photos à contrôler', 'Demandes de mise en avant', 'Revendications', 'Abonnements à activer'])
+    expect(CASES.map((t) => t.label)).toEqual(['Boîte de réception', 'Photos à contrôler', 'Demandes de mise en avant', 'Revendications', 'Abonnements à activer'])
   })
   it('équipe seulement', () => {
     expect(isTeam({ collection: 'users', role: 'editor' })).toBe(true)

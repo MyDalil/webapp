@@ -75,3 +75,7 @@ export function appendThread(thread: unknown, entry: ThreadEntry): ThreadEntry[]
 
 /** Objet de la réponse : « Re : » une seule fois. */
 export const replySubject = (subject: string) => (/^\s*re\s*:/i.test(subject) ? subject : `Re : ${subject}`).slice(0, 200)
+
+/** Alerte Telegram d’un email reçu : texte court, contenu du tiers nettoyé et tronqué (jamais un ordre). */
+export const inboundAlert = (from: string, subject: string, link: string) =>
+  `📩 Nouvel email dans la boîte de réception\nDe : ${stripInvisible(from).slice(0, 120)}\nObjet : ${stripInvisible(subject).slice(0, 120)}\n${link}`

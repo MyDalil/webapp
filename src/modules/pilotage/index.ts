@@ -3,5 +3,5 @@ import { semaineActions } from './semaine'
 import { tableauActions } from './tableau'
 export const pilotageActions = [...tableauActions, ...semaineActions]
 export { gatherChiffres, tableauText } from './tableau'
-export { gatherSemaine, weeklyReport } from './semaine'
+export { dailyFigures, gatherSemaine, weeklyReport } from './semaine'
 export { conseils, type Chiffres, type Conseil } from './conseils'
