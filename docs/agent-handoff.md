@@ -4,7 +4,11 @@
 - Bases : production = base de l’intégration Neon de Vercel ; preview = `dalil-db` (compte Neon de Rad) ; le MCP Neon des agents ne voit que la preview (`AGENTS.md` › Infrastructure corrigé). Aucune copie inutile.
 - CI : plus de passe au push sur `preview` ni sur la promotion `preview` → `main` ; documentation seule ignorée (`paths-ignore`). Mesure : un passage ≈ 9 min facturées ; ≈ 950 min d’horloge du 1er au 7 déc. (quota 2 000 min/mois atteint le 7 déc. en privé).
 - Google Search Console : propriété `https://www.mydalil.com/` créée sur le compte Google DALIL de Rad ; fichier `public/google116758b952e8aa41.html`.
-- Suite : voir les lignes ajoutées en fin de séance ci-dessous.
+- Livré : PR #140 (preview) et #141 (main), production verte ; promotion sans CI en double (contrôles « skipped »).
+- Google : propriété validée (fichier HTML servi en production), `/sitemap.xml` soumis : « Index de sitemaps — Opération effectuée » ; Googlebot l’a lu (200) dans l’heure.
+- Contrôle programmé (tâche planifiée Claude, une fois) : 16 déc. 2026, 9 h 43 (Paris) — facture Vercel, robots, sauvegardes, rapport à Rad.
+- Bloqué : passage du dépôt en privé. Le proxy GitHub de la session refuse les réglages du dépôt, et le compte GitHub ouvert dans Chrome (Good Intention Labs) n’a pas les droits d’administration (« You don't have access to repository options »). À faire par un propriétaire de l’organisation MyDalil : Settings › Danger Zone › Change visibility › Private ; puis lancer la CI à la main (Actions › CI › Run workflow) : si `startup_failure`, quota du mois épuisé → repasser en public jusqu’à la remise à zéro.
+- Adresses personnelles retirées des fichiers du dépôt (demande de Rad) ; elles restent dans l’historique tant que le dépôt est public.
 
 # Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
 
