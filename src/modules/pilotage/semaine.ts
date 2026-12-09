@@ -3,9 +3,9 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import type { ActionDef } from '@/platform/actions/types'
 import { payload } from '@/platform/http'
-import { TEAM, layout, paragraphs, send } from '@/platform/mail'
+import { SITE, TEAM, layout, paragraphs, send } from '@/platform/mail'
 import { notifyStaff } from '@/platform/telegram/notify'
-import { semaineText, hasActivity, type Periode, type Semaine } from './semaineText'
+import { jourText, semaineText, hasActivity, type Periode, type Semaine } from './semaineText'
 
 /**
  * Rapport de la semaine (7 déc. 2026, décision de Rad) : « Qu’est-ce qui s’est passé sur notre site ? ».
@@ -90,6 +90,18 @@ export async function weeklyReport(p: Payload, now = Date.now()) {
   const texte = semaineText(s)
   await notifyStaff(texte).catch(() => {})
   await send(TEAM, 'DALIL — ce qui s’est passé cette semaine', layout('Rapport de la semaine.', paragraphs(texte))).catch(() => {})
+  return { envoye: true }
+}
+
+/**
+ * Chaque nuit (tâche `chiffres-du-jour`, même passe que la sauvegarde, base déjà réveillée) : les chiffres de la veille
+ * sur Telegram, seulement s’il s’est passé quelque chose. Comptages légers, aucun email, aucune IA.
+ */
+export async function dailyFigures(p: Payload, now = Date.now()) {
+  const from = new Date(now - DAY)
+  const texte = jourText(await periode(p, from, new Date(now)), from.toISOString())
+  if (!texte) return { envoye: false, raison: 'journée sans activité' }
+  await notifyStaff(`${texte}\n${SITE}/admin`)
   return { envoye: true }
 }
 

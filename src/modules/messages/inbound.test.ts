@@ -43,3 +43,13 @@ describe('boîte unique : réponses', () => {
     expect(replySubject('RE: Question')).toBe('RE: Question')
   })
 })
+
+describe('alerte Telegram d’un email reçu', () => {
+  it('lien direct, texte du tiers nettoyé et tronqué', async () => {
+    const { inboundAlert } = await import('./inbound')
+    const t = inboundAlert('a@b.com', 'Bonjour​'.padEnd(300, 'x'), 'https://www.mydalil.com/admin/collections/submissions/88')
+    expect(t).toContain('https://www.mydalil.com/admin/collections/submissions/88')
+    expect(t).not.toContain('​')
+    expect(t.split('\n')[2].length).toBeLessThanOrEqual(130)
+  })
+})

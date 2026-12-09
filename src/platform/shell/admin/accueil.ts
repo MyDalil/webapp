@@ -21,7 +21,7 @@ export const A_RELIRE: Tache[] = [
 ]
 
 export const CASES: Tache[] = [
-  { key: 'submissions', collection: 'submissions', label: 'Contributions', where: { status: { in: ['new', 'processing', 'needs_info'] } } },
+  { key: 'submissions', collection: 'submissions', label: 'Boîte de réception', where: { status: { in: ['new', 'processing', 'needs_info'] } } },
   { key: 'media', collection: 'media', label: 'Photos à contrôler', where: { moderation: { equals: 'to-check' } } },
   { key: 'sponsorships', collection: 'sponsorships', label: 'Demandes de mise en avant', where: { status: { equals: 'demande' } } },
   { key: 'claims', collection: 'claims', label: 'Revendications', where: { status: { equals: 'en_attente' } } },

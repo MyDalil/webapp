@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { esc, layout, paragraphs, send } from '@/platform/mail'
-import { appendThread, inboundToSubmission, replySubject, type ReceivedEmail } from './inbound'
+import { SITE, esc, layout, paragraphs, send } from '@/platform/mail'
+import { notifyStaff } from '@/platform/telegram/notify'
+import { appendThread, inboundAlert, inboundToSubmission, replySubject, type ReceivedEmail } from './inbound'
 
 /** Enregistre un email reçu comme demande « email ». Idempotent (identifiant du message). Aucune réponse automatique. */
 export async function recordInboundEmail(payload: Payload, email: ReceivedEmail) {
@@ -9,6 +10,8 @@ export async function recordInboundEmail(payload: Payload, email: ReceivedEmail)
   const exists = await payload.count({ collection: 'submissions', overrideAccess: true, where: { externalId: { equals: r.data.externalId as string } } })
   if (exists.totalDocs) return { skipped: 'déjà enregistré' }
   const doc = await payload.create({ collection: 'submissions', overrideAccess: true, data: r.data as never })
+  // 9 déc. 2026 (Rad) : prévenir l’équipe sur Telegram à chaque email reçu, avec le lien direct vers /admin.
+  await notifyStaff(inboundAlert(String(r.data.email), String(r.data.subject), `${SITE}/admin/collections/submissions/${doc.id}`))
   return { id: doc.id }
 }
 
@@ -37,3 +40,4 @@ export async function replyToSubmission(req: PayloadRequest, id: number, text: s
   if (delivered) await req.payload.update({ collection: 'submissions', id, req, overrideAccess: false, data: { thread: thread.map((t) => (t === entry ? { ...t, delivered: true } : t)) } as never, context: { skipNotify: true } })
   return { ok: true as const, delivered }
 }
+

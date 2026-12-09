@@ -70,3 +70,21 @@ export function semaineText(s: Semaine): string {
   lines.push('', todo.length ? `À faire : ${todo.join(' ; ')}.` : 'À faire : rien d’urgent.')
   return lines.join('\n')
 }
+
+/**
+ * Chiffres du jour (9 déc. 2026, demande de Rad : « des chiffres par jour » plutôt qu’une alerte par inscription).
+ * Une ligne par chose arrivée la veille, rien pour un zéro ; `null` si la journée est vide (aucun envoi).
+ */
+export function jourText(c: Periode, dateIso: string): string | null {
+  const items: [keyof Periode, string, string][] = [
+    ['membres', 'inscription', 'inscriptions'], ['abonnes', 'abonné newsletter', 'abonnés newsletter'],
+    ['rendezVous', 'rendez-vous', 'rendez-vous'], ['contributions', 'contribution', 'contributions'],
+    ['candidatures', 'candidature', 'candidatures'], ['messages', 'message', 'messages'],
+    ['signalements', 'signalement', 'signalements'], ['annonces', 'annonce', 'annonces'],
+    ['vues', 'vue de fiche', 'vues de fiches'], ['contacts', 'contact (appel, WhatsApp, itinéraire)', 'contacts (appel, WhatsApp, itinéraire)'],
+    ['demandes', 'demande à un pro', 'demandes à un pro'], ['erreursNouvelles', 'nouvelle erreur du site', 'nouvelles erreurs du site'],
+  ]
+  const lines = items.filter(([k]) => (c[k] ?? 0) > 0).map(([k, one, many]) => `• ${fmt(c[k] as number)} ${(c[k] as number) > 1 ? many : one}`)
+  if (!lines.length) return null
+  return [`📊 Hier sur DALIL (${day(dateIso)})`, ...lines].join('\n')
+}
