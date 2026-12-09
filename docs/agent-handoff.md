@@ -1,3 +1,11 @@
+# Reprise — 9 décembre 2026 (nuit : alertes, chiffres du jour, pictogrammes)
+
+- Demandes de Rad (9 déc.) : alertes pour l’important, « chiffres par jour » pour les inscriptions, pictogrammes fins « Style A, traits fins gris » partout dans /admin, frais au plus bas.
+- Branche `claude/sauvegarde-quotidienne`. Code : `src/platform/alerts.ts` (`alertTeam`, `ownerEmails`) ; `messages/record.ts` (Telegram au lieu de l’email à salam@, qui revenait dans la boîte de réception) ; `messages/inbox.ts` (Telegram à chaque email reçu) ; `monitoring/errors.ts` (Telegram + email aux propriétaires) ; `/api/taches` (alerte d’échec des tâches de la nuit, sauvegarde comprise) ; `pilotage/semaine.ts › dailyFigures` + tâche `chiffres-du-jour` (dernière de la passe quotidienne, Telegram seul, rien si journée vide) ; `shell/admin/pictos.ts` (CSS seul, injecté par `LiensEquipe`), `icons.tsx` en couleur supprimé.
+- Vérifié : `pnpm check`, `pnpm test` (774 tests), lint sans erreur ; rendu des pictogrammes contrôlé sur maquette statique à 1440 px (clair) et 375 px (sombre). Non vérifié avant déploiement : rendu dans le vrai /admin.
+- Prochaine action : vérifier sur preview puis production le menu de /admin, puis attendre la première passe de nuit (2 h UTC) : message « 📊 Hier sur DALIL » seulement s’il y a eu de l’activité.
+- Ensuite (demande de Rad, 9 déc.) : agent proactif (mémoire, conseils, idées) — plan à présenter avant de coder.
+
 # Reprise — 9 décembre 2026 (soir : base, admin@, boîte de réception)
 
 - Base de production (Neon `raspy-sound-17577700`, organisation gérée par Vercel) : plafond de calcul 8 → 0,25 CU (point de terminaison et réglage par défaut du projet), mise en veille 5 min. Avant : ≈ 44 000 CU·s par jour (toujours éveillée, robots). Redémarrage de quelques secondes ; `etat_du_site` sans erreur après.

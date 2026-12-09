@@ -8,7 +8,7 @@ import { purgeDemoAppointments, reindexPractitioners, santeTaxonomyRows, sendRem
 import { dailyServicesTasks, reindexProviders, servicesTaxonomyRows } from '@/modules/services'
 import { reindexProcedures, reindexRepresentations } from '@/modules/contenus'
 import { purgeMisses } from '@/modules/recherche'
-import { weeklyReport } from '@/modules/pilotage'
+import { dailyFigures, weeklyReport } from '@/modules/pilotage'
 import { expireSponsorships, expireSubscriptions } from '@/modules/pros'
 import { payload } from '@/platform/http'
 import { rebuildIndex } from '@/platform/search/rebuild'
@@ -37,6 +37,7 @@ type Task = { titre: string; run: () => Promise<TaskOutcome> }
 
 export const TASKS: Record<string, Task> = {
   'rappels-rendez-vous': { titre: 'Rappels de rendez-vous', run: () => runTask('rappels-rendez-vous', sendReminders, { failed: (r) => ((r as { failed?: number }).failed ? `${(r as { failed: number }).failed} rappel(s) non acceptés par le fournisseur` : null) }) },
+  'chiffres-du-jour': { titre: 'Chiffres du jour (Telegram)', run: async () => runTask('chiffres-du-jour', async () => dailyFigures(await payload())) },
   'rappels-equipe': { titre: 'Rappels de l’équipe (Telegram)', run: () => runTask('rappels-equipe', async () => sendDueReminders(await payload())) },
   'campagnes-programmees': { titre: 'Campagnes newsletter programmées', run: () => runTask('campagnes-programmees', async () => sendDueCampaigns(await payload())) },
   'finance-mensuelle': { titre: 'Coûts du mois et rapport financier (le 1er)', run: () => runTask('finance-mensuelle', async () => monthlyFinance(await payload())) },
@@ -79,7 +80,7 @@ export const TASKS: Record<string, Task> = {
   },
 }
 
-export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'sauvegarde'] as const
+export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'sauvegarde', 'chiffres-du-jour'] as const
 export const WEEKLY = ['rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde'] as const
 

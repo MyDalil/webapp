@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import type { Payload } from 'payload'
 import { A_RELIRE, CASES, isTeam, listHref, shown, type Tache } from './accueil'
-import { IconCheck, IconHelp, IconImport, IconShield } from './icons'
 import { ADMIN_CSS } from './styles'
 import { getControls } from '@/platform/controls/Controls'
 import { normalizeOff } from '@/platform/controls/sections'
@@ -43,7 +42,7 @@ export async function AccueilEquipe({ payload, user }: Props) {
       </div>
       <div className="ae-grid">
         <div className="ae-card ae-wide">
-          <h3>À relire</h3>
+          <h3 data-picto="validation">À relire</h3>
           <span className={`ae-num${totalRelire === 0 ? ' is-zero' : ''}`}>{shown(totalRelire)}</span>
           <ul className="ae-rows">
             {A_RELIRE.map((t) => (
@@ -58,28 +57,28 @@ export async function AccueilEquipe({ payload, user }: Props) {
         </div>
         {CASES.map((t) => (
           <a key={t.key} className="ae-card" href={listHref(t)}>
-            <h3>{t.label}</h3>
+            <h3 data-picto={t.key}>{t.label}</h3>
             <span className={`ae-num${n[t.key] === 0 ? ' is-zero' : ''}`}>{shown(n[t.key])}</span>
           </a>
         ))}
         <Link prefetch={false} className="ae-card" href="/admin/rubriques">
-          <h3>Rubriques coupées</h3>
+          <h3 data-picto="rubriques">Rubriques coupées</h3>
           <span className={`ae-num${coupees === 0 ? ' is-zero' : ''}`}>{shown(coupees)}</span>
         </Link>
         <Link prefetch={false} className="ae-card" href="/admin/validation">
-          <span className="ae-act"><IconCheck />Validation</span>
+          <span className="ae-act" data-picto="validation">Validation</span>
           <small>Tout ce qui attend un clic, en une liste : publier, rejeter, activer.</small>
         </Link>
         <Link prefetch={false} className="ae-card" href="/admin/import">
-          <span className="ae-act"><IconImport />Importer des adresses</span>
+          <span className="ae-act" data-picto="import">Importer des adresses</span>
           <small>Fichier CSV : simulation d’abord, puis création en brouillon.</small>
         </Link>
         <Link prefetch={false} className="ae-card" href="/admin/controle">
-          <span className="ae-act"><IconShield />Contrôle de sécurité</span>
+          <span className="ae-act" data-picto="controle">Contrôle de sécurité</span>
           <small>Fiches incomplètes, doublons, photos, sauvegarde, réglages.</small>
         </Link>
         <details className="ae-card ae-help">
-          <summary className="ae-act"><IconHelp />Aide</summary>
+          <summary className="ae-act" data-picto="aide">Aide</summary>
           <ol>
             <li>Ouvrez une case « À relire », vérifiez la fiche, puis cliquez « Publier ».</li>
             <li>Une photo envoyée par un compte : regardez-la, puis passez-la à « Contrôlée ».</li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasActivity, semaineText, trend, type Periode, type Semaine } from './semaineText'
+import { hasActivity, semaineText, trend, type Periode, type Semaine, jourText } from './semaineText'
 
 const zero: Periode = { vues: 0, contacts: 0, demandes: 0, partages: 0, membres: 0, abonnes: 0, contributions: 0, candidatures: 0, messages: 0, signalements: 0, rendezVous: 0, annonces: 0, erreurs: 0, erreursNouvelles: 0, iaMicros: 0 }
 const semaine = (cette: Partial<Periode>, extra: Partial<Semaine> = {}): Semaine => ({
@@ -35,5 +35,16 @@ describe('rapport de la semaine', () => {
 
   it('nouvelles erreurs : renvoie vers le journal', () => {
     expect(semaineText(semaine({ erreurs: 2, erreursNouvelles: 1 }))).toMatch(/Erreurs du site\)/)
+  })
+})
+
+describe('chiffres du jour', () => {
+  const vide = { vues: 0, contacts: 0, demandes: 0, partages: 0, membres: 0, abonnes: 0, contributions: 0, candidatures: 0, messages: 0, signalements: 0, rendezVous: 0, annonces: 0, erreurs: 0, erreursNouvelles: 0, iaMicros: 0 }
+  it('journée vide : aucun envoi', () => expect(jourText(vide, '2026-12-08T10:00:00Z')).toBeNull())
+  it('une ligne par chose arrivée, accord du pluriel, lecture échouée ignorée', () => {
+    const t = jourText({ ...vide, membres: 3, rendezVous: 1, vues: null }, '2026-12-08T10:00:00Z')!
+    expect(t).toContain('3 inscriptions')
+    expect(t).toContain('1 rendez-vous')
+    expect(t).not.toContain('vue')
   })
 })

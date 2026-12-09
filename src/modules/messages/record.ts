@@ -1,6 +1,8 @@
 import 'server-only'
 import { payload } from '@/platform/http'
-import { SITE, TEAM, esc, layout, send } from '@/platform/mail'
+import { SITE, esc, layout, send } from '@/platform/mail'
+import { notifyStaff } from '@/platform/telegram/notify'
+import { stripInvisible } from '@/platform/security/untrusted'
 
 const KIND_LABEL = {
   contribution: 'Nouvelle contribution',
@@ -12,7 +14,7 @@ const KIND_LABEL = {
 } as const
 
 /**
- * Enregistre une demande, alerte l’équipe et accuse réception à l’expéditeur.
+ * Enregistre une demande, alerte l’équipe (Telegram) et accuse réception à l’expéditeur.
  * L’accusé de réception part seulement si `ack` est vrai (humain confirmé ou compte connecté avec cet email) :
  * sinon un robot ferait envoyer par DALIL des emails à des inconnus (bombardement d’emails, réputation Resend).
  */
@@ -24,11 +26,8 @@ export async function record(kind: keyof typeof KIND_LABEL, subject: string, dat
     overrideAccess: true,
   })
   const admin = `${SITE}/admin/collections/submissions/${doc.id}`
-  await send(
-    TEAM,
-    `${KIND_LABEL[kind]} — ${subject.slice(0, 80)}`,
-    layout(esc(KIND_LABEL[kind]), `<p><b>${esc(subject)}</b>${email ? `<br>De : ${esc(email)}` : ''}</p><p>À traiter dans la boîte de réception DALIL.</p>`, { label: 'Ouvrir la demande', href: admin }),
-  )
+  // Alerte Telegram seule (9 déc. 2026, décision de Rad : email réservé à l’urgent). Texte du tiers nettoyé et tronqué.
+  await notifyStaff(`📥 ${KIND_LABEL[kind]}\n${stripInvisible(subject).slice(0, 120)}${email ? `\nDe : ${stripInvisible(email).slice(0, 120)}` : ''}\n${admin}`)
   if (email && opts.ack && (kind === 'contribution' || kind === 'application')) {
     const what = kind === 'contribution' ? 'votre contribution' : 'votre candidature'
     await send(

@@ -1,18 +1,20 @@
 import { createHash } from 'crypto'
 import { sql } from '@payloadcms/db-postgres'
 import { payload } from '@/platform/http'
-import { TEAM, esc, layout, send, SITE } from '@/platform/mail'
+import { SITE } from '@/platform/mail'
+import { alertTeam } from '@/platform/alerts'
 import { hit } from '@/platform/security/rateLimit'
 
 type Db = { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }
 let lastFallback = 0
 
+/** Alerte urgente (9 déc. 2026) : Telegram + email aux propriétaires (ou `ERROR_ALERT_EMAIL`), lien vers le journal. */
 const alert = (message: string, route: string, method: string | undefined, title: string) =>
-  send(
-    process.env.ERROR_ALERT_EMAIL || TEAM,
-    `Erreur sur DALIL : ${message.slice(0, 80)}`,
-    layout(title, `<p><strong>${esc(message)}</strong></p><p>Route : ${esc(route || '—')} (${esc(method ?? '')})</p><p>Détails et suivi : ${SITE}/admin/collections/error-logs</p>`),
-  )
+  alertTeam({
+    text: `⚠️ ${title}\n${message.slice(0, 300)}\nRoute : ${route || '—'} ${method ?? ''}`.trim(),
+    link: `${SITE}/admin/collections/error-logs`,
+    urgent: { subject: `Erreur sur DALIL : ${message.slice(0, 80)}`, title, to: process.env.ERROR_ALERT_EMAIL || undefined },
+  })
 
 export type ErrorContext = { path?: string; method?: string; route?: string; routeType?: string }
 
@@ -21,7 +23,7 @@ const normalize = (m: string) => m.replace(/\b[0-9a-f]{8,}\b/gi, '…').replace(
 
 /**
  * Enregistre une erreur serveur (instrumentation.ts › onRequestError) : regroupement par empreinte,
- * compteur, réouverture si elle revient après « Résolue », alerte email à la première occurrence (20 alertes/h au plus).
+ * compteur, réouverture si elle revient après « Résolue », alerte Telegram + email à la première occurrence (20 alertes/h au plus).
  * Ne lève jamais : un journal en panne ne doit pas casser la page.
  */
 export async function recordError(err: unknown, ctx: ErrorContext) {
