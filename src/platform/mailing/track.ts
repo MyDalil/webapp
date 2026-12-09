@@ -31,6 +31,9 @@ const EVENT_STATUS: Record<string, string> = {
   'email.failed': 'failed',
 }
 
+/** Dernier état d’un email relu chez Resend (`last_event`, ex. « delivered ») → type d’événement du webhook. */
+export const eventOfLastEvent = (lastEvent?: string | null) => (lastEvent ? `email.${lastEvent}` : '')
+
 /** Événement du webhook Resend → état du suivi. Un état final (délivré, rebond, plainte) n’est jamais rétrogradé. */
 export async function applyEvent(p: P, type: string, providerId: string) {
   // Ouverture et clic (suivi activé dans Resend) : date de la première fois, sans changer l’état de délivrance.
