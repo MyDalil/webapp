@@ -4,6 +4,7 @@
 - Branche `fix/messages-contenu-recu` (base preview). Code : `messages/contenu.ts` (+ test), `messages/admin/ContenuRecu.tsx` (champs `data` et `thread` de `Submissions.ts`), `importMap.js` régénéré.
 - Vérifié : `pnpm check`, `pnpm test` (125 fichiers, 780 tests), eslint du module. Non vérifié : rendu réel dans /admin (375 px et 1440 px), build complet (CI).
 - Ajout (même séance) : expéditeur « L’Équipe MyDalil » sur tous les emails, signatures alignées.
+- Ajout (même séance) : style télégraphique des échanges internes (agent, MCP, `noter_au_fil` ≤ 500 caractères).
 - Accord de Rad : mise en ligne immédiate (preview puis main).
 
 # Reprise — 9 décembre 2026 (nuit : alertes, chiffres du jour, pictogrammes)
