@@ -3,6 +3,7 @@
 - Base de production (Neon `raspy-sound-17577700`, organisation gérée par Vercel) : plafond de calcul 8 → 0,25 CU (point de terminaison et réglage par défaut du projet), mise en veille 5 min. Avant : ≈ 44 000 CU·s par jour (toujours éveillée, robots). Redémarrage de quelques secondes ; `etat_du_site` sans erreur après.
 - Gandi : renvoi `admin@mydalil.com` → boîtes de Rad et de Saïd (adresses hors du dépôt) ; `salam@` → boîte de Saïd + `boite@aagalealdo.resend.app` (réception Resend).
 - Resend : webhook créé vers `https://www.mydalil.com/api/resend/evenements`, tous les événements email. `RESEND_WEBHOOK_SECRET` absent : route modifiée pour relire chaque événement chez Resend (aucun secret à recopier).
+- Vérifié : email de test vers salam@ → demande n° 88 « Email reçu » dans /admin (Membres et messages › Demandes reçues) en moins d’une minute. Ajouté ensuite : alerte Telegram à chaque email reçu (lien direct), case « Boîte de réception » sur l’accueil de /admin.
 - Prochaine action : vérifier dans Resend › Webhooks que les livraisons répondent 200 (le pare-feu anti-robots de Vercel ne doit pas les bloquer) et qu’un email à salam@ apparaît dans /admin › Boîte de réception.
 
 # Reprise — 9 décembre 2026 (code privé, bases, contrôle, Google)
