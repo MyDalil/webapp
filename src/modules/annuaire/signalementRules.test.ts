@@ -47,7 +47,7 @@ describe('signalements : règles pures', () => {
     const r = proposeReply('Mairie de Batna', [{ champ: 'phone', ancienneValeur: '+213 56 140 9555', nouvelleValeur: null }])
     expect(r).toContain('« Mairie de Batna »')
     expect(r).toContain('— Téléphone : +213 56 140 9555')
-    expect(r).toContain('L’équipe MyDalil')
+    expect(r).toContain('L’Équipe MyDalil')
     expect(r).not.toMatch(/ - /)
   })
 })

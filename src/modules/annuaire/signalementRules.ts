@@ -107,7 +107,7 @@ export function proposeReply(placeName: string, changes: Change[]): string {
     '',
     'Cordialement,',
     '',
-    'L’équipe MyDalil',
+    'L’Équipe MyDalil',
     'salam@mydalil.com',
   ].join('\n')
 }

@@ -52,7 +52,8 @@ export const Submissions: CollectionConfig = {
     },
     { name: 'subject', type: 'text', label: 'Objet', required: true },
     { name: 'email', type: 'text', label: 'Email' },
-    { name: 'data', type: 'json', label: 'Contenu reçu' },
+    // Lecture lisible (9 déc. 2026) : plus d’éditeur de code brut (« \n », guillemets) ; valeur inchangée en base.
+    { name: 'data', type: 'json', label: 'Contenu reçu', admin: { components: { Field: '@/modules/messages/admin/ContenuRecu#ContenuRecu' } } },
     { name: 'session', type: 'text', label: 'Session visiteur', admin: { readOnly: true } },
     {
       name: 'reply',
@@ -68,7 +69,7 @@ export const Submissions: CollectionConfig = {
       },
     },
     { name: 'internalNote', type: 'textarea', label: 'Note interne (jamais envoyée)' },
-    { name: 'thread', type: 'json', label: 'Réponses envoyées', admin: { readOnly: true, description: 'Réponses de l’équipe depuis la boîte unique : date, auteur, texte, état d’envoi.' } },
+    { name: 'thread', type: 'json', label: 'Réponses envoyées', admin: { readOnly: true, components: { Field: '@/modules/messages/admin/ContenuRecu#ReponsesEnvoyees' } } },
     { name: 'externalId', type: 'text', label: 'Identifiant du message reçu', unique: true, index: true, admin: { readOnly: true, position: 'sidebar' } },
   ],
   hooks: { afterChange: [statusEmail] },

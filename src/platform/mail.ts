@@ -4,7 +4,8 @@ import { SITE } from './site'
 export { SITE } from './site'
 
 /** Adresse d’envoi et de réponse de DALIL (domaine vérifié chez Resend ; salam@ est redirigée vers la boîte de l’équipe). */
-export const FROM = 'DALIL <salam@mydalil.com>'
+// Nom affiché avant ouverture (9 déc. 2026, demande de Rad) : « L’Équipe MyDalil », jamais l’adresse salam@.
+export const FROM = '"L’Équipe MyDalil" <salam@mydalil.com>'
 export const TEAM = process.env.DALIL_TEAM_EMAIL || 'salam@mydalil.com'
 const client = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
