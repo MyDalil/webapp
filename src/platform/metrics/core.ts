@@ -76,7 +76,7 @@ export function visibilityText(name: string, t: MetricTotals, days: number): str
     `• ${n(t.leads)} demande${t.leads > 1 ? 's' : ''} reçue${t.leads > 1 ? 's' : ''} (devis, rappel, pré-inscription)`,
   ]
   if (t.shares) lines.push(`• ${n(t.shares)} partage${t.shares > 1 ? 's' : ''} de la fiche`)
-  lines.push(``, contacts ? `Soit ${n(contacts)} prise${contacts > 1 ? 's' : ''} de contact au total.` : `Aucune prise de contact sur la période.`, ``, `L’équipe DALIL`)
+  lines.push(``, contacts ? `Soit ${n(contacts)} prise${contacts > 1 ? 's' : ''} de contact au total.` : `Aucune prise de contact sur la période.`, ``, `L’Équipe MyDalil`)
   return lines.join('\n')
 }
 

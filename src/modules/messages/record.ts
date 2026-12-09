@@ -35,7 +35,7 @@ export async function record(kind: keyof typeof KIND_LABEL, subject: string, dat
       `DALIL a bien reçu ${what}`,
       layout(
         `Merci, nous avons bien reçu ${what}.`,
-        `<p>« ${esc(subject)} »</p><p>L’équipe DALIL vérifie chaque envoi avant toute publication. Vous recevrez le résultat de la vérification par email.</p>`,
+        `<p>« ${esc(subject)} »</p><p>L’équipe MyDalil vérifie chaque envoi avant toute publication. Vous recevrez le résultat de la vérification par email.</p>`,
       ),
     )
   }

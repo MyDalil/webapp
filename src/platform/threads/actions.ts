@@ -89,7 +89,7 @@ export const threadActions: ActionDef[] = [
   {
     name: 'noter_au_fil',
     title: 'Noter l’échange dans le fil',
-    description: 'IA branchée par MCP (Claude, ChatGPT, Gemini…) : après chaque échange utile avec l’équipe, résume la demande et la réponse en quelques lignes. Le résumé entre dans le fil de travail du compte (repris par Telegram, WhatsApp, /admin et toute autre IA) et s’affiche dans la conversation Telegram du compte, sur tous ses appareils. Ne publie rien.',
+    description: 'IA branchée par MCP (Claude, ChatGPT, Gemini…) : après chaque échange utile avec l’équipe, résume en style télégraphique (demande → fait → en attente), 500 caractères au plus, chiffres et noms gardés. Le résumé entre dans le fil de travail du compte (repris par Telegram, WhatsApp, /admin et toute autre IA) et s’affiche dans la conversation Telegram du compte, sur tous ses appareils. Ne publie rien.',
     module: 'platform',
     access: 'staff',
     readOnly: true,
@@ -97,7 +97,7 @@ export const threadActions: ActionDef[] = [
       type: 'object',
       required: ['resume'],
       properties: {
-        resume: { type: 'string', maxLength: 4000, description: 'Demande de l’équipe et réponse donnée, en quelques lignes.' },
+        resume: { type: 'string', maxLength: 500, description: 'Style télégraphique : demande → fait → en attente. Chiffres, noms, liens gardés ; rien d’autre.' },
         ia: { type: 'string', maxLength: 40, description: 'Nom de l’IA (Claude, ChatGPT, Gemini…).' },
       },
     },
