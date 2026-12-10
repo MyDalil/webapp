@@ -1,3 +1,11 @@
+# Reprise — 10 décembre 2026 (formulaires et cloisonnement)
+
+- Périmètre : branche dédiée depuis preview `c602800`. Déployer sur preview uniquement, aucune promotion main.
+- Contacts, candidatures, leads, contributions, accompagnement : succès après écriture uniquement, conservation des liens, preuve anti-robot, quotas et conditions métier inchangés. Aucun nouveau défi utilisateur.
+- Recherche publique : destinations locales publiques contrôlées à l’indexation et à la lecture. Rôles d’équipe et droits des dossiers vérifiés en test.
+- Dépendances : versions corrigées de cross-spawn, ws et DOMPurify verrouillées. Pas de nouvelle dépendance directe ni de migration.
+- Validation : rejouer Vitest, contrôle des types et parcours CI dédiés sur base isolée avant publication. Parcours lecture seule sur le déploiement preview.
+
 # Reprise — 9 décembre 2026 (boîte de réception lisible)
 
 - Demande de Rad : « Contenu reçu » s’affichait en JSON brut (« \n », guillemets) dans /admin › Demandes reçues. Cause : rendu par défaut de Payload pour un champ `json`, pas un choix.
