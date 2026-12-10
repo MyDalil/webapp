@@ -3,7 +3,6 @@ import { REST_DELETE, REST_GET, REST_PATCH } from '@payloadcms/next/routes'
 import { fail, json } from '@/platform/http'
 import { guard } from '@/platform/security/rateLimit'
 import { proofError } from '@/platform/security/proof'
-import { botFields } from '@/platform/security/spam'
 import { currentMember } from '@/modules/membres'
 import { submitLead, validateLead } from '@/modules/pros'
 
@@ -15,8 +14,6 @@ export async function POST(req: Request) {
   if (robot) return fail(robot, 403)
   if (!(await currentMember().catch(() => null))) return fail('Connectez-vous pour continuer.', 401)
   const body = await req.json().catch(() => null)
-  // Texte aléatoire de robot : réponse normale, rien n’est enregistré.
-  if (botFields(body)) return json({ ok: true })
   const v = validateLead(body)
   if (!v.ok) return fail(v.error)
   const member = await currentMember().catch(() => null)
