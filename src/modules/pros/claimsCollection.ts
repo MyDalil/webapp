@@ -1,5 +1,5 @@
 import type { Access, CollectionAfterReadHook, CollectionConfig } from 'payload'
-import { isAdmin, isAdminUser, isMember } from '@/platform/access'
+import { isAdmin, isAdminField, isAdminUser, isMember } from '@/platform/access'
 import { CLAIM_DOC_MAX_BYTES, CLAIM_DOC_TYPES, CLAIM_PROOFS, CLAIM_PROOF_LABEL, CLAIM_STATUSES } from './claimsCore'
 import { SUBSCRIPTION_TARGETS, TARGET_LABEL } from './subscriptionsCore'
 
@@ -38,7 +38,7 @@ export const Claims: CollectionConfig = {
       options: CLAIM_STATUSES.map((value) => ({ label: { en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée' }[value], value })),
       admin: { position: 'sidebar', description: 'Décidez avec les boutons de la vue Validation : la fiche est alors rattachée au compte et le membre prévenu.' },
     },
-    { name: 'note', type: 'textarea', label: 'Note de l’équipe', maxLength: 1000, access: { create: ({ req }) => isAdminUser(req.user), update: ({ req }) => isAdminUser(req.user) } },
+    { name: 'note', type: 'textarea', label: 'Note de l’équipe', maxLength: 1000, access: { read: isAdminField, create: isAdminField, update: isAdminField } },
   ],
 }
 
