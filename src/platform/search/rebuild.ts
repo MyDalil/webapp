@@ -2,16 +2,18 @@ import type { Payload } from 'payload'
 import { GUIDES } from '../referentiel/catalog'
 import { RUBRICS } from '../shell/nav'
 import { replaceType, type SearchRow, type SearchType } from './store'
+import { isPublicSearchHref } from './publicHref'
 
 /** Rubriques du menu et guides : lignes du socle (sans métier). */
 export function baseRows(): SearchRow[] {
-  return [
+  const rows: SearchRow[] = [
     ...RUBRICS.flatMap((r) => [
       ...(r.href ? [{ type: 'rubrique' as const, id: `menu:${r.key}`, url: r.href, title: r.label, subtitle: 'Rubrique', text: r.entries.map((e) => `${e[2]} ${e[3]}`).join(' '), boost: 0.7 }] : []),
       ...r.entries.map(([href, , title, sub]) => ({ type: 'rubrique' as const, id: `menu:${r.key}:${href}`, url: href, title, subtitle: `${r.label} · ${sub}`, text: sub, boost: 0.6 })),
     ]),
     ...GUIDES.map((g) => ({ type: 'guide' as const, id: g.slug, url: `/guides/${g.slug}`, title: g.title, subtitle: `Guide · ${g.category}`, text: [g.summary, ...g.keywords, ...g.steps].join(' '), boost: 0.4 })),
   ]
+  return rows.filter((row) => isPublicSearchHref(row.url))
 }
 
 /**

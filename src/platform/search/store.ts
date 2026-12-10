@@ -1,5 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
+import { isPublicSearchHref } from './publicHref'
 
 /**
  * Index de recherche commun (table `search_index`, Neon) : une ligne par contenu public, tous métiers confondus.
@@ -60,8 +61,9 @@ const UPSERT_TAIL = sql`
 /** Ajoute ou met à jour des lignes (par lots de 500). */
 export async function indexRows(payload: Payload, rows: SearchRow[]) {
   const db = dbOf(payload)
-  for (let i = 0; i < rows.length; i += 500) {
-    const part = rows.slice(i, i + 500)
+  const publicRows = rows.filter((r) => isPublicSearchHref(r.url))
+  for (let i = 0; i < publicRows.length; i += 500) {
+    const part = publicRows.slice(i, i + 500)
     if (part.length) await db.execute(sql`INSERT INTO search_index (type, id, url, title, subtitle, wilaya, boost, badge, body, lat, lng) VALUES ${values(part)} ${UPSERT_TAIL}`)
   }
 }
@@ -130,7 +132,7 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
   }
   let rows = await run(all)
   if (!rows.length && words.length > 1) rows = await run(some)
-  return rows.map((r) => ({
+  return rows.filter((r) => isPublicSearchHref(r.url)).map((r) => ({
     type: r.type as SearchType,
     id: String(r.id),
     url: String(r.url),
@@ -186,7 +188,7 @@ export async function nearestByCategory(payload: Payload, opts: { category: stri
     WHERE type = 'adresse' AND split_part(subtitle, ' · ', 1) = ${opts.category} AND ((lat IS NOT NULL AND ${km} <= ${radius}) ${city})
     ORDER BY d NULLS LAST, boost DESC
     LIMIT ${Math.min(opts.limit ?? 30, 100)}`)
-  return rows.map((r) => ({
+  return rows.filter((r) => isPublicSearchHref(r.url)).map((r) => ({
     type: 'adresse' as const,
     id: String(r.id),
     url: String(r.url),

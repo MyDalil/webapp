@@ -27,3 +27,5 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - `/finaliser` n’écrit plus `owner` : il crée la revendication ; le rattachement se fait seulement dans `decideClaim` (brouillon de lieu écrit en `draft: true`).
 - Abonnement : checkout impossible → `annulee` ; paiement échoué/expiré → abonnement en attente annulé (sauf autre paiement en cours) ; abonnement en attente du même membre sans paiement reçu réutilisé (plus de 409).
 - Webhooks : paiement retrouvé par `metadata.payment_id` (Stripe et Chargily) si `externalId` pas encore écrit ; introuvable et évènement < 10 min → 503 (renvoi), sinon 200 + alerte équipe.
+
+- 2026-12-10 — les notes d’équipe restent internes ; la réception d’une candidature ou demande de devis ne dépend pas de la forme d’un identifiant dans le texte.
