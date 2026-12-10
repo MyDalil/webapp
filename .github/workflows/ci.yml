@@ -45,7 +45,7 @@ jobs:
           - passe: production
             nom: Build et parcours essentiels
             plugins: ''
-            grep: --grep-invert @extras
+            grep: --grep-invert '@extras|@formulaires-ci'
             test_remote: '1'
     services:
       postgres:
@@ -104,6 +104,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Parcours (${{ matrix.passe }})
         run: pnpm exec playwright test ${{ matrix.grep }}
+      - name: Persistance des cinq formulaires (réglages isolés des autres tests)
+        run: pnpm exec playwright test --project=ordinateur --grep @formulaires-ci
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
