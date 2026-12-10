@@ -47,7 +47,7 @@ export function ContributionForm({ initialSector = '' }: { initialSector?: strin
       for (const f of photos) body.append('photos', await shrinkImage(f, 2000), f.name.replace(/\.[^.]+$/, '') + '.jpg')
       const r = await fetch('/api/contributions', { method: 'POST', headers: await proofHeaders(), body })
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error ?? 'Envoi impossible.')
+      if (!r.ok || j?.ok !== true) throw new Error(j?.error ?? 'Envoi impossible.')
       form.reset()
       setSector('')
       setKind('')
@@ -190,10 +190,6 @@ export function ContributionForm({ initialSector = '' }: { initialSector?: strin
       <label className="contribution-cite">
         <span>Être cité si votre contribution est publiée (facultatif)</span>
         <input name="displayName" maxLength={80} placeholder="Nom ou pseudonyme" />
-      </label>
-      <label className="honeypot" aria-hidden="true">
-        Site web
-        <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
       <div className="form-submit-row">
         <button className="green-button" type="submit" disabled={state === 'sending'}>
