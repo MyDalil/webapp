@@ -3,7 +3,6 @@ import { currentMember, readSession, saveSession } from '@/modules/membres'
 import { record } from '@/modules/messages'
 import { guard } from '@/platform/security/rateLimit'
 import { isVerifiedHuman, proofError } from '@/platform/security/proof'
-import { botFields, looksLikeBotName } from '@/platform/security/spam'
 
 export async function POST(req: Request) {
   const limited = await guard('candidature', 5, 3600)
@@ -13,8 +12,6 @@ export async function POST(req: Request) {
   if (!(await currentMember().catch(() => null))) return fail('Connectez-vous pour continuer.', 401)
   const body = await req.json().catch(() => null)
   if (!body) return fail('Formulaire invalide.')
-  // Piège invisible rempli, nom d’activité ou champ aléatoire : réponse normale, rien n’est enregistré ni envoyé.
-  if (clean(body.website) || looksLikeBotName(clean(body.businessName, 200)) || botFields(body)) return json({ ok: true })
   delete body.website
   const businessName = clean(body.businessName, 200)
   if (!businessName) return fail('Indiquez le nom de votre activité.')
