@@ -30,10 +30,13 @@ test.describe('Tableaux de bord', () => {
     await page.goto('/mon-compte/parametres?ecran=notifs')
     const sw = page.getByRole('switch', { name: 'Newsletter DALIL' })
     await expect(sw).toHaveAttribute('aria-checked', 'false')
-    const [res] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/compte/espace')), page.getByRole('switch', { name: 'Rappels Santé' }).click()])
+    // 5 interrupteurs : « Rappels Santé » retiré de l’écran (11 déc. 2026), la valeur reste en base.
+    await expect(page.getByRole('switch')).toHaveCount(5)
+    await expect(page.getByRole('switch', { name: 'Rappels Santé' })).toHaveCount(0)
+    const [res] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/compte/espace')), page.getByRole('switch', { name: 'Messages reçus' }).click()])
     expect(res.ok()).toBe(true)
     await page.reload()
-    await expect(page.getByRole('switch', { name: 'Rappels Santé' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('switch', { name: 'Messages reçus' })).toHaveAttribute('aria-checked', 'false')
 
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/mon-compte')

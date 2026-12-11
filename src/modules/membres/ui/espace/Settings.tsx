@@ -18,12 +18,12 @@ type Screen = 'hub' | 'profil' | 'proches' | 'prefs' | 'notifs' | 'secu' | 'data
 const TITLES: Record<Screen, string> = { hub: 'Paramètres', profil: 'Mon profil', proches: 'Mes proches', prefs: 'Préférences', notifs: 'Notifications', secu: 'Connexion et sécurité', data: 'Confidentialité et données', del: 'Supprimer mon compte' }
 const LANG = { fr: 'Français', ar: 'العربية', en: 'English' } as const
 const LOOK = { L: 'Clair', D: 'Sombre', A: 'Automatique' } as const
+/** 5 interrupteurs (11 déc. 2026, décision de Rad) : « Rappels Santé » retiré de l’écran, la valeur `sante` reste gardée en base (sprint dédié plus tard). */
 const NOTIFS: [NotifKey, string, string][] = [
   ['rdv', 'Rappels de rendez-vous', 'Par email, la veille'],
   ['wait', 'Liste d’attente', 'Par email'],
   ['dem', 'Réponses à mes demandes', 'Par email'],
   ['msg', 'Messages reçus', 'Par email'],
-  ['sante', 'Rappels Santé', 'Par email'],
   ['news', 'Newsletter DALIL', 'Les nouveautés et les guides du mois.'],
 ]
 const TAGS = ['var(--sante)', 'var(--pratique)', 'var(--decouvrir)']
