@@ -24,7 +24,7 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 const todayAlgiers = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10)
 
 /** Prise de rendez-vous façon Doctolib : choix du type, des jours, du créneau, puis confirmation. */
-export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours }: { slug: string; name: string; modes: Mode[]; visioSoon: boolean; cancelNoticeHours: number }) {
+export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, motifs = [] }: { slug: string; name: string; modes: Mode[]; visioSoon: boolean; cancelNoticeHours: number; motifs?: { name: string; minutes: number }[] }) {
   const router = useLangRouter()
   const params = useSearchParams()
   const replaces = params.get('replaces')
@@ -33,16 +33,20 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours }: 
   const [days, setDays] = useState<Day[] | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [picked, setPicked] = useState<string | null>(params.get('start'))
-  const [member, setMember] = useState<{ firstName: string; verified: boolean } | null | undefined>(undefined)
+  const [member, setMember] = useState<{ firstName: string; verified: boolean; proches?: string[] } | null | undefined>(undefined)
+  // Motif choisi avant le créneau (sa durée fixe celle du rendez-vous) ; « Pour » : moi ou un proche.
+  const [motif, setMotif] = useState<string>(motifs.length === 1 ? motifs[0].name : '')
+  const [pour, setPour] = useState('')
   const [reason, setReason] = useState('')
   const [consent, setConsent] = useState(false)
   const [state, setState] = useState<{ busy?: boolean; error?: string; done?: boolean }>({})
 
   const load = useCallback(async () => {
     setDays(null)
-    const r = await fetch(`/api/rdv/creneaux?praticien=${encodeURIComponent(slug)}&from=${from}&days=5&mode=${mode}`, { cache: 'no-store' })
+    if (motifs.length && !motif) return
+    const r = await fetch(`/api/rdv/creneaux?praticien=${encodeURIComponent(slug)}&from=${from}&days=5&mode=${mode}${motif ? `&motif=${encodeURIComponent(motif)}` : ''}`, { cache: 'no-store' })
     setDays(r.ok ? (await r.json()).days : [])
-  }, [slug, from, mode])
+  }, [slug, from, mode, motif, motifs.length])
   useEffect(() => {
     load()
   }, [load])
@@ -69,7 +73,7 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours }: 
   const confirm = async () => {
     if (!picked) return
     setState({ busy: true })
-    const r = await fetch('/api/rdv', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praticien: slug, start: picked, mode, reason, consent, replaces }) })
+    const r = await fetch('/api/rdv', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praticien: slug, start: picked, mode, reason, consent, replaces, motif: motif || undefined, pour: pour || undefined }) })
     const d = await r.json().catch(() => ({}))
     if (!r.ok) {
       setState({ error: d.error ?? 'Réservation impossible.' })
@@ -113,7 +117,17 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours }: 
         </div>
       )}
 
-      {picked ? (
+      {motifs.length > 1 && !picked && (
+        <div className="booking-modes" role="radiogroup" aria-label="Motif de consultation">
+          {motifs.map((m) => (
+            <button key={m.name} type="button" role="radio" aria-checked={motif === m.name} onClick={() => { setMotif(m.name); setPicked(null) }}>
+              {m.name}
+              <small>{m.minutes} min</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {motifs.length > 0 && !motif ? null : picked ? (
         <div className="booking-confirm">
           <p className="booking-picked">
             {longDate(picked)} à <b>{hour(picked)}</b>
@@ -121,6 +135,15 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours }: 
               Modifier
             </button>
           </p>
+          {!!member?.proches?.length && (
+            <div className="booking-modes" role="radiogroup" aria-label="Pour">
+              {['', ...member.proches].map((p) => (
+                <button key={p || 'moi'} type="button" role="radio" aria-checked={pour === p} onClick={() => setPour(p)}>
+                  {p || 'Moi'}
+                </button>
+              ))}
+            </div>
+          )}
           {member && !member.verified && <p className="auth-msg error">Confirmez d’abord votre adresse email : le lien vous a été envoyé à l’inscription.</p>}
           <label className="booking-field">
             Motif (facultatif)

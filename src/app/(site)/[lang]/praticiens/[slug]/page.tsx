@@ -232,6 +232,7 @@ async function Practitioner({ params }: Props) {
                   modes={bookableModes(p)}
                   visioSoon={(p.modes ?? []).includes('visio') && !videoEnabled()}
                   cancelNoticeHours={p.cancelNoticeHours ?? 24}
+                  motifs={(p.motifs ?? []).map((m) => ({ name: m.name, minutes: m.minutes }))}
                 />
               </Suspense>
             ) : (

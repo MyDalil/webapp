@@ -11,6 +11,7 @@ export type Agenda = {
   horizonDays?: number | null
   weekly?: Rule[] | null
   closures?: { from: string; to: string }[] | null
+  specialHours?: { from?: string | null; to?: string | null; closed?: boolean | null }[] | null
 }
 export type Busy = { start: string; end: string }
 
@@ -29,6 +30,7 @@ export function startTimes(agenda: Agenda, date: string, durationMin: number, bu
   const horizon = Date.parse(`${addDays(algiersDate(now), agenda.horizonDays ?? 60)}T23:59:59Z`)
   if (Date.parse(`${date}T00:00:00Z`) > horizon) return []
   if ((agenda.closures ?? []).some((c) => c.from && c.to && date >= c.from.slice(0, 10) && date <= c.to.slice(0, 10))) return []
+  if ((agenda.specialHours ?? []).some((c) => c.closed && c.from && c.to && date >= c.from.slice(0, 10) && date <= c.to.slice(0, 10))) return []
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
   const taken = busy.map((b) => [Date.parse(b.start), Date.parse(b.end)] as const)
   const out = new Set<string>()
