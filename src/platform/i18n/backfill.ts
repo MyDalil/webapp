@@ -11,6 +11,8 @@ export const dailyTranslateMax = (env: string | undefined = process.env.TRANSLAT
 const PAGE = 200
 
 export type BackfillReport = {
+  /** Libellés des tableaux de bord traduits pendant la passe (avant les fiches). */
+  interface?: { traduits: number; restants: number; arret?: string }
   plafond: number
   examinees: number
   traduites: { collection: string; id: string; champs: number }[]
@@ -28,6 +30,15 @@ export async function translateMissing(payload: Payload, opts: { max?: number; t
   const max = opts.max ?? dailyTranslateMax()
   const translate: Translate = opts.translate ?? (async (p, c, id) => (await import('./translate')).translateDoc(p, c, id))
   const out: BackfillReport = { plafond: max, examinees: 0, traduites: [] }
+  // Libellés des tableaux de bord d’abord (quelques lots), sauf quand la traduction est simulée (tests).
+  if (!opts.translate) {
+    const r = await (await import('./translate')).translateInterface(payload, { budgetMs: Math.min(60_000, opts.budgetMs ?? 90_000), now: opts.now }).catch(() => null)
+    if (r) out.interface = r
+    if (r?.arret === 'echec-ia' || r?.arret === 'plafond-atteint' || r?.arret === 'ia-non-configuree') {
+      out.arret = r.arret
+      return out
+    }
+  }
   if (max <= 0) return out
   let tentees = 0
   const now = opts.now ?? Date.now

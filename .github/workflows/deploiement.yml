@@ -1,7 +1,12 @@
 name: Contrôle du déploiement
 # Après chaque déploiement Vercel réussi (preview ou production) : parcours en lecture seule sur l’adresse déployée.
 # Statut « Contrôle du déploiement » à rendre obligatoire avant la fusion preview → main.
-# Secret à créer dans GitHub : VERCEL_AUTOMATION_BYPASS_SECRET (Vercel › Settings › Deployment Protection › Protection Bypass for Automation).
+# Laissez-passer du robot, et de lui seul (11 déc. 2026) : la protection anti-robots de Vercel (mode « challenge »,
+# réglée le 25 nov.) répond 429 au navigateur sans écran du robot GitHub sur toutes les pages hors /api/. Le robot envoie
+# l’en-tête `x-vercel-protection-bypass` (playwright.config.ts), vérifié par Vercel avant le pare-feu ; personne d’autre
+# ne le connaît, la protection reste entière pour tous les autres visiteurs.
+# Secret à créer dans GitHub : VERCEL_AUTOMATION_BYPASS_SECRET = valeur de Vercel › projet mydalil › Settings ›
+# Deployment Protection › Protection Bypass for Automation (Add Secret, puis Copy).
 on:
   deployment_status:
 permissions:
@@ -37,6 +42,23 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.acces.outputs.skip != '1'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Accès du robot (pare-feu Vercel)
+        if: steps.acces.outputs.skip != '1'
+        run: |
+          # Une requête sans puis avec le laissez-passer : statut et en-tête x-vercel-mitigated dans le journal (preuve en cas de refus).
+          ua='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'
+          probe() { curl -s -o /dev/null -D /tmp/entetes.txt -w '%{http_code}' -A "$ua" "$@" "$E2E_BASE_URL/"; }
+          mitige() { grep -i '^x-vercel-mitigated' /tmp/entetes.txt | tr -d '\r' || true; }
+          sans=$(probe); echo "Sans laissez-passer : HTTP $sans $(mitige)"
+          if [ -z "$VERCEL_BYPASS" ]; then
+            echo "::error::Secret GitHub VERCEL_AUTOMATION_BYPASS_SECRET absent : la protection anti-robots de Vercel refuse le robot (HTTP $sans). Créer le secret (voir l’en-tête de ce fichier)."
+            exit 1
+          fi
+          avec=$(probe -H "x-vercel-protection-bypass: $VERCEL_BYPASS"); echo "Avec laissez-passer : HTTP $avec $(mitige)"
+          if [ "$avec" = "429" ] || [ "$avec" = "403" ] || [ "$avec" = "401" ]; then
+            echo "::error::Laissez-passer refusé (HTTP $avec) : secret périmé ou différent de celui du projet Vercel mydalil."
+            exit 1
+          fi
       - name: Parcours en lecture seule
         if: steps.acces.outputs.skip != '1'
         run: pnpm test:e2e --grep-invert @ecriture

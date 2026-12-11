@@ -1,3 +1,19 @@
+# Reprise — 11 décembre 2026, soir (tableaux de bord : limites connues)
+
+- Demande de Rad (8 points, décidés par lui) sur les tableaux de bord de la PR #155. Branche `claude/dashboards-limites` (base preview fbf78a2), une seule PR vers `preview`, rien vers `main`.
+- 1. Paramètres › Notifications : 5 interrupteurs, « Rappels Santé » retiré de l’écran ; `notifs.sante` gardé tel quel en base (sprint dédié, `membres/DECISIONS.md`).
+- 2. « Non honoré » : Activité › Passés, boutons « Non honoré » / « Honoré » (praticien titulaire de l’agenda seulement) → `/api/rdv/[id]/presence`, `sante/booking.ts › setAttendance`, règles `sante/attendance.ts` (testées) ; le patient voit le vrai statut.
+- 3. Demandes d’un établissement : boutons Nouveau / Transmis / Traité dans Activité → `/api/pro/demandes`, `pros/fichePro.ts › setLeadStatus` (propriétaire de la fiche seulement ; « Indésirable » reste à l’équipe).
+- 4. Mes listes complètes (`FavView.tsx`, `/api/collections` + PATCH renommer) : ouvrir, ajouter depuis la grille, retirer, renommer, supprimer.
+- 5. Ma fiche › Prestations : « Ajouter une prestation » (mêmes champs et même `saveMyProvider` que l’ancien parcours).
+- 6. Anglais et arabe : `t()`/`tr()`/`L()` (`platform/shell/dashboard/textCore.ts`, `text.tsx`), Neon d’abord (`translations`, « interface »), copie `platform/i18n/tableaux.ts` (559 libellés, `src/tableaux.test.ts`), dates `fr-FR`/`en-GB`/`ar-DZ`, miroir arabe (propriétés logiques, flèches retournées). Pipeline Haiku : `translateInterface` (tâche « Traductions manquantes » + passe d’arrière-plan quand un libellé manque dans Neon). Passerelle IA refusée depuis la session (401) : la copie du code a été rédigée pendant la séance ; aucune ligne « interface » n’est encore dans Neon.
+- 7. 429 en production : protection anti-robots Vercel (« challenge », 25 nov.) face au robot GitHub, pages hors `/api/` ; secret `VERCEL_AUTOMATION_BYPASS_SECRET` vide (preview « verte » = sautée). Étape « Accès du robot » ajoutée (`deploiement.yml`) ; parcours sécurité du webhook Resend corrigé (404 attendu sans secret).
+- 8. Emails « Un créneau s’est libéré » et « Nouveau message » réduits à l’utile.
+- Aucune migration (aucun changement de schéma).
+- Vérifié en local (Postgres 16 + PostGIS, base neuve migrée) : `pnpm check` OK ; Vitest des zones touchées (40 fichiers, 232 tests) OK ; `pnpm build` OK ; Playwright `tableaux-de-bord`, `pro`, `membre`, `securite` (ordinateur + mobile) OK ; captures 1440 et 375 px (Activité, Mes listes, Prestations, accueil et paramètres en arabe).
+- À faire par Rad : (a) Vercel › projet mydalil › Settings › Deployment Protection › Protection Bypass for Automation › créer un secret et le copier ; GitHub › MyDalil/webapp › Settings › Secrets and variables › Actions › New repository secret `VERCEL_AUTOMATION_BYPASS_SECRET` ; (b) traductions Haiku dans Neon : `lancer_tache` « traductions » (MCP, Telegram ou barre de /admin), ou simple visite de `/en/mon-compte` ou `/ar/mon-compte` (passe d’arrière-plan) ; ensuite un agent lance `pnpm payload run scripts/copie-libelles.ts` et commit.
+- Prochaine action : CI de la PR, fusion vers preview, contrôle visuel de Rad sur preview.mydalil.com (fr, /en, /ar) ; `main` seulement après son feu vert.
+
 # Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 
 - Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.

@@ -45,7 +45,8 @@ test.describe('Sécurité des API publiques', () => {
 
   test('webhook Resend : signature exigée', async ({ request }) => {
     const res = await request.post('/api/resend/evenements', { data: { type: 'email.delivered', data: { email_id: 'x' } } })
-    expect([401, 503]).toContain(res.status())
+    // 401 : signature fausse (RESEND_WEBHOOK_SECRET) ; 404 : sans secret, l’email est relu chez Resend et un faux identifiant échoue (9 déc. 2026) ; 503 : pas de clé (CI).
+    expect([401, 404, 503]).toContain(res.status())
   })
 })
 

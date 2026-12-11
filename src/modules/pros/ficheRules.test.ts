@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completion, imageSize, photoQuotaFor, sectionDone, todosOf } from './ficheRules'
+import { completion, imageSize, isLeadState, photoQuotaFor, sectionDone, todosOf } from './ficheRules'
 
 describe('espace pro : à ne pas oublier', () => {
   it('calcule les points depuis les vrais champs, ce qui reste d’abord', () => {
@@ -31,5 +31,13 @@ describe('espace pro : à ne pas oublier', () => {
     const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x01, 0x00, 0x02, 0x00, 0x03])
     expect(imageSize(jpg)).toEqual({ width: 512, height: 256, type: 'image/jpeg' })
     expect(imageSize(Buffer.from('nope'))).toBeNull()
+  })
+})
+
+describe('demandes reçues par un établissement', () => {
+  it('trois états réglables par le propriétaire ; « Indésirable » reste à l’équipe', () => {
+    for (const s of ['nouveau', 'transmis', 'traite']) expect(isLeadState(s)).toBe(true)
+    expect(isLeadState('spam')).toBe(false)
+    expect(isLeadState('')).toBe(false)
   })
 })

@@ -6,7 +6,7 @@ import { savePublicPhoto } from '@/platform/storage/upload'
 import { PHOTO_RULES } from '@/platform/referentiel/horaires'
 import { planOf } from './subscriptions'
 import { getPricing } from './pricing'
-import { imageSize, photoQuotaFor, type FicheCollection } from './ficheRules'
+import { imageSize, isFicheCollection, isLeadState, photoQuotaFor, type FicheCollection, type LeadState } from './ficheRules'
 
 /**
  * Espace pro (11 déc. 2026) : fiche du compte connecté, photos (critères Google Business Profile, quota par formule
@@ -100,4 +100,16 @@ export async function savePlace(member: Member, id: number, body: Record<string,
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Enregistrement impossible.')
   }
+}
+
+/** Change l’état d’une demande (devis, préinscription, rappel) : seul le propriétaire de la fiche visée le peut. */
+export async function setLeadStatus(member: Member, id: number, status: unknown): Promise<{ ok: true; status: LeadState } | { error: string; status: number }> {
+  if (!isLeadState(status)) return fail('Action impossible.')
+  const p = await getPayload()
+  const lead = (await p.findByID({ collection: 'leads', id, depth: 0, overrideAccess: true }).catch(() => null)) as { targetCollection?: string; targetId?: string; status?: string } | null
+  if (!lead || lead.status === 'spam' || !isFicheCollection(lead.targetCollection)) return fail('Demande introuvable.', 404)
+  const o = await ownedFiche(member, lead.targetCollection, Number(lead.targetId))
+  if ('error' in o) return fail('Demande introuvable.', 404)
+  if (lead.status !== status) await p.update({ collection: 'leads', id, data: { status }, overrideAccess: true })
+  return { ok: true, status }
 }
