@@ -473,7 +473,10 @@ textarea.db-in { height: auto; min-height: 76px; padding: 9px 12px; resize: vert
   .db-top { flex-wrap: nowrap; }
   .db-menu, .db-pills, .db-rail, .db-desk { display: none !important; }
   .db-actions { gap: 6px; }
-  .db-actions > .db-round, .db-actions > .db-avatar { margin: 3px; }
+  .db-actions > .db-round, .db-actions > .db-avatar { margin: 3px; position: relative; overflow: visible; }
+  /* Zone tactile de 44 px autour des ronds de 38 px (maquette Mobile). */
+  .db-actions > .db-round::after, .db-actions > .db-avatar::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
+  .db-avatar img { border-radius: 50%; }
   .db-mnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 4px; border-radius: 18px; background: var(--card); }
   .db-mnav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; color: var(--text) !important; font-size: 10.5px; font-weight: 500; white-space: nowrap; min-width: 0; }
   .db-mnav a[aria-current="page"] { font-weight: 700; }

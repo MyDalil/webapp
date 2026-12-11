@@ -1,8 +1,11 @@
-# Reprise — 11 décembre 2026 (tableaux de bord particulier et pro, EN COURS)
+# Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 
-- Demande de Rad : « code les deux, push sur preview » (maquettes validées Main, Mobile, RendezVous, Parametres, ProEspace). Branche `claude/dashboards-compte-pro` (base preview d609a3d). Aucun push avant la fin.
-- Fait (commits locaux) : migration `20261211_081156_dashboards_compte_pro` (motifs, consignes, horaires exceptionnels, photos, liste d’attente, `fiche-messages`, quota photos dans `pricing`, photo du membre) ; santé (motif, Pour, liste d’attente + email, demandes de patients) ; numéros masqués des pros inscrits ; vues par photo (`metrics_daily`, collection `media`) ; réglages du membre dans `members.space.espace` (`membres/espace.ts`).
-- Reste : coque commune (`platform/shell/dashboard`), pages /mon-compte/*, /espace-pro/*, API, tests, PR unique.
+- Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.
+- Code : coque `platform/shell/dashboard/` (Shell, icônes, `styles/dashboard.css`) ; particulier `membres/ui/espace/` + `app/(site)/[lang]/mon-compte/espace.ts` (assemblage des métiers) ; pro `pros/ui/espace/` + `espace-pro/pro.ts`, `pros/ficheRules.ts` (testé), `pros/fichePro.ts` ; `messages/fiches.ts` (collection `fiche-messages`) ; santé (motifs, consignes, Pour, liste d’attente, demandes de patients), services (messagerie, horaires exceptionnels), numéros masqués des pros inscrits, vues par photo (`metrics_daily`, `media`) ; en-tête et cercle d’inscription masqués sur /mon-compte* et /espace-pro* (cercle relu à chaque page).
+- Migration unique `20261211_081156_dashboards_compte_pro` (générée par `payload migrate:create`, sans base) ; appliquée en local sur une base neuve Postgres 16 + PostGIS depuis zéro, puis `pnpm migrate:data` : OK.
+- Vérifié en local : `pnpm check`, Vitest des zones touchées (47 fichiers, 314 tests), `pnpm build` OK, Playwright `tableaux-de-bord.spec.ts`, `pro.spec.ts`, `membre.spec.ts` (ordinateur + mobile) OK ; captures 375 et 1440 px, clair et sombre, de l’accueil, des rendez-vous, des paramètres, de l’aperçu pro et de Ma fiche.
+- Nouveaux emails (textes à valider par Rad avant la production) : « Un créneau s’est libéré » (liste d’attente), « Nouveau message — {fiche} » (échanges des fiches), « Consignes du cabinet » ajoutées à la confirmation de rendez-vous.
+- Prochaine action : CI de la PR, fusion vers preview, contrôle sur preview.mydalil.com ; `main` seulement après le feu vert de Rad.
 
 # Reprise — 10 décembre 2026 (formulaires et cloisonnement)
 
