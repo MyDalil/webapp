@@ -20,6 +20,7 @@ body:has(.db) .site-header, body:has(.db) .site-footer-wrap, body:has(.db) .join
 body:has(.db) { background: var(--db-bg, #e8f0eb); }
 html[data-theme="dark"] body:has(.db) { --db-bg: #07140f; }
 .db a { color: var(--green); text-decoration: none; }
+.db svg { flex: none; }
 .db button, .db input, .db select, .db textarea { font-family: inherit; }
 .db h1, .db h2 { font-family: Manrope, sans-serif; margin: 0; }
 .db a:focus-visible, .db button:focus-visible, .db input:focus-visible, .db select:focus-visible { outline: 2px solid #38d181; outline-offset: 2px; }
@@ -157,11 +158,11 @@ body:has(.db-pro) .assistant-dock .assistant-bar .dock-icon { width: 36px !impor
 .db-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; align-items: stretch; }
 .db-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .db-cal.wd { text-align: center; font-size: 11px; color: var(--muted); }
-.db-cal > span:not(.wd span) { height: 28px; border-radius: 8px; background: var(--row); display: grid; place-items: center; font-size: 11px; font-weight: 500; }
-.db-cal > .no { background: transparent; }
-.db-cal > .today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
-.db-cal > .c { background: #2F6BFF; color: #fff; font-weight: 700; }
-.db-cal > .i { background: #7C3AED; color: #fff; font-weight: 700; }
+.db-cal:not(.wd) > span { height: 28px; border-radius: 8px; background: var(--row); display: grid; place-items: center; font-size: 11px; font-weight: 500; }
+.db-cal > span.no { background: transparent; }
+.db-cal > span.today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
+.db-cal > span.c { background: #2F6BFF; color: #fff; font-weight: 700; }
+.db-cal > span.i { background: #7C3AED; color: #fff; font-weight: 700; }
 .db-calnav { display: flex; align-items: center; gap: 4px; }
 .db-calnav button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .db-calnav svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; }
@@ -474,7 +475,7 @@ textarea.db-in { height: auto; min-height: 76px; padding: 9px 12px; resize: vert
   .db-actions { gap: 6px; }
   .db-actions > .db-round, .db-actions > .db-avatar { margin: 3px; }
   .db-mnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 4px; border-radius: 18px; background: var(--card); }
-  .db-mnav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; color: var(--text) !important; font-size: 10.5px; font-weight: 500; }
+  .db-mnav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0; color: var(--text) !important; font-size: 10.5px; font-weight: 500; white-space: nowrap; min-width: 0; }
   .db-mnav a[aria-current="page"] { font-weight: 700; }
   .db-mnav a > span { position: relative; width: 38px; height: 32px; border-radius: 12px; background: var(--row); color: var(--text); display: grid; place-items: center; }
   .db-mnav a[aria-current="page"] > span { background: var(--ink); color: var(--onink); }
@@ -512,7 +513,7 @@ textarea.db-in { height: auto; min-height: 76px; padding: 9px 12px; resize: vert
   .db-cards3 > *, .db-near > * { flex: none; width: 200px; }
   .db-nearcard { background: transparent !important; padding: 0 !important; border: 0 !important; gap: 8px; }
   .db-nearcard .db-head { padding: 0 2px; }
-  .db-cal > span:not(.wd span) { height: 30px; }
+  .db-cal:not(.wd) > span { height: 30px; }
   .db-hist { padding: 4px 0; }
   .db-hist button { width: 36px; height: 36px; }
   .db-set { padding: 14px 0 0; }

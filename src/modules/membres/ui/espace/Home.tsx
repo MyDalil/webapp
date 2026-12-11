@@ -256,6 +256,7 @@ export function Home({ base, home, history: initialHistory }: { base: Base; home
                 Tout voir
               </Link>
             </div>
+            {home.messages.length === 0 && <p className="db-empty">Rien ici pour le moment.</p>}
             {home.messages.map((m, i) => (
               <Link key={i} className={`db-msg${m.unread ? ' on' : ''}`} href={m.href}>
                 <span className="db-ico" style={{ background: RUBRIC[m.rubric].color }}>

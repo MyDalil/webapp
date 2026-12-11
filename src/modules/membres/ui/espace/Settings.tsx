@@ -437,7 +437,7 @@ export function Settings({ base, proches: initialProches, newsletter }: { base: 
         <section className="db-sec">
           <div className="db-srow2" style={{ flexWrap: 'nowrap' }}>
             <span style={{ width: 36, height: 36, flex: 'none', borderRadius: '50%', background: 'rgba(56,209,129,.16)', display: 'grid', placeItems: 'center' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F9D58" strokeWidth="2" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" style={{ width: 16, height: 16, fill: 'none', stroke: '#0F9D58', strokeWidth: 2 }} aria-hidden="true">
                 <rect x="4" y="10" width="16" height="11" rx="3" />
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
               </svg>
