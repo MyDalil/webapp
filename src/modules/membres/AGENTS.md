@@ -32,3 +32,4 @@ Neon (comptes).
 - Purger la collection `visitor-sessions` (données du prototype) puis la retirer.
 
 Décisions et erreurs à ne pas refaire : `DECISIONS.md`.
+- 11 déc. 2026 : `espace.ts` (réglages du tableau de bord), `ui/espace/` (accueil, listes, favoris, paramètres), `ui/HistoryBeacon`, `ui/FicheChat` ; API `/api/compte/espace`, `/proches`, `/historique`, `/photo`, `/pres`.

@@ -24,7 +24,7 @@ const rapportVisibilite: ActionDef<{ collection: string; id: string | number; jo
   input: {
     type: 'object',
     properties: {
-      collection: { type: 'string', enum: [...METRIC_COLLECTIONS], description: 'places (adresse), practitioners (praticien) ou providers (prestataire).' },
+      collection: { type: 'string', enum: METRIC_COLLECTIONS.filter((c) => c !== 'media'), description: 'places (adresse), practitioners (praticien) ou providers (prestataire).' },
       id: { type: ['string', 'integer'], description: 'Identifiant numérique de la fiche.' },
       jours: { type: 'integer', minimum: 1, maximum: 366, description: 'Période en jours (30 par défaut).' },
     },

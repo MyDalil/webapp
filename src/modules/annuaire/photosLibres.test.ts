@@ -93,7 +93,7 @@ describe('tâche photos-libres', () => {
     // Affichage : la fiche servie par la photo copiée garde auteur, licence et lien vers la page source.
     const place = { name: 'Timgad', category: 'Sites archéologiques', photos: [{ ...f.media[0], url: '/media/timgad.jpg', thumbhash: 'abc' }], externalPhotos: [free('Timgad.jpg')] } as never
     expect(coverCredit(place)).toEqual({ text: 'Photo : Amina B. · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Timgad.jpg' })
-    expect(galleryOf(place)).toEqual([{ url: '/media/timgad.jpg', alt: 'Timgad', credit: 'Amina B. · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Timgad.jpg', thumbhash: 'abc' }])
+    expect(galleryOf(place)).toEqual([{ url: '/media/timgad.jpg', alt: 'Timgad', credit: 'Amina B. · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Timgad.jpg', thumbhash: 'abc', mediaId: (f.media[0] as { id: number }).id }])
   })
 
   it('photo DALIL sans licence : pas de crédit en couverture (inchangé)', () => {

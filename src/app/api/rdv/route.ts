@@ -19,6 +19,8 @@ export async function POST(req: Request) {
     reason: typeof body.reason === 'string' ? body.reason : undefined,
     consent: body.consent === true,
     replaces: Number(body.replaces) || undefined,
+    motif: typeof body.motif === 'string' ? body.motif : undefined,
+    forName: typeof body.pour === 'string' ? body.pour : undefined,
   })
   return 'error' in r ? fail(r.error, r.status) : json(r, 201)
 }

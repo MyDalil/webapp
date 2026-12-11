@@ -2,6 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { payload } from '@/platform/http'
 import { currentMember } from './member'
+import { readEspace as parseEspace, pushHistory, type Espace, type HistoryItem } from './espace'
 
 /**
  * Espace personnel du membre connecté : profil (ville, intérêts), favoris, listes, préparation, parcours, demandes.
@@ -69,3 +70,32 @@ export async function deleteSession() {
 
 export const pathFor = (itemType: string, itemKey: string) =>
   itemType === 'guide' ? `/guides/${itemKey}` : itemType === 'listing' ? `/adresses/${itemKey}` : itemType === 'practitioner' ? `/praticiens/${itemKey}` : itemType === 'provider' ? `/prestataires/${itemKey}` : itemType === 'professional' ? `/professionnels/${itemKey}` : `/annuaire`
+
+/* ——— Tableau de bord particulier (11 déc. 2026) : préférences, notifications, historique, proches ——— */
+
+/** Réglages du compte (lecture seule, sans appel réseau si le compte est déjà chargé). */
+export const espaceOf = (m: { space?: unknown } | null | undefined): Espace => parseEspace(((m?.space ?? {}) as { espace?: unknown }).espace)
+
+/** Réglages d’un membre par identifiant (emails : respect des choix de notifications). */
+export async function espaceById(id: number): Promise<Espace> {
+  const p = await payload()
+  const doc = await p.findByID({ collection: 'members', id, depth: 0, overrideAccess: true }).catch(() => null)
+  return espaceOf(doc as { space?: unknown } | null)
+}
+
+/** Écrit les réglages (le reste de l’espace est conservé). */
+export async function saveEspace(id: number, update: (e: Espace) => Espace) {
+  const p = await payload()
+  const doc = await p.findByID({ collection: 'members', id, depth: 0, overrideAccess: true })
+  const space = ((doc as { space?: Record<string, unknown> }).space ?? {}) as Record<string, unknown>
+  const next = update(parseEspace(space.espace))
+  await p.update({ collection: 'members', id, data: { space: { ...space, espace: next } } as never, overrideAccess: true, context: { spaceOnly: true } })
+  return next
+}
+
+/** Historique : seulement pour un membre connecté qui l’a laissé activé. */
+export async function recordHistory(item: Omit<HistoryItem, 'id' | 'at'>) {
+  const m = await currentMember()
+  if (!m || !espaceOf(m as { space?: unknown }).prefs.history) return
+  await saveEspace(m.id, (e) => ({ ...e, history: pushHistory(e.history, item) })).catch(() => {})
+}

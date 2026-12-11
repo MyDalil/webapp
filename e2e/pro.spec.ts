@@ -21,6 +21,12 @@ async function member(page: Page, tag: string) {
   return stamp
 }
 
+/** Abonnement (maquette ProEspace, 11 déc. 2026) : « Demander l’abonnement » sur la formule Pro ouvre le choix du paiement. */
+async function openPicker(page: Page) {
+  await page.goto('/espace-pro/abonnement')
+  await page.locator('.db-plan').nth(1).getByRole('button', { name: 'Demander l’abonnement' }).click()
+}
+
 test.describe('Parcours professionnel', () => {
   test('inscription d’un établissement puis abonnement en attente de validation @ecriture', async ({ page }, info) => {
     const stamp = await member(page, `pro-${info.project.name}`)
@@ -41,7 +47,7 @@ test.describe('Parcours professionnel', () => {
     const pub = await page.request.get(`/api/places?where[name][equals]=${encodeURIComponent(`Établissement e2e ${stamp}`)}&depth=0`)
     expect(((await pub.json()) as { docs?: unknown[] }).docs ?? []).toHaveLength(0)
 
-    await page.goto('/espace-pro/abonnement')
+    await openPicker(page)
     await expect(page.locator('select').first()).toContainText(`Établissement e2e ${stamp}`)
     // Sans tarif saisi : « Tarif sur demande » et demande sans paiement ; avec tarif : reçu BaridiMob.
     const onRequest = page.getByRole('button', { name: 'Être contacté par l’équipe' })
@@ -49,7 +55,7 @@ test.describe('Parcours professionnel', () => {
     else {
       await page.locator('input[name="reference"]').fill(`E2E-${stamp}`)
       await page.locator('input[name="file"]').setInputFiles({ name: 'recu.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') })
-      await page.getByRole('button', { name: 'Demander l’abonnement' }).click()
+      await page.locator('form').getByRole('button', { name: 'Demander l’abonnement' }).click()
     }
     await expect(page.getByText('En attente de validation').first()).toBeVisible()
   })
@@ -74,13 +80,13 @@ test.describe('Parcours professionnel', () => {
     // Message de réussite de la route (et non la mention « reste en brouillon » déjà affichée avant l’envoi).
     await expect(page.locator('.auth-msg.ok')).toContainText('Fiche enregistrée en brouillon')
 
-    await page.goto('/espace-pro/abonnement')
+    await openPicker(page)
     await expect(page.locator('select').first()).toContainText(`Établissement reçu ${stamp}`)
-    await expect(page.getByRole('button', { name: 'Demander l’abonnement' })).toBeVisible()
+    await expect(page.locator('form').getByRole('button', { name: 'Demander l’abonnement' })).toBeVisible()
     const reference = `E2E-RECU-${stamp}`
     await page.locator('input[name="reference"]').fill(reference)
     await page.locator('input[name="file"]').setInputFiles({ name: 'recu.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') })
-    await page.getByRole('button', { name: 'Demander l’abonnement' }).click()
+    await page.locator('form').getByRole('button', { name: 'Demander l’abonnement' }).click()
     await expect(page.getByText('En attente de validation').first()).toBeVisible()
 
     // Contrôle côté équipe : paiement « en attente » relié à son justificatif privé.

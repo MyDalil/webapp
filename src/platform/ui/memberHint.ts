@@ -21,7 +21,7 @@ export function clearMemberHint() {
   if (browser()) document.cookie = `${MEMBER_HINT}=; Path=/; Max-Age=0; SameSite=Lax`
 }
 
-export type AccountMember = { firstName?: string; kind?: string; verified?: boolean; gender?: string | null; wilaya?: number | null }
+export type AccountMember = { firstName?: string; kind?: string; verified?: boolean; gender?: string | null; wilaya?: number | null; proches?: string[]; look?: 'L' | 'D' | 'A' }
 type Account = { member: AccountMember | null }
 const NONE: Account = { member: null }
 let pending: Promise<Account> | null = null

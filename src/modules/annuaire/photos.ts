@@ -53,10 +53,10 @@ export const galleryOf = (p: WithPhotos & Pick<Place, 'name'>): GalleryItem[] =>
     ...media.map((m) => {
       const c = freeCredit(m)
       // Photo libre copiée : taille non recadrée (`large`), comme la source ; envoi de l’équipe : `cover`, comme avant.
-      return { url: (m.sourceUrl ? m.sizes?.large?.url : m.sizes?.cover?.url) ?? m.url!, alt: m.alt, credit: c?.text ?? m.credit ?? null, href: c?.href ?? null, thumbhash: m.thumbhash ?? null }
+      return { url: (m.sourceUrl ? m.sizes?.large?.url : m.sizes?.cover?.url) ?? m.url!, alt: m.alt, credit: c?.text ?? m.credit ?? null, href: c?.href ?? null, thumbhash: m.thumbhash ?? null, mediaId: m.id as number | undefined }
     }),
     ...external(p)
       .filter((x) => !copied.has(x.page))
-      .map((x) => ({ url: sized(x.url, 1280, x.width), alt: p.name, credit: `${x.author} · ${x.license}`, href: x.page as string | null, thumbhash: null })),
+      .map((x) => ({ url: sized(x.url, 1280, x.width), alt: p.name, credit: `${x.author} · ${x.license}`, href: x.page as string | null, thumbhash: null, mediaId: undefined as number | undefined })),
   ]
 }
