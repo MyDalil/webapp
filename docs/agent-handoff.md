@@ -1,3 +1,11 @@
+# Reprise — 11 décembre 2026 (coût Neon sans interruption)
+
+- Base : branche `codex/neon-idle` depuis `preview` à `fbf78a208deec244f792b7b1d3703c1798342d72` ; `main` et production inchangés.
+- Payload 3.93.0 → 3.94.1 pour tous ses modules ; l’adaptateur PostgreSQL installé contient `result.release()` après la connexion initiale. Minimum Node aligné sur l’exigence Payload (22.23.5 ou 24.22.3). Renommage du composant SEO pour lever une collision de casse locale, sans changement de rendu.
+- Local après rebase : `pnpm check` OK (frontières, actions, TypeScript) et `pnpm test` OK (130 fichiers, 836 tests) avec Node 24.22.3. `pnpm build` avait compilé et passé TypeScript avant le rebase, puis échoué au prérendu faute de `PAYLOAD_SECRET` local ; aucune base ni clé de production n’a été utilisée.
+- GitHub CLI a été réauthentifié avec son accès OAuth existant au compte `GoodIntentionLabs`. La branche a été publiée et la [PR #158](https://github.com/MyDalil/webapp/pull/158) est ouverte vers `preview`. CI du commit `e9e6ea7` : contrôles, lint et tests unitaires OK ; migrations, restauration dans une base neuve, build et parcours Playwright OK ([run 48807275152](https://github.com/MyDalil/webapp/actions/runs/48807275152)). Aucun parcours sur `preview.mydalil.com` encore exécuté.
+- Prochaine action : après la cadence de mise en ligne quotidienne, fusionner la PR vers `preview`, vérifier les parcours sur le déploiement réel, puis mesurer les heures CU et le transfert Neon. Ne pas descendre Vercel en Hobby : les dépôts privés de l’organisation GitHub ne peuvent y être déployés. Ne pas descendre Neon Production en Free tant que son usage dépasse ses quotas. Production inchangée.
+
 # Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 
 - Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.
