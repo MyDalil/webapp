@@ -17,11 +17,11 @@ type Doc = Record<string, unknown> & { id: number }
 const idOf = (v: unknown) => Number(v && typeof v === 'object' ? (v as { id?: unknown }).id : v)
 const fail = (error: string, status = 400) => ({ error, status })
 
-export async function ownedFiche(member: Member, collection: FicheCollection, id: number): Promise<Doc | { error: string; status: number }> {
+export async function ownedFiche(member: Member, collection: FicheCollection, id: number): Promise<{ doc: Doc } | { error: string; status: number }> {
   const p = await getPayload()
   const doc = (await p.findByID({ collection, id, depth: 1, overrideAccess: true, ...(collection === 'places' ? { draft: true } : {}) }).catch(() => null)) as Doc | null
   if (!doc || idOf(doc.owner) !== member.id) return fail('Fiche introuvable.', 404)
-  return doc
+  return { doc }
 }
 
 export async function photoQuota(collection: FicheCollection, id: number) {
@@ -38,8 +38,9 @@ async function writePhotos(collection: FicheCollection, id: number, ids: number[
 
 /** Ajoute une photo (JPG ou PNG, 250 × 250 px au moins), dans la limite de la formule. */
 export async function addFichePhoto(member: Member, collection: FicheCollection, id: number, file: Buffer | null) {
-  const doc = await ownedFiche(member, collection, id)
-  if ('error' in doc) return doc
+  const o = await ownedFiche(member, collection, id)
+  if ('error' in o) return o
+  const doc = o.doc
   if (!file) return fail('Choisissez une photo.')
   const size = imageSize(file)
   if (!size) return fail('Format JPG ou PNG.')
@@ -58,16 +59,18 @@ export async function addFichePhoto(member: Member, collection: FicheCollection,
 
 /** Retire une photo de la fiche (le fichier reste dans la médiathèque, contrôlée par l’équipe). */
 export async function removeFichePhoto(member: Member, collection: FicheCollection, id: number, mediaId: number) {
-  const doc = await ownedFiche(member, collection, id)
-  if ('error' in doc) return doc
+  const o = await ownedFiche(member, collection, id)
+  if ('error' in o) return o
+  const doc = o.doc
   await writePhotos(collection, id, photoIds(doc).filter((x) => x !== mediaId))
   return { ok: true as const }
 }
 
 /** Photo de couverture = la première. */
 export async function coverFichePhoto(member: Member, collection: FicheCollection, id: number, mediaId: number) {
-  const doc = await ownedFiche(member, collection, id)
-  if ('error' in doc) return doc
+  const o = await ownedFiche(member, collection, id)
+  if ('error' in o) return o
+  const doc = o.doc
   const ids = photoIds(doc)
   if (!ids.includes(mediaId)) return fail('Photo introuvable.', 404)
   await writePhotos(collection, id, [mediaId, ...ids.filter((x) => x !== mediaId)])
@@ -78,8 +81,8 @@ export async function coverFichePhoto(member: Member, collection: FicheCollectio
 const PLACE_FIELDS = ['nameAr', 'nameEn', 'intro', 'address', 'phone', 'email', 'website', 'instagram', 'facebook', 'hours', 'specialHours', 'languages', 'messagingEnabled'] as const
 
 export async function savePlace(member: Member, id: number, body: Record<string, unknown>) {
-  const doc = await ownedFiche(member, 'places', id)
-  if ('error' in doc) return doc
+  const o = await ownedFiche(member, 'places', id)
+  if ('error' in o) return o
   const data: Record<string, unknown> = {}
   for (const k of PLACE_FIELDS) if (k in body) data[k] = body[k]
   const p = await getPayload()
