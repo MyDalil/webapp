@@ -395,7 +395,7 @@ html[data-theme="dark"] .db-subcard .db-head > span { color: #07140f; background
 .db-check { width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
 .db-check svg { width: 10px; height: 10px; fill: none; stroke: #fff; stroke-width: 3.4; }
 .db-check.on { border-color: #0F9D58; background: #0F9D58; }
-.db-todo > span:last-child, .db-sitem > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.db-todo > span:last-child, .db-sitem > span:not(.db-check) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .db-todo b, .db-sitem b { font-size: 13px; font-weight: 600; }
 .db-todo small, .db-sitem small { font-size: 11px; color: var(--muted); }
 .db-todo.done b { text-decoration: line-through; }

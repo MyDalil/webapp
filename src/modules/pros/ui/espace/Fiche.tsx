@@ -316,7 +316,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
           </label>
           {Boolean(tmp.activity) && (
             <>
-              <Chips label={t('Tarif')} opts={[['hour', t('À l’heure')], ['flat', t('Forfait')]]} on={[str(tmp.pricing || 'hour')]} toggle={(v) => tp('pricing', v)} />
+              <Chips label={t('Tarif')} opts={[['flat', t('Forfait')], ['hour', t('À l’heure')]]} on={[str(tmp.pricing || 'hour')]} toggle={(v) => tp('pricing', v)} />
               <In label={t('Prix (DA)')} type="number" ph={t('Prix à convenir')} value={tmp.price} onChange={(v) => tp('price', v)} />
               {tmp.pricing === 'flat' && (
                 <>
