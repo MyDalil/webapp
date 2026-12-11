@@ -43,6 +43,7 @@ export function DashShell({
   settingsActive = false,
   avatar,
   look,
+  rail: showRail = true,
   children,
 }: {
   variant: 'membre' | 'pro'
@@ -52,6 +53,8 @@ export function DashShell({
   settingsActive?: boolean
   avatar: { initial: string; photo?: string | null; href: string; label: string }
   look: Look
+  /** Rail des univers (particulier, ordinateur) ; absent des Paramètres, comme la maquette. */
+  rail?: boolean
   children: React.ReactNode
 }) {
   const [dark, setDark] = useState(false)
@@ -142,7 +145,7 @@ export function DashShell({
           ))}
         </nav>
         <div className="db-body">
-          {!pro && (
+          {!pro && showRail && (
             <nav className="db-rail" aria-label="Univers DALIL">
               {rail.map((r) => (
                 <Link key={r.key} href={r.href} aria-label={RUBRIC[r.key].label} title={RUBRIC[r.key].label}>

@@ -53,7 +53,9 @@ html[data-theme="dark"] body:has(.db) { --db-bg: #07140f; }
 .db-mnav { display: none; }
 
 /* ——— Corps : rail des univers ——— */
-.db-body { display: flex; gap: 20px; align-items: flex-start; }
+.db-body { display: flex; gap: 20px; align-items: flex-start; padding-top: 20px; }
+.db-body:has(.db-hello), .db-pro .db-body { padding-top: 0; }
+.db-body:has(.db-hello) .db-rail { margin-top: 78px; }
 .db-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .db-rail { position: sticky; top: 20px; margin-top: 4px; flex: none; width: 56px; box-sizing: border-box; padding: 8px; border-radius: 999px; background: var(--rail); display: flex; flex-direction: column; gap: 6px; }
 .db-rail a, .db-dock nav a span { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .07); display: grid; place-items: center; }
@@ -85,6 +87,8 @@ body:has(.db-pro) .assistant-dock .assistant-bar .dock-icon { width: 36px !impor
 .db-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .2s; }
 .db-switch[aria-checked="true"] { background: #0F9D58; }
 .db-switch[aria-checked="true"] span { left: 21px; }
+[aria-checked="true"] > .db-switch.sm { background: #38d181; }
+[aria-checked="true"] > .db-switch.sm span { left: 17px; }
 .db-switch.sm { width: 34px; height: 20px; }
 .db-switch.sm span { width: 14px; height: 14px; }
 .db-switch.sm[aria-checked="true"] { background: #38d181; }
@@ -112,7 +116,7 @@ body:has(.db-pro) .assistant-dock .assistant-bar .dock-icon { width: 36px !impor
 .db-toast svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; }
 
 /* ——— Accueil particulier ——— */
-.db-hello { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 16px 76px; }
+.db-hello { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 2px; }
 .db-hello h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
 .db-hello > div { display: flex; gap: 6px; align-items: center; position: relative; }
 .db-hello .db-round { width: 34px; height: 34px; background: var(--chip); }
@@ -474,7 +478,8 @@ textarea.db-in { height: auto; min-height: 76px; padding: 9px 12px; resize: vert
   .db-mnav a[aria-current="page"] > span { background: var(--ink); color: var(--onink); }
   .db-mnav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
   .db-mnav .db-badge { top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 9.5px; border-color: var(--card); }
-  .db-body { display: block; }
+  .db-body { display: block; padding-top: 0; }
+  .db-main { gap: 12px; }
   .db-pro .db-main { margin-top: 0; }
   .db-askspace { display: none; }
   .db-dock { display: flex; position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 640; flex-direction: column; gap: 6px; padding: 6px; border-radius: 26px; background: #0d1c16; box-shadow: 0 14px 36px rgba(7, 20, 15, .32); }
