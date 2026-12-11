@@ -34,3 +34,10 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - Erreur : le commit dff97b0 du 4 déc. (« Listes santé compactes ») a réduit les cartes praticiens et établissements (photo, pastilles, « Prochaine disponibilité », « Prendre rendez-vous ») sans demande de Rad. Contraire à la règle absolue n° 1.
 - Décision (Rad) : retour exact à la carte d’avant le 4 déc. Seul le cache des listes (lecture de la base 1 fois/h pour les lieux, 5 min pour les créneaux) est gardé : invisible pour les visiteurs.
 - Garde-fou : test de parcours « carte complète avec prochaine disponibilité et Prendre rendez-vous » (`e2e/parcours.spec.ts`). Toute modification visuelle de la santé passe par une question à Rad avant d’écrire.
+
+## 2026-12-11 — Motifs, consignes, liste d’attente, demandes de patients (règles Doctolib, maquettes validées par Rad)
+- Motifs (`motifs` : nom + durée) choisis avant le créneau ; la durée du motif fixe celle du rendez-vous (`durationMinutes` du moteur). Consignes (`consignes`, par motif) montrées dans le rendez-vous et ajoutées à l’email de confirmation.
+- « Pour » : le titulaire ou un proche (`forName`). Horaires exceptionnels (`specialHours`) : un jour « Fermé » ne propose aucun créneau.
+- Liste d’attente (`waitlist`) : proposée pour un rendez-vous à 3 jours ou plus ; à l’annulation d’un rendez-vous, email aux patients en liste d’attente de ce praticien dont le rendez-vous est plus tard (choix « Liste d’attente » respecté).
+- Demandes de patients (`acceptsPatientRequests`, désactivé par défaut) : seulement après un rendez-vous honoré (passé et non annulé) ; ni discussion, ni consultation (collection `fiche-messages`).
+- Le rappel de la veille respecte le choix « Rappels de rendez-vous ». Téléphone du cabinet masqué sur la fiche publique dès qu’un compte pro est rattaché.

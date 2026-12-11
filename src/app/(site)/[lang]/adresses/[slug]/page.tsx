@@ -1,4 +1,4 @@
-import { HistoryBeacon } from '@/modules/membres/ui'
+import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
@@ -271,6 +271,7 @@ export default async function PlacePage({ params }: Props) {
               <LeadFormSlot collection="places" id={p.id} category={p.category} />
             </div>
             {claim && <ClaimLink label={claim} href={`/revendiquer/places/${slug}`} />}
+            {joined && p.messagingEnabled && <FicheChat id={p.id} name={p.name} />}
           </div>
 
           <div className="pl-card">
