@@ -16,6 +16,7 @@ export default defineConfig({
   use: {
     baseURL: external || `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // Laissez-passer du robot de contrôle (secret VERCEL_AUTOMATION_BYPASS_SECRET) : connexion Vercel des previews et protection anti-robots, lui seul.
     extraHTTPHeaders: process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : undefined,
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : undefined,
   },
