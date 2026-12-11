@@ -245,7 +245,7 @@ export async function requestMission(input: { slug: string; activity: string; st
   return { id: doc.id }
 }
 
-type Role = 'client' | 'provider'
+export type Role = 'client' | 'provider'
 type Loaded = { mission: Mission; provider: Provider; client: Member; role: Role }
 
 /** Charge une mission pour un participant (contrôle d’accès) et expire les demandes sans réponse. */
@@ -288,6 +288,13 @@ export type MissionView = {
   canComplete: boolean
   canReview: boolean
   review: { rating: number; comment: string | null } | null
+  createdAt: string
+  respondedAt: string | null
+  completedAt: string | null
+  providerWilaya: string | null
+  providerLanguages: string[]
+  messaging: boolean
+  demo: boolean
 }
 
 async function view(l: Loaded): Promise<MissionView> {
@@ -321,6 +328,13 @@ async function view(l: Loaded): Promise<MissionView> {
     canComplete: m.status === 'accepted' && Date.parse(m.start) <= now,
     canReview: reviewable,
     review: review ? { rating: review.rating, comment: review.comment ?? null } : null,
+    createdAt: m.createdAt,
+    respondedAt: m.respondedAt ?? null,
+    completedAt: m.completedAt ?? null,
+    providerWilaya: WILAYAS.find((w) => String(w.code) === String(pr.wilaya))?.name ?? null,
+    providerLanguages: (pr.languages ?? []).map((l) => LANGUAGES.find((x) => x.value === l)?.label ?? String(l)),
+    messaging: pr.messagingEnabled !== false,
+    demo: Boolean(pr.demo),
   }
 }
 
@@ -609,4 +623,18 @@ export async function exportServicesData(member: Member) {
     fichePrestataire: fiche,
     piecesJustificatives: pr ? (await providerDocuments(pr.id)).map((d) => ({ type: d.kind, envoyeeLe: d.at, note: 'Contenu non exporté : consulté par l’équipe puis supprimé.' })) : [],
   }
+}
+
+/** Tableaux de bord : dernier message et messages non lus par mission, du point de vue du client ou du prestataire. */
+export async function missionInbox(missionIds: number[], role: Role): Promise<Record<number, { last: string; at: string; from: string; unread: number }>> {
+  if (!missionIds.length) return {}
+  const p = await getPayload()
+  const { docs } = await p.find({ collection: 'mission-messages', where: { mission: { in: missionIds } }, sort: '-createdAt', depth: 0, limit: 2000, pagination: false, overrideAccess: true })
+  const out: Record<number, { last: string; at: string; from: string; unread: number }> = {}
+  for (const d of docs) {
+    const id = Number(typeof d.mission === 'object' ? d.mission.id : d.mission)
+    const o = (out[id] ??= { last: d.body, at: d.createdAt, from: d.from, unread: 0 })
+    if (d.from !== role && d.from !== 'system' && !d.readAt) o.unread++
+  }
+  return out
 }

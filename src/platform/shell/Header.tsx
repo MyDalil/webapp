@@ -125,10 +125,14 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
     document.addEventListener('click', onDoc)
     window.addEventListener('keydown', onKey)
     window.addEventListener('dalil:pick-wilaya', onPick)
+    // Tableaux de bord : le bouton « Menu du site » de leur en-tête ouvre ce même menu.
+    const onOpenMenu = () => setMobile(true)
+    window.addEventListener('dalil:open-menu', onOpenMenu)
     return () => {
       document.removeEventListener('click', onDoc)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('dalil:pick-wilaya', onPick)
+      window.removeEventListener('dalil:open-menu', onOpenMenu)
     }
   }, [])
 
