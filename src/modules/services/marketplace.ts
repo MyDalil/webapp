@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Payload, Where } from 'payload'
 import type { Media, Member, Mission, Provider } from '@/payload-types'
-import { currentMember } from '@/modules/membres'
+import { currentMember, espaceOf } from '@/modules/membres'
 import { payload as getPayload } from '@/platform/http'
 import { commune as communeOf, communeName } from '@/platform/referentiel/communes'
 import { cleanDocument, cleanImage } from '@/platform/storage/images'
@@ -14,6 +14,8 @@ import { missionCancelled, missionReminder, newMessage, requestAccepted, request
 import { algiersDate, isRequestable, openDays, type Busy } from './planning'
 
 export type ServiceError = { error: string; status: number }
+/** Choix de notifications du client (Paramètres › Notifications) : « Réponses à mes demandes », « Messages reçus ». */
+const wants = (m: Member, k: 'dem' | 'msg') => espaceOf(m as { space?: unknown }).notifs[k]
 const fail = (error: string, status = 400): ServiceError => ({ error, status })
 export { currentMember }
 
@@ -257,7 +259,7 @@ async function load(member: Member, id: number): Promise<Loaded | ServiceError> 
   if (!role) return fail('Mission introuvable.', 404)
   if (mission.status === 'requested' && Date.parse(mission.respondBy) < Date.now()) {
     mission = await p.update({ collection: 'missions', id, data: { status: 'expired' }, overrideAccess: true, depth: 2 })
-    await requestDeclined(client.email, mail(mission, provider, client), true).catch(() => {})
+    if (wants(client, 'dem')) await requestDeclined(client.email, mail(mission, provider, client), true).catch(() => {})
   }
   return { mission, provider, client, role }
 }
@@ -342,10 +344,10 @@ export async function actOnMission(member: Member, id: number, action: string, r
     const busy = await busyOf(p, pr.id, new Date(m.start), new Date(m.end), m.id)
     if (busy.length) return fail('Vous avez déjà une mission acceptée sur cet horaire.', 409)
     updated = await save({ status: 'accepted', respondedAt: new Date().toISOString() })
-    await requestAccepted(client.email, info).catch(() => {})
+    if (wants(client, 'dem')) await requestAccepted(client.email, info).catch(() => {})
   } else if (action === 'decline' && v.canDecline) {
     updated = await save({ status: 'declined', respondedAt: new Date().toISOString(), cancelReason: note })
-    await requestDeclined(client.email, info).catch(() => {})
+    if (wants(client, 'dem')) await requestDeclined(client.email, info).catch(() => {})
   } else if (action === 'cancel' && v.canCancel) {
     if (role === 'provider' && !note) return fail('Indiquez un motif d’annulation pour le client.')
     updated = await save({ status: 'cancelled', cancelledBy: role, cancelReason: note })
@@ -384,6 +386,8 @@ export async function postMessage(member: Member, id: number, text: string) {
   if ('error' in l) return l
   const { mission: m, provider: pr, client, role } = l
   if (['declined', 'expired', 'cancelled'].includes(m.status)) return fail('Cette mission est close : la messagerie est fermée.', 409)
+  // Messagerie désactivée par le prestataire (Ma fiche › Messagerie) : le client ne peut plus écrire.
+  if (role === 'client' && pr.messagingEnabled === false) return fail('Messagerie désactivée.', 409)
   let body = String(text ?? '').trim().slice(0, 2000)
   if (!body) return fail('Message vide.')
   if (m.status === 'requested') body = maskContacts(body)
@@ -395,7 +399,7 @@ export async function postMessage(member: Member, id: number, text: string) {
   const key = role === 'client' ? 'providerNotifiedAt' : 'clientNotifiedAt'
   const last = m[key] ? Date.parse(m[key] as string) : 0
   if (Date.now() - last > 15 * 60e3) {
-    const to = role === 'client' ? (await ownerOf(p, pr))?.email : client.email
+    const to = role === 'client' ? (await ownerOf(p, pr))?.email : wants(client, 'msg') ? client.email : null
     if (to) await newMessage(to, mail(m, pr, client), role === 'client' ? shortName(client) : pr.displayName).catch(() => {})
     await p.update({ collection: 'missions', id, data: { [key]: new Date().toISOString() }, overrideAccess: true })
   }

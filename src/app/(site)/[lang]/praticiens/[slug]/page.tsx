@@ -1,3 +1,4 @@
+import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
@@ -15,6 +16,7 @@ import {
 import { SlotPicker } from '@/modules/sante/ui'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
+import { ficheGallery } from '@/platform/ui/gallery'
 import { SaveButton } from '@/modules/membres/ui'
 import { LeadFormSlot } from '@/modules/pros/ui'
 import { ClaimLink, PlaceActions, PlaceMap } from '@/modules/annuaire/ui'
@@ -93,7 +95,7 @@ async function Practitioner({ params }: Props) {
       description: p.bio,
       address: { street: [p.cabinetName, p.address].filter(Boolean).join(', '), locality: p.city, region: wilaya },
       pos,
-      phone: p.demo ? null : p.phone,
+      phone: p.demo || p.owner ? null : p.phone,
       image: absoluteAsset(c.photo),
       languages: (p.languages ?? []).map(languageLabel),
     }),
@@ -125,7 +127,7 @@ async function Practitioner({ params }: Props) {
       <div className="pl-grid">
         <div className="pl-main">
           <PhotoGallery
-            photos={c.photo ? [{ url: c.photo, alt: p.name, credit: null, href: null }] : []}
+            photos={ficheGallery(p.photos, c.photo, p.name)}
             title={p.name}
           />
           {p.demo && (
@@ -217,7 +219,7 @@ async function Practitioner({ params }: Props) {
                 label={p.name}
                 variant="button"
               />
-              <PlaceActions name={p.name} phone={p.demo ? null : p.phone} target={p.demo ? null : { collection: 'practitioners', id: p.id }} />
+              <PlaceActions name={p.name} phone={p.demo || p.owner ? null : p.phone} target={p.demo ? null : { collection: 'practitioners', id: p.id }} />
               {!p.demo && <LeadFormSlot collection="practitioners" id={p.id} />}
             </div>
             {claimable && <ClaimLink label="Vous êtes ce praticien ? Gérez cette fiche gratuitement" />}
@@ -239,7 +241,7 @@ async function Practitioner({ params }: Props) {
               <div className="pl-card">
                 <h2>Réservation en ligne bientôt disponible</h2>
                 <p className="booking-note">
-                  {p.phone ? `En attendant, appelez le cabinet : ${p.phone}` : 'Revenez bientôt.'}
+                  {p.phone && !p.owner ? `En attendant, appelez le cabinet : ${p.phone}` : 'Revenez bientôt.'}
                 </p>
               </div>
             )}
@@ -256,6 +258,18 @@ async function Practitioner({ params }: Props) {
                   {wilaya && <small>Wilaya de {wilaya}</small>}
                 </dd>
               </div>
+              {specialHoursLines(p.specialHours).length > 0 && (
+                <div>
+                  <dt>{SPECIAL_HOURS_LABEL}</dt>
+                  <dd>
+                    {specialHoursLines(p.specialHours).map((h) => (
+                      <span key={h.label + h.dates}>
+                        {h.label}, {h.dates} · {h.time}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
             </dl>
             {pos && (
               <div className="pl-map">
