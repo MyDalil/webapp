@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
+import { urbanMapStyle, installUrbanPoi } from './urbanMapStyle'
 import { directionsUrl } from '../directions'
 import type { GeoJSONSource, Map as MLMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -170,7 +171,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
     // Worker servi depuis public/ (copié au build) : sans lui, aucune tuile ne se dessine.
     maplibregl.setWorkerUrl(`/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`)
     // Caméra posée dès la création, à partir des adresses : un seul jeu de tuiles, aucun recadrage au chargement.
-    const m = new maplibregl.Map({ container: box.current, style: styleUrl(), ...camera(places, zoom), scrollZoom: false, touchZoomRotate: true, dragRotate: false, touchPitch: false, attributionControl: { compact: true } })
+    const m = new maplibregl.Map({ container: box.current, maxZoom: 19, maxPitch: 0, ...camera(places, zoom), scrollZoom: false, touchZoomRotate: true, dragRotate: false, touchPitch: false, attributionControl: { compact: true } })
     m.touchZoomRotate.disableRotation()
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
     let lang = initialLang()
@@ -188,6 +189,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
       'top-right',
     )
     m.on('style.load', () => {
+      installUrbanPoi(m)
       applyLabels(m, lang)
       addLayers(m, data.current)
     })
@@ -211,6 +213,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
       m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'))
       m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''))
     }
+    m.setStyle(styleUrl(), { transformStyle: (_previous, next) => urbanMapStyle(next) })
     map.current = m
     pin(m, places)
     // Le cadre peut changer de taille (carte ouverte sur mobile, rotation) : la carte suit.
