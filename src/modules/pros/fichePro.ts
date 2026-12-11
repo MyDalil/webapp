@@ -37,7 +37,7 @@ async function writePhotos(collection: FicheCollection, id: number, ids: number[
 }
 
 /** Ajoute une photo (JPG ou PNG, 250 × 250 px au moins), dans la limite de la formule. */
-export async function addFichePhoto(member: Member, collection: FicheCollection, id: number, file: Buffer | null) {
+export async function addFichePhoto(member: Member, collection: FicheCollection, id: number, file: Buffer | null, opts: { logo?: boolean } = {}) {
   const o = await ownedFiche(member, collection, id)
   if ('error' in o) return o
   const doc = o.doc
@@ -47,6 +47,14 @@ export async function addFichePhoto(member: Member, collection: FicheCollection,
   if (size.width < PHOTO_RULES.minSide || size.height < PHOTO_RULES.minSide) return fail('Résolution minimale 250 × 250 px.')
   if (file.length < PHOTO_RULES.minBytes) return fail('Taille entre 10 Ko et 5 Mo.')
   const ids = photoIds(doc)
+  if (opts.logo && collection === 'places') {
+    const c = cleanImage(file)
+    if ('error' in c) return fail(c.error)
+    const p = await getPayload()
+    const media = await savePublicPhoto(p, c, { alt: `Logo de ${String(doc.name ?? '')}`, uploadedBy: member.id })
+    await p.update({ collection: 'places', id, data: { logo: media.id } as never, overrideAccess: true, draft: true })
+    return { ok: true as const, id: media.id }
+  }
   const { max } = await photoQuota(collection, id)
   if (ids.length >= max) return fail(max === 1 ? '1 photo avec la formule Gratuit.' : `${max} photos au plus.`, 409)
   const c = cleanImage(file)

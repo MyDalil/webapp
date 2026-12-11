@@ -416,7 +416,9 @@ textarea.db-in { height: auto; min-height: 76px; padding: 9px 12px; resize: vert
 .db-kv > div { min-width: 0; padding: 9px 12px; border-radius: 12px; background: var(--row); display: flex; flex-direction: column; gap: 1px; }
 .db-kv small { font-size: 11px; color: var(--muted); }
 .db-kv b { font-size: 13px; font-weight: 600; }
-.db-kv button { justify-self: start; }
+.db-kv > div { position: relative; }
+.db-kvx { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.db-kvx svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.6; }
 .db-week { display: grid; grid-template-columns: 72px repeat(2, minmax(0, 1fr)); gap: 4px; font-size: 12px; }
 .db-week > small { text-align: center; color: var(--muted); font-size: 11px; }
 .db-week > b { align-self: center; font-weight: 600; }

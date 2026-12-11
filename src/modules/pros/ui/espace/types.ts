@@ -1,0 +1,34 @@
+import type { Tone } from '@/platform/shell/dashboard/icons'
+import type { Look } from '@/platform/shell/dashboard/Shell'
+import type { Kind, Todo } from '../../ficheRules'
+
+/** Données sérialisées de l’espace pro (préparées côté serveur, pages /espace-pro/*). */
+export type ProFiche = { key: string; collection: 'practitioners' | 'providers' | 'places'; id: number; name: string; kindLabel: string; initial: string; kind: Kind }
+export type ProThread = { get: string; post: string; compose: string }
+export type ActItem = { id: string; tab: string; top: string; big: string; title: string; sub: string; status: string; tone: Tone; tag?: string; isNew?: boolean; decide?: string; href?: string; thread?: ProThread }
+export type Kpi = { label: string; value: string; delta: string; color: string; dFg: string }
+export type ProPhoto = { id: number; url: string; views: number }
+export type PlanCard = { code: 'gratuit' | 'pro' | 'premium'; name: string; month: string; year: string; feats: string[] }
+export type ProData = {
+  me: { initial: string; photo: string | null; look: Look; unread: number }
+  fiches: ProFiche[]
+  fiche: ProFiche & { slug: string; path: string; meta: string; plan: 'gratuit' | 'pro' | 'premium'; verified: boolean; tag?: string; draft: boolean }
+  doc: Record<string, unknown>
+  todos: Todo[]
+  pct: number
+  activity: { title: string; tabs: [string, string][]; items: ActItem[]; side: { label: string; hint: string; sec?: string; tab?: string }[]; pending: number }
+  kpis: Kpi[]
+  bars: number[]
+  axis: [string, string, string]
+  split: { label: string; pct: number }[]
+  photos: ProPhoto[]
+  quota: { max: number; plan: 'gratuit' | 'pro' | 'premium' }
+  sub: { plan: string; status: string; dates: string; cta: string }
+  history: { plan: string; dates: string; status: string; tone: Tone }[]
+  plans: PlanCard[]
+  free: number
+  agenda: { google: string; apple: string; outlook: string } | null
+  wilayas: { code: number; name: string }[]
+  activities: { value: string; label: string }[]
+  messagesHref: string
+}

@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null)
   const f = parse(form?.get('fiche'))
   if (!f) return fail('Fiche introuvable.', 404)
-  const r = await addFichePhoto(m, f.c, f.id, await readFile(form?.get('file') ?? null))
+  const r = await addFichePhoto(m, f.c, f.id, await readFile(form?.get('file') ?? null), { logo: form?.get('role') === 'logo' })
   return 'error' in r ? fail(r.error, r.status) : json(r, 201)
 }
 

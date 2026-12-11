@@ -9,6 +9,8 @@ import { myKits, proDashboard } from '@/modules/pros'
 import { ProBoard } from '@/modules/pros/ui'
 import { isLang } from '@/platform/i18n'
 import { WILAYAS } from '@/platform/referentiel/catalog'
+import { ProEspace } from '@/modules/pros/ui'
+import { loadPro } from './pro'
 
 export const metadata: Metadata = { title: 'Espace pro', robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -18,13 +20,19 @@ const SPACES = {
   praticien: { label: 'Praticien de santé', lead: 'Agenda de rendez-vous en ligne, au cabinet ou en visio.' },
 } as const
 
-export default async function ProPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ espace?: string }> }) {
+export default async function ProPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ espace?: string; fiche?: string }> }) {
   const { lang: l } = await params
   const lang = isLang(l) ? l : 'fr'
   const m = await currentMember()
   const asked = (await searchParams).espace
   // Après connexion, retour sur l’espace demandé (services ou praticien), pas sur le choix.
   if (!m) redirect(`/connexion/professionnel?next=${encodeURIComponent(asked ? `/espace-pro?espace=${asked}` : '/espace-pro')}`)
+  // Tableau de bord (maquette ProEspace, 11 déc. 2026) dès qu’une fiche est rattachée au compte ; sinon le parcours d’inscription.
+  const q = await searchParams
+  if (m._verified && !q.espace) {
+    const data = await loadPro(m, q.fiche)
+    if (data) return <ProEspace data={data} page="apercu" />
+  }
   const [practitioner, provider] = m._verified ? await Promise.all([myPractitioner(m), myProvider(m)]) : [null, null]
   const space = asked === 'services' || asked === 'praticien' ? asked : provider ? 'services' : practitioner ? 'praticien' : null
   // Kit « Vérifié sur DALIL » : seulement pour les fiches du compte réellement vérifiées.
