@@ -10,6 +10,7 @@ import { specialtyLabel } from './specialties'
 import { agendaLinks, icsCalendar, validAgendaToken, type CalEvent } from './calendar'
 import { SITE } from '@/platform/mail'
 import { localize } from '@/platform/i18n/content'
+import { attendanceOpen, type Attendance } from './attendance'
 
 export type BookingError = { error: string; status: number }
 const fail = (error: string, status = 400): BookingError => ({ error, status })
@@ -309,6 +310,19 @@ export async function cancel(id: number, by: 'patient' | 'practitioner', reason?
     }
   }
   return { ok: true }
+}
+
+/** Présence (règle Doctolib) : seul le praticien titulaire de l’agenda marque un rendez-vous passé « Non honoré » ou « Honoré ». Aucun email. */
+export async function setAttendance(member: Member, id: number, status: Attendance): Promise<{ ok: true; status: Attendance } | BookingError> {
+  const p = await getPayload()
+  const a = await p.findByID({ collection: 'appointments', id, depth: 1, overrideAccess: true }).catch(() => null)
+  if (!a) return fail('Rendez-vous introuvable.', 404)
+  const pr = a.practitioner as Practitioner
+  const ownerId = pr && typeof pr === 'object' ? (typeof pr.owner === 'object' ? pr.owner?.id : pr.owner) : null
+  if (!ownerId || ownerId !== member.id) return fail('Accès refusé.', 403)
+  if (!attendanceOpen(a)) return fail('Action impossible.', 409)
+  if (a.status !== status) await p.update({ collection: 'appointments', id, overrideAccess: true, data: { status } })
+  return { ok: true, status }
 }
 
 export type AppointmentView = { motif: string | null; forName: string | null; waitlist: boolean; canWaitlist: boolean; consignes: string[]; createdAt: string; cancelNoticeHours: number; practitionerId: number; specialtyLabel: string | null; demo: boolean; id: number; start: string; end: string; mode: Mode; status: string; reason: string | null; practitioner: { name: string; slug: string; address: string | null; city: string; fee: string | null; payment: string | null }; patient?: { name: string; phone: string; email: string }; videoUrl: string | null; canCancel: boolean }

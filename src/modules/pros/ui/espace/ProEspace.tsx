@@ -15,15 +15,33 @@ export type ProPage = 'apercu' | 'act' | 'fiche' | 'stats' | 'abo'
 const ROUTE: Record<ProPage, string> = { apercu: '/espace-pro', act: '/espace-pro/activite', fiche: '/espace-pro/fiche', stats: '/espace-pro/statistiques', abo: '/espace-pro/abonnement' }
 const TITLE: Record<ProPage, string> = { apercu: 'aperçu', act: '', fiche: 'ma fiche', stats: 'statistiques', abo: 'abonnement' }
 
-/** Ligne d’activité (rendez-vous, mission, demande, échange) avec « Accepter » / « Décliner » quand c’est à décider. */
+/**
+ * Ligne d’activité (rendez-vous, mission, demande, échange) avec « Accepter » / « Décliner » quand c’est à décider,
+ * ou les états réglables (« Non honoré » / « Honoré », « Nouveau » / « Transmis » / « Traité »), l’état actuel enfoncé.
+ */
 function ActRow({ a, color, tint, onOpen, open }: { a: ActItem; color: string; tint: string; onOpen?: () => void; open?: boolean }) {
   const router = useLangRouter()
   const [busy, setBusy] = useState(false)
+  const [cur, setCur] = useState(a.choose?.value)
+  useEffect(() => setCur(a.choose?.value), [a.choose?.value])
   const decide = async (action: 'accept' | 'decline') => {
     setBusy(true)
     const r = await fetch(a.decide!, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) }).catch(() => null)
     setBusy(false)
     if (r && !r.ok) window.alert((await r.json().catch(() => ({}))).error ?? 'Action impossible.')
+    router.refresh()
+  }
+  const choose = async (value: string) => {
+    if (!a.choose || value === cur) return
+    const before = cur
+    setCur(value)
+    setBusy(true)
+    const r = await fetch(a.choose.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(a.choose.id != null ? { id: a.choose.id } : {}), status: value }) }).catch(() => null)
+    setBusy(false)
+    if (!r?.ok) {
+      setCur(before)
+      window.alert((r ? (await r.json().catch(() => ({}))).error : null) ?? 'Action impossible.')
+    }
     router.refresh()
   }
   const inner = (
@@ -36,7 +54,15 @@ function ActRow({ a, color, tint, onOpen, open }: { a: ActItem; color: string; t
         <b className="one">{a.title}</b>
         <small className="one">{a.sub}</small>
       </span>
-      {a.decide ? (
+      {a.choose ? (
+        <span className="dec state" role="group" aria-label={a.title}>
+          {a.choose.opts.map(([v, l]) => (
+            <button key={v} type="button" className={v === cur ? 'yes' : undefined} aria-pressed={v === cur} disabled={busy} onClick={(e) => (e.preventDefault(), choose(v))}>
+              {l}
+            </button>
+          ))}
+        </span>
+      ) : a.decide ? (
         <span className="dec">
           <button type="button" disabled={busy} onClick={(e) => (e.preventDefault(), decide('decline'))}>
             Décliner

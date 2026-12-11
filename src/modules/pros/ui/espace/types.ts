@@ -5,7 +5,9 @@ import type { Kind, Todo } from '../../ficheRules'
 /** Données sérialisées de l’espace pro (préparées côté serveur, pages /espace-pro/*). */
 export type ProFiche = { key: string; collection: 'practitioners' | 'providers' | 'places'; id: number; name: string; kindLabel: string; initial: string; kind: Kind }
 export type ProThread = { get: string; post: string; compose: string }
-export type ActItem = { id: string; tab: string; top: string; big: string; title: string; sub: string; status: string; tone: Tone; tag?: string; isNew?: boolean; decide?: string; href?: string; thread?: ProThread }
+/** État réglable depuis la ligne (présence d’un rendez-vous passé, état d’une demande reçue) : boutons de la ligne, l’état actuel enfoncé. */
+export type ActChoose = { url: string; id?: number; value: string; opts: [string, string][] }
+export type ActItem = { id: string; tab: string; top: string; big: string; title: string; sub: string; status: string; tone: Tone; tag?: string; isNew?: boolean; decide?: string; href?: string; thread?: ProThread; choose?: ActChoose }
 export type Kpi = { label: string; value: string; delta: string; color: string; dFg: string }
 export type ProPhoto = { id: number; url: string; views: number }
 export type PlanCard = { code: 'gratuit' | 'pro' | 'premium'; name: string; month: string; year: string; feats: string[] }

@@ -5,6 +5,11 @@
 export type FicheCollection = 'practitioners' | 'providers' | 'places'
 export type Kind = 'sante' | 'services' | 'lieu'
 export const KIND_OF: Record<FicheCollection, Kind> = { practitioners: 'sante', providers: 'services', places: 'lieu' }
+/** États qu’un établissement donne lui-même à une demande reçue (« Indésirable » reste à l’équipe, dans /admin). */
+export const LEAD_STATES = ['nouveau', 'transmis', 'traite'] as const
+export type LeadState = (typeof LEAD_STATES)[number]
+export const isLeadState = (v: unknown): v is LeadState => (LEAD_STATES as readonly unknown[]).includes(v)
+
 export const isFicheCollection = (v: unknown): v is FicheCollection => v === 'practitioners' || v === 'providers' || v === 'places'
 
 type D = Record<string, unknown>

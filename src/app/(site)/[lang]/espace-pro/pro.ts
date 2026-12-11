@@ -3,7 +3,7 @@ import type { Member } from '@/payload-types'
 import { espaceOf } from '@/modules/membres'
 import { KIND_OF, kitEligible, type KitDoc, completion, getPricing, myTargets, photoQuota, planOf, readPricing, todosOf, PLAN_LABEL, type FicheCollection } from '@/modules/pros'
 import type { ActItem, ProData, ProFiche } from '@/modules/pros/ui'
-import { myAgendaLinks, practitionerAgenda, specialtyLabel, waitlistCount, type AppointmentView } from '@/modules/sante'
+import { attendanceOf, myAgendaLinks, practitionerAgenda, specialtyLabel, waitlistCount, type AppointmentView } from '@/modules/sante'
 import { ACTIVITIES, activityLabel, providerMissions, type MissionView } from '@/modules/services'
 import { ficheThreads } from '@/modules/messages'
 import { WILAYAS } from '@/platform/referentiel/catalog'
@@ -88,6 +88,8 @@ export async function loadPro(member: Member, wanted?: string | null): Promise<P
         tone: st[1],
         tag: a.demo ? 'Démo' : undefined,
         isNew,
+        // Rendez-vous passé, non annulé : le praticien marque « Non honoré » ou revient à « Honoré » (règle Doctolib).
+        ...(pastA && a.status !== 'cancelled' ? { choose: { url: `/api/rdv/${a.id}/presence`, value: attendanceOf(a.status), opts: [['no_show', 'Non honoré'], ['completed', 'Honoré']] as [string, string][] } } : {}),
       }
     })
     const upcoming = items.filter((i) => i.tab === 'avenir')
@@ -149,10 +151,13 @@ export async function loadPro(member: Member, wanted?: string | null): Promise<P
     const KIND: Record<string, string> = { devis: 'Devis', preinscription: 'Préinscription', rappel: 'Être rappelé' }
     const today = ymd(new Date())
     const yest = ymd(new Date(Date.now() - 864e5))
+    // États Nouveau / Transmis / Traité, réglés par le propriétaire de la fiche (/api/pro/demandes).
+    const LS: Record<string, [string, ActItem['tone']]> = { nouveau: ['Nouveau', 'blue'], transmis: ['Transmis', 'wait'], traite: ['Traité', 'grey'] }
     const items: ActItem[] = leads.map((l) => {
       const d = ymd(new Date(l.createdAt))
       const isNew = l.status === 'nouveau'
-      return { id: `l-${l.id}`, tab: isNew ? 'nouveau' : 'traite', top: d === today ? 'AUJ.' : d === yest ? 'HIER' : abbr(l.createdAt), big: hour(l.createdAt), title: KIND[l.kind] ?? l.kind, sub: [l.name, l.message].filter(Boolean).join(' : '), status: isNew ? 'Nouveau' : 'Traité', tone: isNew ? 'blue' : 'grey', isNew }
+      const st = LS[l.status] ?? LS.nouveau
+      return { id: `l-${l.id}`, tab: isNew ? 'nouveau' : 'traite', top: d === today ? 'AUJ.' : d === yest ? 'HIER' : abbr(l.createdAt), big: hour(l.createdAt), title: KIND[l.kind] ?? l.kind, sub: [l.name, l.message].filter(Boolean).join(' : '), status: st[0], tone: st[1], isNew, choose: { url: '/api/pro/demandes', id: l.id, value: LS[l.status] ? l.status : 'nouveau', opts: Object.entries(LS).map(([k, v]) => [k, v[0]]) } }
     })
     const tabs: [string, string][] = [['all', 'Toutes'], ['nouveau', 'Nouvelles'], ['traite', 'Traitées']]
     if (doc.messagingEnabled || proThreads.length) tabs.push(['messages', 'Messages'])
