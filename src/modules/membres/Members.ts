@@ -58,6 +58,7 @@ export const Members: CollectionConfig = {
       ],
     },
     { name: 'phone', type: 'text', label: 'Téléphone', required: true, maxLength: 30 },
+    { name: 'photo', type: 'upload', relationTo: 'media', label: 'Photo', admin: { description: 'Photo de profil, choisie par le membre (Paramètres › Mon profil).' } },
     {
       name: 'kind',
       type: 'select',

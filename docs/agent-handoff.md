@@ -1,3 +1,9 @@
+# Reprise — 11 décembre 2026 (tableaux de bord particulier et pro, EN COURS)
+
+- Demande de Rad : « code les deux, push sur preview » (maquettes validées Main, Mobile, RendezVous, Parametres, ProEspace). Branche `claude/dashboards-compte-pro` (base preview d609a3d). Aucun push avant la fin.
+- Fait (commits locaux) : migration `20261211_081156_dashboards_compte_pro` (motifs, consignes, horaires exceptionnels, photos, liste d’attente, `fiche-messages`, quota photos dans `pricing`, photo du membre) ; santé (motif, Pour, liste d’attente + email, demandes de patients) ; numéros masqués des pros inscrits ; vues par photo (`metrics_daily`, collection `media`) ; réglages du membre dans `members.space.espace` (`membres/espace.ts`).
+- Reste : coque commune (`platform/shell/dashboard`), pages /mon-compte/*, /espace-pro/*, API, tests, PR unique.
+
 # Reprise — 10 décembre 2026 (formulaires et cloisonnement)
 
 - Périmètre : branche dédiée depuis preview `c602800`. Déployer sur preview uniquement, aucune promotion main.

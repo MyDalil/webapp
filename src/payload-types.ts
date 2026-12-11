@@ -625,6 +625,10 @@ export interface Member {
   firstName: string;
   lastName: string;
   phone: string;
+  /**
+   * Photo de profil, choisie par le membre (Paramètres › Mon profil).
+   */
+  photo?: (number | null) | Media;
   kind: 'particulier' | 'pro';
   /**
    * Déclaré par la personne, seulement pour les prestataires qui réservent leurs services aux clientes ou aux clients.
@@ -3895,6 +3899,7 @@ export interface MembersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   phone?: T;
+  photo?: T;
   kind?: T;
   gender?: T;
   termsAcceptedAt?: T;

@@ -116,6 +116,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "appointments" ADD COLUMN "waitlist" boolean DEFAULT false;
   ALTER TABLE "appointments" ADD COLUMN "waitlist_notified_at" timestamp(3) with time zone;
   ALTER TABLE "providers" ADD COLUMN "messaging_enabled" boolean DEFAULT true;
+  ALTER TABLE "members" ADD COLUMN "photo_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "fiche_messages_id" integer;
   ALTER TABLE "pricing" ADD COLUMN "photo_quota_gratuit" numeric DEFAULT 1;
   ALTER TABLE "pricing" ADD COLUMN "photo_quota_pro" numeric;
@@ -158,8 +159,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "fiche_messages_member_idx" ON "fiche_messages" USING btree ("member_id");
   CREATE INDEX "fiche_messages_updated_at_idx" ON "fiche_messages" USING btree ("updated_at");
   CREATE INDEX "fiche_messages_created_at_idx" ON "fiche_messages" USING btree ("created_at");
+  ALTER TABLE "members" ADD CONSTRAINT "members_photo_id_media_id_fk" FOREIGN KEY ("photo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_fiche_messages_fk" FOREIGN KEY ("fiche_messages_id") REFERENCES "public"."fiche_messages"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "appointments_waitlist_idx" ON "appointments" USING btree ("waitlist");
+  CREATE INDEX "members_photo_idx" ON "members" USING btree ("photo_id");
   CREATE INDEX "payload_locked_documents_rels_fiche_messages_id_idx" ON "payload_locked_documents_rels" USING btree ("fiche_messages_id");`)
 }
 
@@ -185,9 +188,12 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "providers_special_hours" CASCADE;
   DROP TABLE "providers_rels" CASCADE;
   DROP TABLE "fiche_messages" CASCADE;
+  ALTER TABLE "members" DROP CONSTRAINT "members_photo_id_media_id_fk";
+  
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_fiche_messages_fk";
   
   DROP INDEX "appointments_waitlist_idx";
+  DROP INDEX "members_photo_idx";
   DROP INDEX "payload_locked_documents_rels_fiche_messages_id_idx";
   ALTER TABLE "places" DROP COLUMN "messaging_enabled";
   ALTER TABLE "_places_v" DROP COLUMN "version_messaging_enabled";
@@ -197,6 +203,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "appointments" DROP COLUMN "waitlist";
   ALTER TABLE "appointments" DROP COLUMN "waitlist_notified_at";
   ALTER TABLE "providers" DROP COLUMN "messaging_enabled";
+  ALTER TABLE "members" DROP COLUMN "photo_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "fiche_messages_id";
   ALTER TABLE "pricing" DROP COLUMN "photo_quota_gratuit";
   ALTER TABLE "pricing" DROP COLUMN "photo_quota_pro";

@@ -11738,6 +11738,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kind": {
           "name": "kind",
           "type": "enum_members_kind",
@@ -11842,6 +11848,21 @@
         }
       },
       "indexes": {
+        "members_photo_idx": {
+          "name": "members_photo_idx",
+          "columns": [
+            {
+              "expression": "photo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "members_updated_at_idx": {
           "name": "members_updated_at_idx",
           "columns": [
@@ -11888,7 +11909,21 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "members_photo_id_media_id_fk": {
+          "name": "members_photo_id_media_id_fk",
+          "tableFrom": "members",
+          "tableTo": "media",
+          "columnsFrom": [
+            "photo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -22490,6 +22525,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "73a00241-1059-4af6-96a5-7b97255a7ad0",
+  "id": "e8ede884-231d-4b0a-ada4-3d286bc3c72f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
