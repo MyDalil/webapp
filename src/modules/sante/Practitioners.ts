@@ -1,3 +1,4 @@
+import { photosField, specialHoursField } from '@/platform/referentiel/horaires'
 import { revalidateLangs } from '@/platform/revalidate'
 import type { CollectionAfterChangeHook } from 'payload'
 import type { Access, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
@@ -44,6 +45,7 @@ export const Practitioners: CollectionConfig = {
             { type: 'row', fields: [{ name: 'name', type: 'text', label: 'Nom affiché', required: true, admin: { description: 'Ex. Dr Amina Benali' } }, { name: 'title', type: 'text', label: 'Titre', admin: { description: 'Ex. Médecin généraliste' } }] },
             { name: 'specialties', type: 'select', hasMany: true, required: true, label: 'Spécialités', options: SPECIALTIES.map((s) => ({ label: `${s.label}${s.group === 'Pratiques complémentaires' ? ' (complémentaire)' : ''}`, value: s.value })) },
             { name: 'photo', type: 'upload', relationTo: 'media', label: 'Photo' },
+            photosField(),
             { name: 'bio', type: 'textarea', label: 'Présentation', maxLength: 1500 },
             { name: 'languages', type: 'select', hasMany: true, label: 'Langues parlées', options: LANGUAGES.map((l) => ({ ...l })) },
           ],
@@ -96,6 +98,27 @@ export const Practitioners: CollectionConfig = {
               label: 'Absences et congés',
               fields: [{ type: 'row', fields: [{ name: 'from', type: 'date', required: true, label: 'Du' }, { name: 'to', type: 'date', required: true, label: 'Au' }, { name: 'note', type: 'text', label: 'Motif (interne)', access: { read: isStaffField } }] }],
             },
+            specialHoursField(),
+            {
+              name: 'motifs',
+              type: 'array',
+              label: 'Motifs de consultation',
+              labels: { singular: 'Motif', plural: 'Motifs' },
+              admin: { description: 'Le patient choisit le motif avant le créneau ; la durée du motif fixe celle du rendez-vous.' },
+              fields: [{ type: 'row', fields: [{ name: 'name', type: 'text', required: true, label: 'Motif de consultation', maxLength: 80 }, { name: 'minutes', type: 'number', required: true, defaultValue: 30, min: 10, max: 240, label: 'Durée (min)' }] }],
+            },
+            {
+              name: 'consignes',
+              type: 'array',
+              label: 'Consignes',
+              labels: { singular: 'Consigne', plural: 'Consignes' },
+              admin: { description: 'Montrées au patient dans son rendez-vous et dans l’email de confirmation, pour les motifs choisis.' },
+              fields: [
+                { name: 'text', type: 'textarea', required: true, label: 'Consigne', maxLength: 500 },
+                { name: 'motifs', type: 'text', hasMany: true, label: 'Motifs de consultation', admin: { description: 'Vide = tous les motifs.' } },
+              ],
+            },
+            { name: 'acceptsPatientRequests', type: 'checkbox', label: 'Demandes de patients', defaultValue: false, admin: { description: 'Un patient déjà reçu (rendez-vous honoré) peut envoyer une demande au praticien. Ni discussion, ni consultation.' } },
           ],
         },
         {

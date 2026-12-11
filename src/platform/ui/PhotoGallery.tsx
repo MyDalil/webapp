@@ -1,9 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { sendMetric } from '@/platform/metrics/beacon'
 
 /** `placeholder` : image `data:` floue posée en fond, recouverte par la photo une fois chargée. */
-export type GalleryPhoto = { url: string; alt: string; credit?: string | null; href?: string | null; placeholder?: string | null }
+export type GalleryPhoto = { url: string; alt: string; credit?: string | null; href?: string | null; placeholder?: string | null; mediaId?: number | null }
 
 /**
  * Galerie de fiche (modèle commun, validé par Rad le 2026-10-26) : grande photo 4:3, flèches, compteur,
@@ -12,6 +13,14 @@ export type GalleryPhoto = { url: string; alt: string; credit?: string | null; h
 export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title: string }) {
   const [i, setI] = useState(0)
   const start = useRef<number | null>(null)
+  // Vue par photo (une fois par photo affichée et par page) : statistiques du professionnel.
+  const seen = useRef(new Set<number>())
+  const shown = photos[Math.min(i, Math.max(0, photos.length - 1))]?.mediaId
+  useEffect(() => {
+    if (!shown || seen.current.has(shown)) return
+    seen.current.add(shown)
+    sendMetric({ collection: 'media', id: shown }, 'view')
+  }, [shown])
   if (!photos.length)
     return (
       <figure className="pg">
@@ -77,3 +86,4 @@ export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title:
     </figure>
   )
 }
+

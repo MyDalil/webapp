@@ -39,6 +39,7 @@ export const PICTOS: Record<string, string> = {
   // Annonces
   classifieds: TAG,
   'classified-messages': MESSAGE,
+  'fiche-messages': MESSAGE,
   // Accompagnement
   'demandes-accompagnement': LIFEBUOY,
   packs: '<path d="M21 8l-9-5-9 5v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/>',

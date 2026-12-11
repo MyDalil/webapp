@@ -48,3 +48,19 @@ test.describe('Sécurité des API publiques', () => {
     expect([401, 503]).toContain(res.status())
   })
 })
+
+test('la recherche publique ne mène pas aux espaces privés et le compte exige une session', async ({ request }, info) => {
+  test.skip(info.project.name !== 'ordinateur', 'une seule passe suffit')
+  for (const q of ['admin', 'facture 42', 'mes annonces', 'pharmacie Alger']) {
+    const res = await request.get('/api/recherche', { params: { q } })
+    expect(res.ok(), q).toBe(true)
+    const { items } = await res.json() as { items: { url: string }[] }
+    for (const item of items) {
+      expect(item.url).toMatch(/^\/[^/]/)
+      expect(item.url).not.toMatch(/^\/(?:admin|api|mon-compte|compte|espace-pro|connexion|annonces\/(?:deposer|messagerie))(?:[/?#]|$)/)
+    }
+  }
+  expect((await request.get('/api/me')).status()).toBe(401)
+  const payments = await request.get('/api/payments')
+  expect([401, 403, 404]).toContain(payments.status())
+})

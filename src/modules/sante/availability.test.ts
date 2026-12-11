@@ -69,3 +69,17 @@ describe('A11 — aucun chevauchement de rendez-vous', () => {
     expect(s).toEqual([])
   })
 })
+
+describe('motifs et horaires exceptionnels', () => {
+  const base = { slotMinutes: 30, minNoticeHours: 0, horizonDays: 400, weekly: [{ day: 4, start: '09:00', end: '10:00' }] }
+  const now = new Date('2026-12-01T00:00:00Z')
+  it('un jour « Fermé » ne propose rien', () => {
+    expect(slotsForDay({ ...base, specialHours: [{ from: '2026-12-17', to: '2026-12-17', closed: true }] }, '2026-12-17', [], now)).toEqual([])
+    expect(slotsForDay({ ...base, specialHours: [{ from: '2026-12-17', to: '2026-12-17', closed: false }] }, '2026-12-17', [], now)).toHaveLength(2)
+  })
+  it('la durée du motif fixe la fin et le dernier départ', () => {
+    const s = slotsForDay({ ...base, durationMinutes: 60 }, '2026-12-17', [], now)
+    expect(s).toHaveLength(1)
+    expect(Date.parse(s[0].end) - Date.parse(s[0].start)).toBe(3600e3)
+  })
+})

@@ -35,3 +35,4 @@ Resend (via `platform/mail`), Neon.
 - Vue « Pilotage » des demandes en attente.
 
 Décisions et erreurs à ne pas refaire : `DECISIONS.md`.
+- 11 déc. 2026 : `FicheMessages.ts` + `fiches.ts` (échanges membre ↔ fiche, route `/api/fiches/messages`).

@@ -1,6 +1,8 @@
 import { currentMember, deleteMyAccount } from '@/modules/sante'
 import { deleteClassifiedsData } from '@/modules/annonces'
 import { deleteServicesData } from '@/modules/services'
+import { espaceOf } from '@/modules/membres'
+import { deleteFicheMessages } from '@/modules/messages'
 import { clean, fail, isEmail, json, payload } from '@/platform/http'
 import { guard } from '@/platform/security/rateLimit'
 
@@ -8,7 +10,9 @@ import { guard } from '@/platform/security/rateLimit'
 export async function GET() {
   const m = await currentMember()
   const wilaya = Number((m as { space?: { profile?: { wilaya?: unknown } } } | null)?.space?.profile?.wilaya) || null
-  return json({ member: m ? { firstName: m.firstName, kind: m.kind, verified: Boolean(m._verified), gender: m.gender ?? null, wilaya } : null })
+  // Proches (prénoms) : choix « Pour » de la prise de rendez-vous ; apparence : thème du tableau de bord.
+  const e = m ? espaceOf(m as { space?: unknown }) : null
+  return json({ member: m ? { firstName: m.firstName, kind: m.kind, verified: Boolean(m._verified), gender: m.gender ?? null, wilaya, proches: e!.proches.map((x) => x.firstName), look: e!.prefs.look } : null })
 }
 
 /** Inscription : champs contrôlés, email de confirmation envoyé automatiquement. */
@@ -39,6 +43,7 @@ export async function DELETE() {
   if (!m) return fail('Non connecté.', 401)
   await deleteServicesData(m)
   await deleteClassifiedsData(m)
+  await deleteFicheMessages(m.id)
   await deleteMyAccount(m)
   return json({ ok: true })
 }

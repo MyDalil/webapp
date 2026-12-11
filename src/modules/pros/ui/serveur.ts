@@ -324,7 +324,8 @@ export async function proPage(slug: string): Promise<ProPage | null> {
       category: text(d.category) ?? text(Array.isArray(d.specialties) ? d.specialties[0] : null),
       city: text(d.city),
       intro: text(d.intro ?? d.bio),
-      phone: text(d.phone),
+      // Fiche rattachée à un compte pro : numéro gardé en base, jamais affiché (les échanges restent dans DALIL).
+      phone: d.owner ? null : text(d.phone),
       path: `${TARGET_PATH[collection]}/${slug}`,
       plan: await planOf(collection, String(d.id)),
       verified: kitEligible(collection, d as KitDoc),

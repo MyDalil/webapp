@@ -24,15 +24,18 @@ export function JoinCircle() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  // Relu à chaque changement de page, comme l’en-tête : après l’inscription (AuthPanel → /mon-compte), le cercle disparaît.
   useEffect(() => {
     getAccount()
       .then((me) => setHidden(Boolean(me.member)))
       .catch(() => {})
-  }, [])
+  }, [pathname])
   // Fiches détaillées : un seul bouton flottant (l’assistant) ; la bulle d’inscription s’efface.
   const detail = /^\/(adresses|prestataires|missions)\/|^\/praticiens\/[^/]+|^\/annonces\/[^/]+\/[^/]+|^\/guides\/[^/]+/.test(pathname ?? '')
   // Résultats de recherche aussi : la bulle masquait les dernières fiches sur mobile.
-  if (hidden || detail || pathname?.startsWith('/connexion') || pathname?.startsWith('/recherche')) return null
+  // Tableaux de bord (/mon-compte, /espace-pro) : jamais de cercle d’inscription.
+  const dash = /^\/(mon-compte|espace-pro)(\/|$)/.test(pathname ?? '')
+  if (hidden || detail || dash || pathname?.startsWith('/connexion') || pathname?.startsWith('/recherche')) return null
   return (
     <Link href="/connexion/particulier?tab=signup" className={`join-circle${away ? ' is-away' : ''}${pathname === '/' ? ' is-home' : ''}`} aria-label={t.joinAria}>
       <span>

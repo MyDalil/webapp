@@ -1,3 +1,5 @@
+import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
+import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
@@ -87,9 +89,11 @@ export default async function PlacePage({ params }: Props) {
       : cityPic
         ? [{ url: cityPic, alt: p.city, credit: `Photo d’illustration : ${p.city}`, href: null }]
         : []
+  // Règle Doctolib (11 déc. 2026) : un établissement inscrit sur DALIL n’affiche plus ses numéros ; les échanges restent dans DALIL (numéros gardés en base).
+  const joined = Boolean(p.owner)
   const contacts = [
-    p.phone && { label: p.phone, href: `tel:${p.phone.replace(/\s/g, '')}`, kind: 'Téléphone' },
-    p.whatsapp && { label: p.whatsapp, href: `https://wa.me/${p.whatsapp.replace(/\D/g, '')}`, kind: 'WhatsApp' },
+    !joined && p.phone && { label: p.phone, href: `tel:${p.phone.replace(/\s/g, '')}`, kind: 'Téléphone' },
+    !joined && p.whatsapp && { label: p.whatsapp, href: `https://wa.me/${p.whatsapp.replace(/\D/g, '')}`, kind: 'WhatsApp' },
     p.email && { label: p.email, href: `mailto:${p.email}`, kind: 'Email' },
     p.website && { label: p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), href: link(p.website), kind: 'Site' },
     p.instagram && { label: 'Instagram', href: social(p.instagram, 'https://instagram.com/'), kind: 'Instagram' },
@@ -114,7 +118,7 @@ export default async function PlacePage({ params }: Props) {
       alternateNames: [p.nameEn, p.nameAr],
       address: { street: p.address || p.place, locality: latinCity(p.city), region: wilaya },
       pos: exact ? pos : null,
-      phone: p.showContacts ? p.phone : null,
+      phone: p.showContacts && !joined ? p.phone : null,
       website: p.showContacts ? p.website : null,
       images: photos.map((ph) => absoluteAsset(ph.url)),
       hours: (p.hours ?? []).map((h) => `${h.days} ${h.time}`),
@@ -131,6 +135,7 @@ export default async function PlacePage({ params }: Props) {
   return (
     <div className="pl">
       <JsonLd data={jsonLd} />
+      <HistoryBeacon k="view" text={p.name} />
       <nav className="pl-crumbs" aria-label="Fil d’Ariane">
         <Link href="/annuaire">Annuaire</Link> › <Link href={`/annuaire/${p.sector}`}>{sectorTitle(p.sector)}</Link>
         {sector?.categories.includes(p.category) && (
@@ -262,10 +267,11 @@ export default async function PlacePage({ params }: Props) {
                 <span />
               )}
               <SaveButton itemType="listing" itemKey={p.slug ?? slug} label={p.name} variant="button" />
-              <PlaceActions name={p.name} phone={p.showContacts ? p.phone : null} whatsapp={p.showContacts ? p.whatsapp : null} target={{ collection: 'places', id: p.id }} />
+              <PlaceActions name={p.name} phone={p.showContacts && !joined ? p.phone : null} whatsapp={p.showContacts && !joined ? p.whatsapp : null} target={{ collection: 'places', id: p.id }} />
               <LeadFormSlot collection="places" id={p.id} category={p.category} />
             </div>
             {claim && <ClaimLink label={claim} href={`/revendiquer/places/${slug}`} />}
+            {joined && p.messagingEnabled && <FicheChat id={p.id} name={p.name} />}
           </div>
 
           <div className="pl-card">
@@ -285,6 +291,18 @@ export default async function PlacePage({ params }: Props) {
                     {p.hours.map((h) => (
                       <span key={h.id ?? h.days}>
                         {h.days} · {h.time}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              {specialHoursLines(p.specialHours).length > 0 && (
+                <div>
+                  <dt>{SPECIAL_HOURS_LABEL}</dt>
+                  <dd>
+                    {specialHoursLines(p.specialHours).map((h) => (
+                      <span key={h.label + h.dates}>
+                        {h.label}, {h.dates} · {h.time}
                       </span>
                     ))}
                   </dd>

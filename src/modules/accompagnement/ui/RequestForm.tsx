@@ -19,7 +19,7 @@ export function RequestForm({ pack, waitlist, persons = 1 }: { pack: string; wai
     try {
       const r = await fetch('/api/accompagnement', { method: 'POST', headers: await proofHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ ...fd, pack, persons }) })
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error ?? 'Envoi impossible.')
+      if (!r.ok || j?.ok !== true) throw new Error(j?.error ?? 'Envoi impossible.')
       setState('success')
       setMsg(j.waitlist ? 'C’est noté : nous vous écrivons dès l’ouverture. Rien à payer aujourd’hui.' : 'Demande reçue : un conseiller vous contacte pour fixer votre appel.')
       form.reset()
@@ -51,7 +51,6 @@ export function RequestForm({ pack, waitlist, persons = 1 }: { pack: string; wai
         Votre situation <small>(facultatif)</small>
         <textarea name="message" rows={4} maxLength={3000} />
       </label>
-      <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button type="submit" className="sr-pill is-primary" disabled={state === 'loading' || state === 'success'}>
         {waitlist ? 'M’inscrire sur la liste d’attente' : 'Envoyer ma demande'}
       </button>

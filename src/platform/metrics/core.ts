@@ -6,7 +6,8 @@ export type MetricKind = 'view' | 'call' | 'whatsapp' | 'directions' | 'share' |
 export type MetricTarget = { collection: string; id: string }
 
 /** Collections mesurées (liste blanche). */
-export const METRIC_COLLECTIONS = ['places', 'practitioners', 'providers'] as const
+/** `media` : vues par photo d’une fiche (Statistiques › Photos, 11 déc. 2026). */
+export const METRIC_COLLECTIONS = ['places', 'practitioners', 'providers', 'media'] as const
 /** Types d’évènement acceptés par le beacon public (`lead` est compté côté serveur seulement). */
 export const BEACON_KINDS: readonly MetricKind[] = ['view', 'call', 'whatsapp', 'directions', 'share']
 export const METRIC_KINDS: readonly MetricKind[] = [...BEACON_KINDS, 'lead']

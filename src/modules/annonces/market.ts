@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Payload, Where } from 'payload'
 import type { Classified, Media, Member } from '@/payload-types'
-import { currentMember } from '@/modules/membres'
+import { currentMember, espaceOf } from '@/modules/membres'
 import { record } from '@/modules/messages'
 import { payload as getPayload } from '@/platform/http'
 import { localize } from '@/platform/i18n/content'
@@ -203,7 +203,7 @@ export async function createClassified(member: Member, raw: Record<string, unkno
   if ('error' in photos) return photos
   const doc = await p.create({
     collection: 'classifieds',
-    data: { ...input, photos, author: member.id, authorName: shortName(member), authorKind: kind, status: 'pending' } as never,
+    data: { ...input, photos, author: member.id, authorName: espaceOf(member as { space?: unknown }).displayName || shortName(member), authorKind: kind, status: 'pending' } as never,
     overrideAccess: true,
   })
   await classifiedSubmitted(member.email, mailOf(doc)).catch(() => {})
@@ -365,7 +365,7 @@ export async function postMessage(member: Member, id: number, text: string, buye
     const otherId = role === 'buyer' ? idOf(c.author) : buyer
     const other = await p.findByID({ collection: 'members', id: otherId, depth: 0, overrideAccess: true }).catch(() => null)
     const href = role === 'buyer' ? `${SITE}/annonces/messagerie?annonce=${id}&contact=${buyer}` : `${SITE}/annonces/${c.category}/${c.slug}#contact`
-    if (other?.email) await classifiedMessage(other.email, mailOf(c), shortName(member), href).catch(() => {})
+    if (other?.email && espaceOf(other as { space?: unknown }).notifs.msg) await classifiedMessage(other.email, mailOf(c), shortName(member), href).catch(() => {})
   }
   return { id: doc.id, mine: true, from: role, body: doc.body, at: doc.createdAt }
 }
@@ -426,4 +426,10 @@ export async function exportClassifiedsData(member: Member) {
     annonces: docs.map((d) => ({ titre: d.title, categorie: categoryLabel(d.category), etat: statusLabel(d.status), description: d.description, prix: priceLabel(d), creeeLe: d.createdAt })),
     messages: sent.docs.map((m) => ({ annonce: idOf(m.classified), de: m.from, texte: m.body, le: m.createdAt })),
   }
+}
+
+/** « Nom affiché sur mes annonces » (Paramètres › Confidentialité et données) : appliqué aux annonces du membre. */
+export async function renameAuthor(member: Member, name: string) {
+  const p = await getPayload()
+  await p.update({ collection: 'classifieds', where: { author: { equals: member.id } }, data: { authorName: name || shortName(member) }, overrideAccess: true }).catch(() => null)
 }

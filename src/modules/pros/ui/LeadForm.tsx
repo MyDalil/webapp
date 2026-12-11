@@ -40,7 +40,6 @@ export function LeadForm({ target, kind }: { target: { collection: LeadTarget; i
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    if (f.get('website')) return
     if (!(await requireMember())) return
     setState('sending')
     setMsg('')
@@ -50,8 +49,8 @@ export function LeadForm({ target, kind }: { target: { collection: LeadTarget; i
         headers: await proofHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ collection: target.collection, id: String(target.id), name: f.get('name'), phone: f.get('phone'), email: f.get('email'), message: f.get('message'), consent: f.get('consent') === 'on' }),
       })
-      const j = (await r.json().catch(() => ({}))) as { error?: string }
-      if (!r.ok) {
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!r.ok || j.ok !== true) {
         setState('idle')
         setMsg(lang === 'fr' && j.error ? j.error : T.error[lang])
         return
@@ -88,7 +87,6 @@ export function LeadForm({ target, kind }: { target: { collection: LeadTarget; i
           </p>
         ) : (
           <form className="product-form" onSubmit={submit} onFocusCapture={gateFocus}>
-            <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <div className="form-grid">
               <label>
                 <span>{T.name[lang]} *</span>

@@ -13,6 +13,10 @@ export type Agenda = {
   horizonDays?: number | null
   weekly?: WeeklyRule[] | null
   closures?: Closure[] | null
+  /** Périodes exceptionnelles : un jour « Fermé » ne propose aucun créneau. */
+  specialHours?: { from?: string | null; to?: string | null; closed?: boolean | null }[] | null
+  /** Durée du motif choisi (min) ; par défaut, la durée d’un rendez-vous. */
+  durationMinutes?: number | null
 }
 export type Slot = { start: string; end: string; modes: Mode[] }
 /** Rendez-vous déjà pris : intervalle complet. Une chaîne = ancien format (heure de début, durée d’un créneau). */
@@ -55,6 +59,8 @@ export function slotsForDay(agenda: Agenda, date: string, taken: Iterable<Busy>,
   const horizon = Date.parse(`${addDays(algiersDate(now), agenda.horizonDays ?? 60)}T23:59:59Z`)
   if (Date.parse(`${date}T00:00:00Z`) > horizon) return []
   if ((agenda.closures ?? []).some((c) => c.from && c.to && date >= c.from.slice(0, 10) && date <= c.to.slice(0, 10))) return []
+  if ((agenda.specialHours ?? []).some((c) => c.closed && c.from && c.to && date >= c.from.slice(0, 10) && date <= c.to.slice(0, 10))) return []
+  const len = Math.max(10, Math.min(240, agenda.durationMinutes ?? step))
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
   const busy = busyRanges(taken, step)
   const byStart = new Map<string, Slot>()
@@ -63,16 +69,16 @@ export function slotsForDay(agenda: Agenda, date: string, taken: Iterable<Busy>,
     .map((r) => ({ from: toMin(r.start), to: toMin(r.end), modes: (!r.mode || r.mode === 'both' ? ['cabinet', 'visio'] : [r.mode]) as Mode[] }))
     .filter((r) => r.from < r.to)
   for (const { from, to, modes } of mergeRules(rules)) {
-    for (let m = from; m + step <= to; m += step) {
+    for (let m = from; m + len <= to; m += step) {
       const start = instant(date, m)
       if (start.getTime() < notice) continue
       const key = start.toISOString()
-      const end = start.getTime() + step * 60000
+      const end = start.getTime() + len * 60000
       // Un créneau qui chevauche un rendez-vous existant (même partiellement) n’est jamais proposé.
       if (busy.some(([a, b]) => overlaps(start.getTime(), end, a, b))) continue
       const existing = byStart.get(key)
       if (existing) existing.modes = [...new Set([...existing.modes, ...modes])]
-      else byStart.set(key, { start: key, end: new Date(start.getTime() + step * 60000).toISOString(), modes })
+      else byStart.set(key, { start: key, end: new Date(end).toISOString(), modes })
     }
   }
   return [...byStart.values()].sort((a, b) => a.start.localeCompare(b.start))

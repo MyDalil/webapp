@@ -2,7 +2,6 @@ import { currentMember } from '@/modules/membres'
 import { clean, fail, isEmail, json } from '@/platform/http'
 import { guard } from '@/platform/security/rateLimit'
 import { proofError } from '@/platform/security/proof'
-import { botFields } from '@/platform/security/spam'
 import { createRequest } from '@/modules/accompagnement'
 
 export async function POST(req: Request) {
@@ -12,7 +11,6 @@ export async function POST(req: Request) {
   if (robot) return fail(robot, 403)
   if (!(await currentMember().catch(() => null))) return fail('Connectez-vous pour continuer.', 401)
   const body = await req.json().catch(() => null)
-  if (clean(body?.website) || botFields(body)) return json({ ok: true, waitlist: true })
   const name = clean(body?.name, 120)
   const email = clean(body?.email, 200)
   if (name.length < 2) return fail('Indiquez votre nom.')

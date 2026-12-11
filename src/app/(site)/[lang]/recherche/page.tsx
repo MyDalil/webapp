@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { getPage } from '@/modules/contenus'
@@ -43,6 +44,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const guided = !r || !r.total || r.professional
   return (
     <>
+      <HistoryBeacon k="search" text={q.trim()} />
       {r && (
         <section className="sr" aria-label="Résultats">
           <header className="sr-head">

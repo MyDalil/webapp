@@ -2,10 +2,10 @@ import 'server-only'
 import type { Payload } from 'payload'
 import type { Appointment, Media, Member, Practitioner } from '@/payload-types'
 import { payload as getPayload } from '@/platform/http'
-import { currentMember } from '@/modules/membres'
+import { currentMember, espaceOf } from '@/modules/membres'
 import { createVideoRoom, videoEnabled, videoToken, videoWindow } from '@/platform/video'
 import { algiersDate, isBookable, slotsBetween, type Mode } from './availability'
-import { bookingCancelled, bookingConfirmed, bookingReminder, bookingToPractitioner } from './emails'
+import { bookingCancelled, bookingConfirmed, bookingReminder, bookingToPractitioner, waitlistSlotFreed } from './emails'
 import { specialtyLabel } from './specialties'
 import { agendaLinks, icsCalendar, validAgendaToken, type CalEvent } from './calendar'
 import { SITE } from '@/platform/mail'
@@ -72,13 +72,13 @@ async function takenStarts(p: Payload, practitionerId: number, from: Date, to: D
 }
 
 /** Créneaux libres d’un praticien sur `days` jours à partir d’une date d’Alger. */
-export async function freeSlots(practitioner: Practitioner, fromDate: string, days: number, mode?: Mode) {
+export async function freeSlots(practitioner: Practitioner, fromDate: string, days: number, mode?: Mode, minutes?: number | null) {
   const p = await getPayload()
   const from = new Date(`${fromDate}T00:00:00+01:00`)
   const to = new Date(from.getTime() + (days + 1) * 864e5)
   const taken = await takenStarts(p, practitioner.id, from, to)
   const modes = bookableModes(practitioner)
-  return slotsBetween(practitioner as never, fromDate, days, taken, new Date(), mode).map((d) => ({
+  return slotsBetween({ ...(practitioner as never as object), durationMinutes: minutes ?? null } as never, fromDate, days, taken, new Date(), mode).map((d) => ({
     date: d.date,
     slots: d.slots.map((s) => ({ ...s, modes: s.modes.filter((m) => modes.includes(m)) })).filter((s) => s.modes.length),
   }))
@@ -133,7 +133,7 @@ export async function searchPractitioners(q: { specialty?: string; wilaya?: stri
 export const toCard = (p: Practitioner) => card(p, null)
 
 /** Réserver (ou déplacer, si `replaces` est fourni) un créneau. */
-export async function book(input: { slug: string; start: string; mode: Mode; reason?: string; consent: boolean; replaces?: number }): Promise<{ id: number } | BookingError> {
+export async function book(input: { slug: string; start: string; mode: Mode; reason?: string; consent: boolean; replaces?: number; motif?: string; forName?: string }): Promise<{ id: number } | BookingError> {
   const member = await currentMember()
   if (!member) return fail('Connectez-vous pour réserver.', 401)
   if (!member._verified) return fail('Confirmez d’abord votre adresse email (lien reçu à l’inscription).', 403)
@@ -143,16 +143,23 @@ export async function book(input: { slug: string; start: string; mode: Mode; rea
   if (!bookableModes(practitioner).includes(input.mode)) return fail('Ce type de consultation n’est pas disponible.')
   const start = new Date(input.start)
   if (Number.isNaN(start.getTime())) return fail('Créneau invalide.')
+  // Motif (11 déc. 2026) : obligatoire si le praticien en propose ; sa durée fixe celle du rendez-vous.
+  const motif = motifOf(practitioner, input.motif)
+  if ((practitioner.motifs ?? []).length && !motif) return fail('Choisissez le motif de consultation.')
+  // « Pour » : le titulaire du compte (vide) ou l’un de ses proches.
+  const forName = (input.forName ?? '').trim()
+  if (forName && !espaceOf(member as { space?: unknown }).proches.some((x) => x.firstName === forName)) return fail('Proche introuvable.')
+  const minutes = motif?.minutes ?? practitioner.slotMinutes ?? 30
   const p = await getPayload()
   const taken = await takenStarts(p, practitioner.id, new Date(start.getTime() - 864e5), new Date(start.getTime() + 864e5))
-  if (!isBookable(practitioner as never, start.toISOString(), input.mode, taken)) return fail('Ce créneau vient d’être pris ou n’est plus disponible.', 409)
+  if (!isBookable({ ...(practitioner as never as object), durationMinutes: minutes } as never, start.toISOString(), input.mode, taken)) return fail('Ce créneau vient d’être pris ou n’est plus disponible.', 409)
 
   let previous: Appointment | null = null
   if (input.replaces) {
     previous = await p.findByID({ collection: 'appointments', id: input.replaces, depth: 0, overrideAccess: true }).catch(() => null)
     if (!previous || Number(previous.patient) !== member.id || previous.status !== 'confirmed') return fail('Rendez-vous à déplacer introuvable.', 404)
   }
-  const end = new Date(start.getTime() + (practitioner.slotMinutes ?? 30) * 60000)
+  const end = new Date(start.getTime() + minutes * 60000)
   let doc: Appointment
   try {
     doc = await p.create({
@@ -166,6 +173,8 @@ export async function book(input: { slug: string; start: string; mode: Mode; rea
         mode: input.mode,
         status: 'confirmed',
         reason: (input.reason ?? '').trim().slice(0, 300) || undefined,
+        motif: motif?.name,
+        forName: forName || undefined,
         consentAt: new Date().toISOString(),
         slotKey: `${practitioner.id}:${start.toISOString()}`,
       },
@@ -205,6 +214,7 @@ const rdvInfo = (pr: Practitioner, a: Appointment, patient?: Member | null) => (
   cancelNoticeHours: pr.cancelNoticeHours,
   patientName: patient ? `${patient.firstName} ${patient.lastName}` : undefined,
   demo: Boolean(pr.demo),
+  consignes: consignesFor(pr, a.motif),
 })
 
 /** Événement d’agenda d’un rendez-vous, vu par le patient ou par le praticien. */
@@ -288,6 +298,8 @@ export async function cancel(id: number, by: 'patient' | 'practitioner', reason?
       return fail(`L’annulation en ligne n’est plus possible moins de ${pr.cancelNoticeHours ?? 24} h avant. Contactez le cabinet.`)
   }
   await p.update({ collection: 'appointments', id, overrideAccess: true, data: { status: 'cancelled', cancelledBy: by, cancelReason: reason?.slice(0, 200), slotKey: null } })
+  // Liste d’attente (règle Doctolib) : un créneau libéré prévient les patients de ce praticien dont le rendez-vous est plus tard.
+  if (Date.parse(a.start) > Date.now()) await alertWaitlist(pr, a.start, patient.id).catch(() => {})
   if (!opts.silent) {
     const rdv = rdvInfo(pr, a as Appointment, patient)
     if (by === 'practitioner') await bookingCancelled({ to: patient.email }, rdv, by, reason).catch(() => {})
@@ -299,7 +311,7 @@ export async function cancel(id: number, by: 'patient' | 'practitioner', reason?
   return { ok: true }
 }
 
-export type AppointmentView = { id: number; start: string; end: string; mode: Mode; status: string; reason: string | null; practitioner: { name: string; slug: string; address: string | null; city: string; fee: string | null; payment: string | null }; patient?: { name: string; phone: string; email: string }; videoUrl: string | null; canCancel: boolean }
+export type AppointmentView = { motif: string | null; forName: string | null; waitlist: boolean; canWaitlist: boolean; consignes: string[]; createdAt: string; cancelNoticeHours: number; practitionerId: number; specialtyLabel: string | null; demo: boolean; id: number; start: string; end: string; mode: Mode; status: string; reason: string | null; practitioner: { name: string; slug: string; address: string | null; city: string; fee: string | null; payment: string | null }; patient?: { name: string; phone: string; email: string }; videoUrl: string | null; canCancel: boolean }
 
 const view = (a: Appointment, forPractitioner = false): AppointmentView => {
   const pr = a.practitioner as Practitioner
@@ -315,6 +327,17 @@ const view = (a: Appointment, forPractitioner = false): AppointmentView => {
     patient: forPractitioner ? { name: `${pa.firstName} ${pa.lastName}`, phone: pa.phone, email: pa.email } : undefined,
     videoUrl: a.videoUrl ?? null,
     canCancel: a.status === 'confirmed' && (forPractitioner || Date.parse(a.start) - Date.now() >= (pr.cancelNoticeHours ?? 24) * 3600e3),
+    motif: a.motif ?? null,
+    forName: a.forName ?? null,
+    waitlist: Boolean(a.waitlist),
+    // Règle Doctolib : la liste d’attente n’est proposée que pour un rendez-vous à 3 jours ou plus.
+    canWaitlist: a.status === 'confirmed' && Date.parse(a.start) - Date.now() >= WAITLIST_MIN_DAYS * 864e5,
+    consignes: consignesFor(pr, a.motif),
+    createdAt: a.createdAt,
+    cancelNoticeHours: pr.cancelNoticeHours ?? 24,
+    practitionerId: pr.id,
+    specialtyLabel: pr.specialties?.[0] ? specialtyLabel(pr.specialties[0]) : null,
+    demo: Boolean(pr.demo),
   }
 }
 
@@ -341,7 +364,7 @@ export async function practitionerAgenda(member: Member) {
 }
 
 /** Champs qu’un praticien peut modifier lui-même (publiés tout de suite, « déclaré par le praticien »). */
-const PRO_FIELDS = ['title', 'bio', 'languages', 'cabinetName', 'address', 'city', 'wilaya', 'phone', 'modes', 'fee', 'payment', 'paymentLink', 'slotMinutes', 'minNoticeHours', 'horizonDays', 'cancelNoticeHours', 'weekly', 'closures'] as const
+const PRO_FIELDS = ['title', 'bio', 'languages', 'cabinetName', 'address', 'city', 'wilaya', 'phone', 'modes', 'fee', 'payment', 'paymentLink', 'slotMinutes', 'minNoticeHours', 'horizonDays', 'cancelNoticeHours', 'weekly', 'closures', 'specialHours', 'motifs', 'consignes', 'acceptsPatientRequests'] as const
 /** À la création seulement (ensuite, modifiables par l’équipe après vérification). */
 const PRO_CREATE_FIELDS = ['name', 'specialties', 'diplomas'] as const
 
@@ -354,7 +377,12 @@ export async function saveMyPractitioner(member: Member, body: Record<string, un
   const data: Record<string, unknown> = {}
   for (const k of PRO_FIELDS) if (k in body) data[k] = body[k]
   if (!existing) for (const k of PRO_CREATE_FIELDS) if (k in body) data[k] = body[k]
-  if (Array.isArray(data.diplomas)) data.diplomas = (data.diplomas as Record<string, unknown>[]).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: false }))
+  // Diplômes : à la création, ou ajoutés ensuite (toujours « non vérifiés » ; ceux déjà vérifiés par l’équipe le restent).
+  if (existing && Array.isArray(body.diplomas)) {
+    const kept = (existing.diplomas ?? []) as { title: string; institution?: string | null; year?: number | null; verified?: boolean | null }[]
+    const known = (d: Record<string, unknown>) => kept.find((k) => k.title === d.title && (k.institution ?? '') === (d.institution ?? ''))
+    data.diplomas = (body.diplomas as Record<string, unknown>[]).filter((d) => d && d.title).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: Boolean(known(d)?.verified) }))
+  } else if (Array.isArray(data.diplomas)) data.diplomas = (data.diplomas as Record<string, unknown>[]).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: false }))
   try {
     if (existing) return await p.update({ collection: 'practitioners', id: existing.id, data, overrideAccess: true })
     return await p.create({ collection: 'practitioners', data: { ...data, owner: member.id, status: 'pending' } as never, overrideAccess: true })
@@ -377,6 +405,8 @@ export async function sendReminders() {
   let failed = 0
   for (const a of docs) {
     const patient = a.patient as Member
+    // Choix du membre (Paramètres › Notifications › Rappels de rendez-vous).
+    if (!espaceOf(patient as { space?: unknown }).notifs.rdv) continue
     const ok = await bookingReminder({ to: patient.email, firstName: patient.firstName }, rdvInfo(a.practitioner as Practitioner, a as Appointment, patient), `rappel-rdv-${a.id}`).catch(() => false)
     if (!ok) {
       failed++
@@ -435,4 +465,63 @@ export async function videoAccess(id: number, member: Member): Promise<VideoAcce
   const t = await videoToken({ appointmentId: a.id, identity: `${isPatient ? 'patient' : 'praticien'}-${member.id}`, name: isPatient ? `${member.firstName} ${member.lastName}` : pr.name, closesAt })
   if (!t) return { state: 'disabled' }
   return { state: 'open', ...t, title, demo: Boolean(pr.demo), closesAt }
+}
+
+
+/* ——— Tableaux de bord (11 déc. 2026) : motifs, consignes, liste d’attente, demandes de patients ——— */
+
+export const WAITLIST_MIN_DAYS = 3
+type MotifRow = { name?: string | null; minutes?: number | null }
+type ConsigneRow = { text?: string | null; motifs?: string[] | null }
+
+export function motifOf(pr: Pick<Practitioner, 'motifs'>, name?: string | null): { name: string; minutes: number } | null {
+  const m = ((pr.motifs ?? []) as MotifRow[]).find((x) => x.name && x.name === name)
+  return m ? { name: String(m.name), minutes: Math.max(10, Math.min(240, Number(m.minutes) || 30)) } : null
+}
+
+/** Consignes qui s’appliquent au motif (une consigne sans motif vaut pour tous). */
+export function consignesFor(pr: Pick<Practitioner, 'consignes'>, motif?: string | null): string[] {
+  return ((pr.consignes ?? []) as ConsigneRow[]).filter((c) => c.text && (!c.motifs?.length || (motif ? c.motifs.includes(motif) : false))).map((c) => String(c.text))
+}
+
+
+/** Liste d’attente : le patient active ou retire l’alerte sur son rendez-vous (3 jours ou plus avant). */
+export async function setWaitlist(member: Member, id: number, on: boolean): Promise<{ ok: true } | BookingError> {
+  const p = await getPayload()
+  const a = await p.findByID({ collection: 'appointments', id, depth: 0, overrideAccess: true }).catch(() => null)
+  if (!a || Number(a.patient) !== member.id) return fail('Rendez-vous introuvable.', 404)
+  if (on && (a.status !== 'confirmed' || Date.parse(a.start) - Date.now() < WAITLIST_MIN_DAYS * 864e5)) return fail('La liste d’attente s’ouvre seulement pour un rendez-vous à 3 jours ou plus.')
+  await p.update({ collection: 'appointments', id, data: { waitlist: on }, overrideAccess: true })
+  return { ok: true }
+}
+
+/** Un créneau s’est libéré : email aux patients en liste d’attente de ce praticien dont le rendez-vous est plus tard. */
+async function alertWaitlist(pr: Practitioner, freedStart: string, exceptPatient: number) {
+  const p = await getPayload()
+  const { docs } = await p.find({ collection: 'appointments', where: { and: [{ practitioner: { equals: pr.id } }, { status: { equals: 'confirmed' } }, { waitlist: { equals: true } }, { start: { greater_than: freedStart } }] }, depth: 1, limit: 50, sort: 'start', overrideAccess: true })
+  const seen = new Set<number>()
+  for (const a of docs) {
+    const patient = a.patient as Member
+    if (!patient || typeof patient !== 'object' || patient.id === exceptPatient || seen.has(patient.id)) continue
+    seen.add(patient.id)
+    if (!espaceOf(patient as { space?: unknown }).notifs.wait) continue
+    const ok = await waitlistSlotFreed({ to: patient.email, firstName: patient.firstName }, { practitionerName: pr.name, slug: pr.slug ?? '', demo: Boolean(pr.demo) }).catch(() => false)
+    if (ok) await p.update({ collection: 'appointments', id: a.id, data: { waitlistNotifiedAt: new Date().toISOString() }, overrideAccess: true }).catch(() => {})
+  }
+}
+
+/** Demandes de patients (règle Doctolib) : activées par le praticien, et seulement après un rendez-vous honoré. */
+export async function canRequestPractitioner(memberId: number, practitionerId: number): Promise<boolean> {
+  const p = await getPayload()
+  const pr = await p.findByID({ collection: 'practitioners', id: practitionerId, depth: 0, overrideAccess: true }).catch(() => null)
+  if (!pr || !pr.acceptsPatientRequests) return false
+  const { totalDocs } = await p.count({ collection: 'appointments', where: { and: [{ practitioner: { equals: practitionerId } }, { patient: { equals: memberId } }, { status: { in: ['confirmed', 'completed'] } }, { end: { less_than: new Date().toISOString() } }] }, overrideAccess: true })
+  return totalDocs > 0
+}
+
+/** Nombre de patients en liste d’attente (réglages rapides du praticien). */
+export async function waitlistCount(practitionerId: number) {
+  const p = await getPayload()
+  const { totalDocs } = await p.count({ collection: 'appointments', where: { and: [{ practitioner: { equals: practitionerId } }, { status: { equals: 'confirmed' } }, { waitlist: { equals: true } }, { start: { greater_than: new Date().toISOString() } }] }, overrideAccess: true })
+  return totalDocs
 }

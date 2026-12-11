@@ -46,7 +46,7 @@ export const SITE_ROUTE_GROUPS = {
     '/villes/[slug]',
   ],
   auth: ['/connexion', '/connexion/[kind]', '/connexion/nouveau-mot-de-passe', '/connexion/verifier', '/onboarding'],
-  private: ['/annonces/deposer', '/annonces/messagerie', '/espace', '/espace-pro', '/espace-pro/abonnement', '/finaliser', '/inscrire', '/revendiquer/[collection]/[slug]', '/missions/[id]', '/mon-compte', '/newsletter/confirmation', '/newsletter/desinscription', '/visio/[id]'],
+  private: ['/annonces/deposer', '/annonces/messagerie', '/espace', '/espace-pro', '/espace-pro/abonnement', '/espace-pro/activite', '/espace-pro/fiche', '/espace-pro/statistiques', '/finaliser', '/inscrire', '/revendiquer/[collection]/[slug]', '/missions/[id]', '/mon-compte', '/mon-compte/annonces', '/mon-compte/demandes', '/mon-compte/favoris', '/mon-compte/parametres', '/mon-compte/rendez-vous', '/newsletter/confirmation', '/newsletter/desinscription', '/visio/[id]'],
   legacyContent: ['/[...slug]'],
   admin: ['/admin', '/admin/**'],
   api: ['/api/**'],

@@ -1,3 +1,20 @@
+# Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
+
+- Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.
+- Code : coque `platform/shell/dashboard/` (Shell, icônes, `styles/dashboard.css`) ; particulier `membres/ui/espace/` + `app/(site)/[lang]/mon-compte/espace.ts` (assemblage des métiers) ; pro `pros/ui/espace/` + `espace-pro/pro.ts`, `pros/ficheRules.ts` (testé), `pros/fichePro.ts` ; `messages/fiches.ts` (collection `fiche-messages`) ; santé (motifs, consignes, Pour, liste d’attente, demandes de patients), services (messagerie, horaires exceptionnels), numéros masqués des pros inscrits, vues par photo (`metrics_daily`, `media`) ; en-tête et cercle d’inscription masqués sur /mon-compte* et /espace-pro* (cercle relu à chaque page).
+- Migration unique `20261211_081156_dashboards_compte_pro` (générée par `payload migrate:create`, sans base) ; appliquée en local sur une base neuve Postgres 16 + PostGIS depuis zéro, puis `pnpm migrate:data` : OK.
+- Vérifié en local : `pnpm check`, Vitest des zones touchées (47 fichiers, 314 tests), `pnpm build` OK, Playwright `tableaux-de-bord.spec.ts`, `pro.spec.ts`, `membre.spec.ts` (ordinateur + mobile) OK ; captures 375 et 1440 px, clair et sombre, de l’accueil, des rendez-vous, des paramètres, de l’aperçu pro et de Ma fiche.
+- Nouveaux emails (textes à valider par Rad avant la production) : « Un créneau s’est libéré » (liste d’attente), « Nouveau message — {fiche} » (échanges des fiches), « Consignes du cabinet » ajoutées à la confirmation de rendez-vous.
+- Prochaine action : CI de la PR, fusion vers preview, contrôle sur preview.mydalil.com ; `main` seulement après le feu vert de Rad.
+
+# Reprise — 10 décembre 2026 (formulaires et cloisonnement)
+
+- Périmètre : branche dédiée depuis preview `c602800`. Déployer sur preview uniquement, aucune promotion main.
+- Contacts, candidatures, leads, contributions, accompagnement : succès après écriture uniquement, conservation des liens, preuve anti-robot, quotas et conditions métier inchangés. Aucun nouveau défi utilisateur.
+- Recherche publique : destinations locales publiques contrôlées à l’indexation et à la lecture. Rôles d’équipe et droits des dossiers vérifiés en test.
+- Dépendances : versions corrigées de cross-spawn, ws et DOMPurify verrouillées. Pas de nouvelle dépendance directe ni de migration.
+- Validation : rejouer Vitest, contrôle des types et parcours CI dédiés sur base isolée avant publication. Parcours lecture seule sur le déploiement preview.
+
 # Reprise — 9 décembre 2026 (boîte de réception lisible)
 
 - Demande de Rad : « Contenu reçu » s’affichait en JSON brut (« \n », guillemets) dans /admin › Demandes reçues. Cause : rendu par défaut de Payload pour un champ `json`, pas un choix.

@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -17,6 +18,7 @@ import { WILAYAS } from '@/platform/referentiel/catalog'
 import { communeName, communesOf } from '@/platform/referentiel/communes'
 import { languageLabel } from '@/platform/referentiel/languages'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
+import { ficheGallery } from '@/platform/ui/gallery'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { SaveButton } from '@/modules/membres/ui'
 import { LeadFormSlot } from '@/modules/pros/ui'
@@ -143,6 +145,7 @@ async function ProviderPage({ params }: Props) {
   return (
     <div className="pl">
       <JsonLd data={jsonLd} />
+      <HistoryBeacon k="view" text={p.displayName} />
       <nav className="pl-crumbs" aria-label="Fil d’Ariane">
         <Link href="/services">Services</Link>
         {p.categories?.[0] && (
@@ -156,7 +159,7 @@ async function ProviderPage({ params }: Props) {
       <div className="pl-grid">
         <div className="pl-main">
           <PhotoGallery
-            photos={c.photo ? [{ url: c.photo, alt: p.displayName, credit: null, href: null }] : []}
+            photos={ficheGallery(p.photos, c.photo, p.displayName)}
             title={p.displayName}
           />
           {p.demo &&

@@ -1,3 +1,4 @@
+import { photosField, specialHoursField } from '@/platform/referentiel/horaires'
 import type { Access, CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { guardPublication as onlyAdminPublishes, isAdmin, isAdminField, isStaff, isStaffField } from '@/platform/access'
@@ -86,6 +87,8 @@ export const Providers: CollectionConfig = {
           fields: [
             { type: 'row', fields: [{ name: 'displayName', type: 'text', label: 'Nom affiché', required: true, maxLength: 60, admin: { description: 'Prénom et initiale du nom, ex. « Karim B. »' } }, { name: 'gender', type: 'select', label: 'Genre (vérifié avec l’identité)', options: GENDERS.map((g) => ({ ...g })) }] },
             { name: 'photo', type: 'upload', relationTo: 'media', label: 'Photo' },
+            photosField(),
+            { name: 'messagingEnabled', type: 'checkbox', label: 'Messagerie', defaultValue: true, admin: { description: 'Les clients écrivent au prestataire dans DALIL.' } },
             { name: 'bio', type: 'textarea', label: 'Présentation', maxLength: 1500 },
             { type: 'row', fields: [{ name: 'languages', type: 'select', hasMany: true, label: 'Langues parlées', options: LANGUAGES.map((l) => ({ ...l })) }, { name: 'clientele', type: 'select', label: 'Clientèle acceptée', defaultValue: 'all', required: true, options: CLIENTELE.map((c) => ({ ...c })) }] },
             { name: 'experienceYears', type: 'number', label: 'Années d’expérience', min: 0, max: 70 },
@@ -156,6 +159,7 @@ export const Providers: CollectionConfig = {
               ],
             },
             { name: 'closures', type: 'array', label: 'Absences et congés', fields: [{ type: 'row', fields: [{ name: 'from', type: 'date', required: true, label: 'Du' }, { name: 'to', type: 'date', required: true, label: 'Au' }, { name: 'note', type: 'text', label: 'Motif (interne)', access: { read: isStaffField } }] }] },
+            specialHoursField(),
           ],
         },
         {
