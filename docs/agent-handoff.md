@@ -1,3 +1,11 @@
+# Reprise — 11 décembre 2026 (coût Neon sans interruption)
+
+- Base : branche `codex/neon-idle` depuis `preview` à `fbf78a208deec244f792b7b1d3703c1798342d72` ; `main` et production inchangés.
+- Payload 3.93.0 → 3.94.1 pour tous ses modules ; l’adaptateur PostgreSQL installé contient `result.release()` après la connexion initiale. Minimum Node aligné sur l’exigence Payload (22.23.5 ou 24.22.3). Renommage du composant SEO pour lever une collision de casse locale, sans changement de rendu.
+- Local après rebase : `pnpm check` OK (frontières, actions, TypeScript) et `pnpm test` OK (130 fichiers, 836 tests) avec Node 24.22.3. `pnpm build` avait compilé et passé TypeScript avant le rebase, puis échoué au prérendu faute de `PAYLOAD_SECRET` local ; aucune base ni clé de production n’a été utilisée. Aucun parcours déployé exécuté.
+- Blocage : GitHub renvoie toujours 403 `Resource not accessible by integration` à la création de `codex/neon-idle` sur `MyDalil/webapp`. L’application Codex est installée sur `GoodIntentionLabs` et `good-intention-labs-studio`, mais pas sur le propriétaire actuel du dépôt, l’utilisateur GitHub `MyDalil`. L’authentification Git locale n’a pas d’accès en écriture. Commit local présent, PR non ouverte.
+- Prochaine action : donner au connecteur GitHub l’accès en écriture à `MyDalil/webapp`, puis PR vers `preview`, CI (base neuve, build, parcours), une seule mise en ligne Preview et mesure Neon. Ne pas descendre Vercel en Hobby : les dépôts privés de l’organisation GitHub ne peuvent y être déployés. Ne pas descendre Neon Production en Free tant que son usage dépasse ses quotas. Production inchangée.
+
 # Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 
 - Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.

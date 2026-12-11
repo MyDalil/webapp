@@ -5,7 +5,7 @@ import Link from '@/platform/ui/Link'
 import { proPage } from '@/modules/pros'
 import { partnerBadge, proText as t, shortLink } from '@/modules/pros/ui'
 import { isLang, type Lang } from '@/platform/i18n'
-import { JsonLd } from '@/platform/seo/JsonLd'
+import { JsonLd } from '@/platform/seo/StructuredData'
 import { placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteUrl, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 
