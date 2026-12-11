@@ -265,12 +265,17 @@ body:has(.db-pro) .assistant-dock .assistant-bar .dock-icon { width: 36px !impor
 .db-fav > a { font-family: Manrope, sans-serif; font-size: 14px; font-weight: 700; color: var(--text) !important; }
 .db-fav > small { color: var(--muted); font-size: 12px; margin-top: -6px; }
 .db-fav > span:last-child { display: flex; gap: 6px; }
-.db-fav > span:last-child a { padding: 5px 10px; border-radius: 999px; background: var(--chip); color: var(--text) !important; font-size: 11px; font-weight: 600; }
+.db-fav > span:last-child { flex-wrap: wrap; }
+.db-fav > span:last-child :is(a, button, select) { padding: 5px 10px; border-radius: 999px; border: 0; background: var(--chip); color: var(--text) !important; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.db-fav > span:last-child select { max-width: 100%; appearance: none; -webkit-appearance: none; }
 .db-lists { flex: 1 1 260px; padding: 16px; gap: 10px; }
 .db-lists p { margin: 0; font-size: 12px; color: var(--muted); }
 .db-lists .new { height: 38px; border-radius: 999px; border: 1px dashed var(--line); background: var(--row); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .db-lists li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .db-lists ul { list-style: none; margin: 0; padding: 0; }
+.db-lists li > button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font-size: 13px; text-align: start; cursor: pointer; }
+.db-lists li[aria-current="true"] > button { font-weight: 700; color: var(--green); }
+.db-listact { display: flex; gap: 14px; flex-wrap: wrap; }
 
 /* ——— Paramètres ——— */
 .db-set { max-width: 760px; margin: 0 auto; padding: 26px 24px 30px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; width: 100%; }

@@ -43,3 +43,19 @@ export async function DELETE(req: Request) {
   await saveSession(s.id, { state: s.state })
   return json({ ok: true, collections: s.state.collections, items: s.state.items })
 }
+
+/** Renommer une liste : { id, name }. */
+export async function PATCH(req: Request) {
+  const limited = await guard('listes', 60, 3600)
+  if (limited) return limited
+  const s = await readSession()
+  if (!s) return fail('Connectez-vous pour modifier vos listes.', 401)
+  const body = await req.json().catch(() => ({}))
+  const name = clean(body.name, 80)
+  if (!name) return fail('Nommez votre liste.')
+  const list = s.state.collections.find((c) => c.id === Number(body.id))
+  if (!list) return fail('Liste introuvable.', 404)
+  list.name = name
+  await saveSession(s.id, { state: s.state })
+  return json({ ok: true, collections: s.state.collections, items: s.state.items })
+}

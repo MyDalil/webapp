@@ -282,8 +282,8 @@ export async function loadFavs(session: Awaited<ReturnType<typeof readSession>>)
     const c = cards.find((k) => k.slug === x.itemKey)
     const rubric: RubricKey = x.itemType === 'practitioner' ? 'sante' : x.itemType === 'provider' ? 'services' : c ? ((rubricOf(`/annuaire/${c.sector}`) ?? 'vivre') as RubricKey) : ((rubricOf(x.path) ?? 'vivre') as RubricKey)
     const second = c?.pos ? { label: 'Itinéraire', href: `https://www.google.com/maps/dir/?api=1&destination=${c.pos[0]},${c.pos[1]}` } : x.itemType === 'provider' ? { label: 'Envoyer une demande', href: `${x.path}#demande` } : undefined
-    return { key: `${x.itemType}:${x.itemKey}`, type: x.itemType, name: x.label, meta: c ? [c.category, c.city].filter(Boolean).join(', ') : '', rubric, href: x.path, second }
+    return { id: x.id, key: `${x.itemType}:${x.itemKey}`, type: x.itemType, name: x.label, meta: c ? [c.category, c.city].filter(Boolean).join(', ') : '', rubric, href: x.path, second }
   })
-  const lists = (session?.state.collections ?? []).map((l) => ({ id: l.id, name: l.name, count: (session?.state.items ?? []).filter((i) => i.collectionId === l.id).length }))
+  const lists = (session?.state.collections ?? []).map((l) => ({ id: l.id, name: l.name, favs: (session?.state.items ?? []).filter((i) => i.collectionId === l.id && favs.some((x) => x.id === i.favoriteId)).map((i) => i.favoriteId) }))
   return { favs: out.reverse(), lists }
 }

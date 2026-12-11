@@ -23,7 +23,7 @@ export type Item = {
   actions: Action[]
   date: string
 }
-export type Fav = { key: string; type: string; name: string; meta: string; rubric: RubricKey; href: string; second?: { label: string; href: string } }
+export type Fav = { id: number; key: string; type: string; name: string; meta: string; rubric: RubricKey; href: string; second?: { label: string; href: string } }
 export type MsgRow = { who: string; text: string; at: string; unread: boolean; rubric: RubricKey; href: string }
 export type Place = { name: string; meta: string; rubric: RubricKey; href: string }
 export type Base = {
@@ -52,4 +52,6 @@ export type Home = {
   today: string
 }
 export type ListPage = { page: 'rdv' | 'dem' | 'ann'; items: Item[] }
-export type FavPage = { favs: Fav[]; lists: { id: number; name: string; count: number }[] }
+/** Mes listes : `favs` = identifiants des favoris rangés dans la liste. */
+export type FavList = { id: number; name: string; favs: number[] }
+export type FavPage = { favs: Fav[]; lists: FavList[] }
