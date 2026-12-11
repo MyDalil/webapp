@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from '@/platform/ui/Link'
 import { I, RUBRIC, type RubricKey } from '@/platform/shell/dashboard/icons'
 import { Svg } from '@/platform/shell/dashboard/Svg'
+import { useT } from '@/platform/shell/dashboard/text'
 import type { Fav, FavList } from './types'
 
 const ORDER: RubricKey[] = ['sante', 'services', 'annonces', 'musulmane', 'decouvrir', 'vivre']
@@ -21,6 +22,7 @@ const toLists = (d: Saved): FavList[] => (d.collections ?? []).map((c) => ({ id:
  * Libellés existants de DALIL (ancien espace membre) : « Ajouter à une liste », « Retirer de cette liste », « Supprimer cette liste ».
  */
 export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; lists: FavList[] }) {
+  const t = useT()
   const [favs, setFavs] = useState(initial)
   const [lists, setLists] = useState(initialLists)
   const [filter, setFilter] = useState<'all' | RubricKey>('all')
@@ -52,7 +54,7 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
     setRenaming(false)
   }
   const drop = async () => {
-    if (!list || !window.confirm('Supprimer cette liste ? Vos favoris seront conservés.')) return
+    if (!list || !window.confirm(t('Supprimer cette liste ? Vos favoris seront conservés.'))) return
     apply(await send('DELETE', { id: list.id }))
     setOpen(null)
     setRenaming(false)
@@ -81,9 +83,9 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
   )
   return (
     <>
-      <h1 className="sr">Mes favoris</h1>
+      <h1 className="sr">{t('Mes favoris')}</h1>
       <div className="db-topbar">
-        <div role="tablist" aria-label="Filtrer" className="sx">
+        <div role="tablist" aria-label={t('Filtrer')} className="sx">
           {(['all', ...groups] as ('all' | RubricKey)[]).map((g) => (
             <button
               key={g}
@@ -96,14 +98,14 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
                 if (g === 'all' && filter === 'all') pick(null)
               }}
             >
-              {g === 'all' ? (list ? list.name : 'Tout') : RUBRIC[g].label}
+              {g === 'all' ? (list ? list.name : t('Tout')) : t(RUBRIC[g].label)}
               <small>{scope.filter((f) => g === 'all' || f.rubric === g).length}</small>
             </button>
           ))}
         </div>
         <Link className="db-btn" href="/annuaire">
           <Svg d={I.plus} size={13} width={2.2} />
-          Explorer l’annuaire
+          {t('Explorer l’annuaire')}
         </Link>
       </div>
       <div className="db-split" style={{ gap: 16 }}>
@@ -116,7 +118,7 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
                   <span className="db-ico" style={{ background: RUBRIC[f.rubric].color }}>
                     <Svg d={I[f.rubric]} size={15} stroke="#fff" />
                   </span>
-                  <button className="heart" type="button" aria-label={`Retirer ${f.name} des favoris`} onClick={() => remove(f)}>
+                  <button className="heart" type="button" aria-label={t('Retirer {nom} des favoris', { nom: f.name })} onClick={() => remove(f)}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d={I.heart} />
                     </svg>
@@ -127,16 +129,16 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
                 </Link>
                 <small className="one">{f.meta}</small>
                 <span>
-                  <Link href={f.href}>Voir la fiche</Link>
-                  {f.second && (f.second.href.startsWith('http') ? <a href={f.second.href} target="_blank" rel="noopener noreferrer">{f.second.label}</a> : <Link href={f.second.href}>{f.second.label}</Link>)}
+                  <Link href={f.href}>{t('Voir la fiche')}</Link>
+                  {f.second && (f.second.href.startsWith('http') ? <a href={f.second.href} target="_blank" rel="noopener noreferrer">{t(f.second.label)}</a> : <Link href={f.second.href}>{t(f.second.label)}</Link>)}
                   {list ? (
                     <button type="button" onClick={() => takeOut(f)}>
-                      Retirer de cette liste
+                      {t('Retirer de cette liste')}
                     </button>
                   ) : (
                     others.length > 0 && (
-                      <select aria-label={`Ajouter ${f.name} à une liste`} value="" onChange={(e) => e.target.value && addTo(f, Number(e.target.value))}>
-                        <option value="">Ajouter à une liste</option>
+                      <select aria-label={t('Ajouter {nom} à une liste', { nom: f.name })} value="" onChange={(e) => e.target.value && addTo(f, Number(e.target.value))}>
+                        <option value="">{t('Ajouter à une liste')}</option>
                         {others.map((l) => (
                           <option key={l.id} value={l.id}>
                             {l.name}
@@ -149,11 +151,11 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
               </div>
             )
           })}
-          {shown.length === 0 && <div className="db-empty" style={{ gridColumn: '1/-1', padding: 28, borderRadius: 22, fontSize: 14 }}>{list ? 'Rien ici pour le moment.' : <>Aucun favori ici. Le bouton « Enregistrer » d&apos;une fiche les garde dans cette page.</>}</div>}
+          {shown.length === 0 && <div className="db-empty" style={{ gridColumn: '1/-1', padding: 28, borderRadius: 22, fontSize: 14 }}>{list ? t('Rien ici pour le moment.') : t('Aucun favori ici. Le bouton « Enregistrer » d’une fiche les garde dans cette page.')}</div>}
         </div>
         <aside className="db-card db-lists">
-          <h2 className="db-h2">Mes listes</h2>
-          <p>Rangez vos adresses par projet : une sortie, un déménagement, une installation.</p>
+          <h2 className="db-h2">{t('Mes listes')}</h2>
+          <p>{t('Rangez vos adresses par projet : une sortie, un déménagement, une installation.')}</p>
           {lists.length > 0 && (
             <ul>
               {lists.map((l) => (
@@ -166,7 +168,7 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
               ))}
             </ul>
           )}
-          {list && (renaming ? nameForm('Renommer', () => void rename()) : (
+          {list && (renaming ? nameForm(t('Renommer'), () => void rename()) : (
             <span className="db-listact">
               <button
                 className="db-link"
@@ -176,15 +178,15 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
                   setRenaming(true)
                 }}
               >
-                Renommer
+                {t('Renommer')}
               </button>
               <button className="db-link" type="button" style={{ color: 'var(--danger)' }} onClick={() => void drop()}>
-                Supprimer cette liste
+                {t('Supprimer cette liste')}
               </button>
             </span>
           ))}
           {adding ? (
-            nameForm('Créer une liste', () => void create())
+            nameForm(t('Créer une liste'), () => void create())
           ) : (
             <button
               className="new rb"
@@ -195,7 +197,7 @@ export function FavView({ favs: initial, lists: initialLists }: { favs: Fav[]; l
                 setAdding(true)
               }}
             >
-              Créer une liste
+              {t('Créer une liste')}
             </button>
           )}
         </aside>

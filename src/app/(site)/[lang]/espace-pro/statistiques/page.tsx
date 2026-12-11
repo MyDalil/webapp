@@ -1,18 +1,20 @@
 import type { Metadata } from 'next'
+import { L } from '@/platform/shell/dashboard/textCore'
 import { redirect } from 'next/navigation'
 import { currentMember } from '@/modules/sante'
 import { ProEspace } from '@/modules/pros/ui'
-import { loadPro } from '../pro'
+import { inLang, loadPro, proLang, proMeta } from '../pro'
 
-export const metadata: Metadata = { title: 'Espace pro', robots: { index: false } }
+export const generateMetadata = ({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> => proMeta(params, L('Espace pro'))
 export const dynamic = 'force-dynamic'
 
 /** Espace pro (maquette ProEspace, page « stats »). */
-export default async function Page({ searchParams }: { searchParams: Promise<{ fiche?: string; section?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ fiche?: string; section?: string }> }) {
   const q = await searchParams
+  const lang = await proLang(params)
   const m = await currentMember()
-  if (!m) redirect('/connexion/professionnel?next=/espace-pro/statistiques')
-  const data = m._verified ? await loadPro(m, q.fiche) : null
-  if (!data) redirect('/espace-pro')
+  if (!m) redirect(inLang(lang, '/connexion/professionnel?next=/espace-pro/statistiques'))
+  const data = m._verified ? await loadPro(m, q.fiche, lang) : null
+  if (!data) redirect(inLang(lang, '/espace-pro'))
   return <ProEspace key={data.fiche.key} data={data} page="stats" sec={q.section} />
 }

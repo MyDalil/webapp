@@ -1,4 +1,5 @@
 import type { RubricKey, Tone } from '@/platform/shell/dashboard/icons'
+import type { DashText } from '@/platform/shell/dashboard/textCore'
 import type { Espace } from '../../espace'
 
 /** Données sérialisées du tableau de bord particulier (préparées côté serveur, page /mon-compte/*). */
@@ -42,6 +43,8 @@ export type Base = {
   badges: { rdv: number; dem: number; ann: number }
   unread: number
   messagesHref: string
+  /** Libellés traduits de la page (vide en français). */
+  text: DashText
 }
 export type Home = {
   next: { day: string; num: string; text: string; href: string } | null

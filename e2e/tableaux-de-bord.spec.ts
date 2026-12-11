@@ -58,6 +58,15 @@ test.describe('Tableaux de bord', () => {
     await page.reload()
     await expect(page.getByRole('switch', { name: 'Messages reçus' })).toHaveAttribute('aria-checked', 'false')
 
+    // Anglais et arabe (11 déc. 2026) : libellés traduits, arabe de droite à gauche, dates dans la langue.
+    await page.goto('/en/mon-compte')
+    await expect(page.getByRole('heading', { name: 'Hello Membre.' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Appointments' }).first()).toBeVisible()
+    await page.goto('/ar/mon-compte/parametres?ecran=notifs')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { name: 'الإشعارات' })).toBeVisible()
+    await expect(page.getByRole('switch')).toHaveCount(5)
+
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/mon-compte')
     await expect(page.locator('.db-mnav')).toBeVisible()
@@ -82,5 +91,9 @@ test.describe('Tableaux de bord', () => {
     await expect(page.getByText('Résolution minimale')).toBeVisible()
     await page.goto('/espace-pro/statistiques')
     await expect(page.getByRole('heading', { name: 'Comment les clients vous contactent' })).toBeVisible()
+    await page.goto('/ar/espace-pro/statistiques')
+    await expect(page.getByRole('heading', { name: 'كيف يتواصل معك العملاء' })).toBeVisible()
+    await page.goto('/en/espace-pro/activite')
+    await expect(page.getByRole('heading', { name: 'Quick settings' })).toBeVisible()
   })
 })

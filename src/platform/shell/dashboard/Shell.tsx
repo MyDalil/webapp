@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from '@/platform/ui/Link'
 import { RUBRICS } from '../nav'
 import { I, RUBRIC, type RubricKey } from './icons'
 import { Svg } from './Svg'
+import { DashTextProvider } from './text'
+import { makeT, type DashText } from './textCore'
 
 export type DashNav = { key: string; label: string; short?: string; href: string; icon: string; badge?: number }
 export type Look = 'L' | 'D' | 'A'
@@ -44,6 +46,7 @@ export function DashShell({
   avatar,
   look,
   rail: showRail = true,
+  text,
   children,
 }: {
   variant: 'membre' | 'pro'
@@ -55,8 +58,11 @@ export function DashShell({
   look: Look
   /** Rail des univers (particulier, ordinateur) ; absent des Paramètres, comme la maquette. */
   rail?: boolean
+  /** Libellés de la langue de la page (vide en français). */
+  text?: DashText | null
   children: React.ReactNode
 }) {
+  const t = useMemo(() => makeT(text), [text])
   const [dark, setDark] = useState(false)
   const [saved, setSaved] = useState(false)
   useEffect(() => {
@@ -83,29 +89,30 @@ export function DashShell({
   }
   const pro = variant === 'pro'
   const rail = RUBRICS.map((r) => ({ key: r.key as RubricKey, href: r.href ?? '/' }))
-  const msgLabel = messages.unread ? `Messages, ${messages.unread} non lu${messages.unread > 1 ? 's' : ''}` : 'Messages'
+  const msgLabel = messages.unread ? t(messages.unread > 1 ? 'Messages, {n} non lus' : 'Messages, {n} non lu', { n: messages.unread }) : t('Messages')
   const badge = (n?: number) => (n ? <span className="db-badge" aria-hidden="true">{n > 99 ? '99+' : n}</span> : null)
-  const aria = (n: DashNav) => (n.badge && n.key !== active ? `${n.label}, ${n.badge} nouveau${n.badge > 1 ? 'x' : ''}` : n.label)
+  const aria = (n: DashNav) => (n.badge && n.key !== active ? t(n.badge > 1 ? '{label}, {n} nouveaux' : '{label}, {n} nouveau', { label: n.label, n: n.badge }) : n.label)
   const themeBtn = (
-    <button className="db-round rb" type="button" onClick={toggle} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
+    <button className="db-round rb" type="button" onClick={toggle} aria-label={dark ? t('Passer en mode clair') : t('Passer en mode sombre')}>
       <Svg d={dark ? I.sun : I.moon} />
     </button>
   )
   return (
+    <DashTextProvider text={text}>
     <div className={`db${pro ? ' db-pro' : ''}`}>
       <div className="db-wrap">
         <header className="db-top">
           <div className="db-left">
             {!pro && (
-              <button className="db-round rb db-menu" type="button" aria-label="Menu du site" onClick={() => window.dispatchEvent(new Event('dalil:open-menu'))}>
+              <button className="db-round rb db-menu" type="button" aria-label={t('Menu du site')} onClick={() => window.dispatchEvent(new Event('dalil:open-menu'))}>
                 <Svg d="M4 7h16M4 12h16M4 17h10" width={2} />
               </button>
             )}
-            <Link className="db-logo" href={pro ? '/mon-compte' : '/'} aria-label={pro ? 'Mon espace particulier' : 'Accueil DALIL'}>
+            <Link className="db-logo" href={pro ? '/mon-compte' : '/'} aria-label={pro ? t('Mon espace particulier') : t('Accueil DALIL')}>
               <i aria-hidden="true">D</i>DALIL{pro && <b>PRO</b>}
             </Link>
           </div>
-          <nav className="db-pills" aria-label={pro ? 'Espace pro' : 'Mon espace'}>
+          <nav className="db-pills" aria-label={pro ? t('Espace pro') : t('Mon espace')}>
             {nav.map((n) => (
               <Link key={n.key} className="db-pill" href={n.href} aria-current={n.key === active ? 'page' : undefined} aria-label={aria(n)}>
                 <Svg d={n.icon} size={15} />
@@ -122,7 +129,7 @@ export function DashShell({
               </svg>
               {badge(messages.unread)}
             </Link>
-            <Link className="db-round rb" href="/mon-compte/parametres" aria-label="Paramètres" aria-current={settingsActive ? 'page' : undefined}>
+            <Link className="db-round rb" href="/mon-compte/parametres" aria-label={t('Paramètres')} aria-current={settingsActive ? 'page' : undefined}>
               <Svg d={I.gear} />
             </Link>
             <span className={pro ? '' : 'db-desk'} style={{ display: 'contents' }}>
@@ -133,7 +140,7 @@ export function DashShell({
             </Link>
           </div>
         </header>
-        <nav className="db-mnav" aria-label={pro ? 'Espace pro' : 'Mon espace'}>
+        <nav className="db-mnav" aria-label={pro ? t('Espace pro') : t('Mon espace')}>
           {nav.map((n) => (
             <Link key={n.key} href={n.href} aria-current={n.key === active ? 'page' : undefined} aria-label={aria(n)}>
               <span>
@@ -146,9 +153,9 @@ export function DashShell({
         </nav>
         <div className="db-body">
           {!pro && showRail && (
-            <nav className="db-rail" aria-label="Univers DALIL">
+            <nav className="db-rail" aria-label={t('Univers DALIL')}>
               {rail.map((r) => (
-                <Link key={r.key} href={r.href} aria-label={RUBRIC[r.key].label} title={RUBRIC[r.key].label}>
+                <Link key={r.key} href={r.href} aria-label={t(RUBRIC[r.key].label)} title={t(RUBRIC[r.key].label)}>
                   <Svg d={I[r.key]} size={17} stroke={RUBRIC[r.key].color} />
                 </Link>
               ))}
@@ -161,9 +168,9 @@ export function DashShell({
       {!pro && (
         <div className="db-dock">
           <div className="slot" aria-hidden="true" />
-          <nav aria-label="Univers DALIL">
+          <nav aria-label={t('Univers DALIL')}>
             {rail.map((r) => (
-              <Link key={r.key} href={r.href} aria-label={RUBRIC[r.key].label}>
+              <Link key={r.key} href={r.href} aria-label={t(RUBRIC[r.key].label)}>
                 <span>
                   <Svg d={I[r.key]} size={17} stroke={RUBRIC[r.key].color} />
                 </span>
@@ -175,9 +182,10 @@ export function DashShell({
       {saved && (
         <div className="db-toast" role="status">
           <Svg d={I.check} size={15} width={2.6} />
-          Enregistré
+          {t('Enregistré')}
         </div>
       )}
     </div>
+    </DashTextProvider>
   )
 }

@@ -1,17 +1,20 @@
 import type { Metadata } from 'next'
+import { L } from '@/platform/shell/dashboard/textCore'
 import { redirect } from 'next/navigation'
 import { currentMember } from '@/modules/sante'
 import { EspaceShell, Home } from '@/modules/membres/ui'
-import { loadEspace, loadHome } from './espace'
+import { loadEspace, loadHome, dashMeta, inLang, pageLang } from './espace'
 
-export const metadata: Metadata = { title: 'Mon compte', robots: { index: false } }
+type P = { params: Promise<{ lang: string }> }
+export const generateMetadata = ({ params }: P): Promise<Metadata> => dashMeta(params, L('Mon compte'))
 export const dynamic = 'force-dynamic'
 
 /** Tableau de bord particulier, accueil (maquettes Main et Mobile validées par Rad le 11 déc. 2026). */
-export default async function Account() {
+export default async function Account({ params }: P) {
+  const lang = await pageLang(params)
   const m = await currentMember()
-  if (!m) redirect('/connexion/particulier?next=/mon-compte')
-  const e = await loadEspace(m)
+  if (!m) redirect(inLang(lang, '/connexion/particulier?next=/mon-compte'))
+  const e = await loadEspace(m, lang)
   const home = await loadHome(e)
   return (
     <EspaceShell base={e.base} active="apercu">

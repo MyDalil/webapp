@@ -6,16 +6,18 @@ import { useLangRouter } from '@/platform/ui/lang'
 import { I } from '@/platform/shell/dashboard/icons'
 import { Svg } from '@/platform/shell/dashboard/Svg'
 import { dbSaved } from '@/platform/shell/dashboard/Shell'
+import { useT } from '@/platform/shell/dashboard/text'
+import { L } from '@/platform/shell/dashboard/textCore'
 import { shrinkImage } from '@/platform/ui/shrink'
 import { sectionDone } from '../../ficheRules'
 import type { ProData } from './types'
 
 type D = Record<string, unknown>
 type Row = Record<string, unknown>
-const SP = 'Horaires d’ouverture exceptionnels'
-const LANGS: [string, string][] = [['ar', 'Arabe'], ['kab', 'Tamazight'], ['fr', 'Français'], ['en', 'Anglais']]
-const SPEC_KINDS: [string, string][] = [['ramadan', 'Ramadan'], ['feries', 'Jours fériés'], ['evenements', 'Événements spéciaux']]
-const GRID_DAYS: [number, string, string][] = [[6, 'Sam', 'Samedi'], [0, 'Dim', 'Dimanche'], [1, 'Lun', 'Lundi'], [2, 'Mar', 'Mardi'], [3, 'Mer', 'Mercredi'], [4, 'Jeu', 'Jeudi'], [5, 'Ven', 'Vendredi']]
+const SP = L('Horaires d’ouverture exceptionnels')
+const LANGS: [string, string][] = [['ar', L('Arabe')], ['kab', L('Tamazight')], ['fr', L('Français')], ['en', L('Anglais')]]
+const SPEC_KINDS: [string, string][] = [['ramadan', L('Ramadan')], ['feries', L('Jours fériés')], ['evenements', L('Événements spéciaux')]]
+const GRID_DAYS: [number, string, string][] = [[6, L('Sam'), L('Samedi')], [0, L('Dim'), L('Dimanche')], [1, L('Lun'), L('Lundi')], [2, L('Mar'), L('Mardi')], [3, L('Mer'), L('Mercredi')], [4, L('Jeu'), L('Jeudi')], [5, L('Ven'), L('Vendredi')]]
 const KIND_LABEL: Record<string, string> = Object.fromEntries(SPEC_KINDS)
 const arr = (v: unknown) => (Array.isArray(v) ? (v as Row[]) : [])
 const str = (v: unknown) => (v == null ? '' : String(v))
@@ -65,6 +67,7 @@ function Kv({ items }: { items: [string, string, (() => void)?][] }) {
 
 /** Grille Matin / Après-midi (heure d’Alger) sur les plages hebdomadaires existantes. */
 function Week({ rules, set, mode }: { rules: Row[]; set: (r: Row[]) => void; mode: boolean }) {
+  const t = useT()
   const am = (d: number) => rules.some((r) => Number(r.day) === d && str(r.start) < '12:00')
   const pm = (d: number) => rules.some((r) => Number(r.day) === d && str(r.end) > '13:00')
   const flip = (d: number, half: 'am' | 'pm') => {
@@ -81,15 +84,15 @@ function Week({ rules, set, mode }: { rules: Row[]; set: (r: Row[]) => void; mod
   }
   return (
     <div className="db-chips">
-      <span>Heure d’Alger</span>
+      <span>{t('Heure d’Alger')}</span>
       <div className="db-week">
         <span />
-        <small>Matin</small>
-        <small>Après-midi</small>
+        <small>{t('Matin')}</small>
+        <small>{t('Après-midi')}</small>
         {GRID_DAYS.map(([d, s, n]) => [
-          <b key={`${s}b`}>{s}</b>,
-          <button key={`${s}a`} type="button" aria-pressed={am(d)} aria-label={`${n} matin`} onClick={() => flip(d, 'am')} />,
-          <button key={`${s}p`} type="button" aria-pressed={pm(d)} aria-label={`${n} après-midi`} onClick={() => flip(d, 'pm')} />,
+          <b key={`${s}b`}>{t(s)}</b>,
+          <button key={`${s}a`} type="button" aria-pressed={am(d)} aria-label={t('{jour} matin', { jour: t(n) })} onClick={() => flip(d, 'am')} />,
+          <button key={`${s}p`} type="button" aria-pressed={pm(d)} aria-label={t('{jour} après-midi', { jour: t(n) })} onClick={() => flip(d, 'pm')} />,
         ])}
       </div>
     </div>
@@ -98,6 +101,7 @@ function Week({ rules, set, mode }: { rules: Row[]; set: (r: Row[]) => void; mod
 
 /** Ma fiche (maquette ProEspace › sections) : liste des sections et éditeur, enregistrés dans la fiche réelle. */
 export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string | null }) {
+  const t = useT()
   const router = useLangRouter()
   const k = data.fiche.kind
   const c = data.fiche.collection
@@ -108,7 +112,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
   const [communes, setCommunes] = useState<{ id: string; name: string }[]>([])
   const [agenda, setAgenda] = useState(false)
   const set = (field: string, v: unknown) => setDoc((d) => ({ ...d, [field]: v }))
-  const t = (field: string, v: unknown) => setTmp((x) => ({ ...x, [field]: v }))
+  const tp = (field: string, v: unknown) => setTmp((x) => ({ ...x, [field]: v }))
   const toggleIn = (field: string, v: string) => {
     const cur = (doc[field] as string[]) ?? []
     set(field, cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v])
@@ -135,7 +139,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     const r = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
     const d = r ? await r.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!r?.ok) return setError(d.error ?? 'Enregistrement impossible.')
+    if (!r?.ok) return setError(d.error ?? t('Enregistrement impossible.'))
     setTmp({})
     dbSaved()
     router.refresh()
@@ -143,10 +147,10 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
   const photo = async (file: File | undefined, role?: 'logo') => {
     if (!file) return
     setError('')
-    if (!['image/jpeg', 'image/png'].includes(file.type)) return setError('Format JPG ou PNG.')
-    if (file.size < 10 * 1024 || file.size > 5 * 1024 * 1024) return setError('Taille entre 10 Ko et 5 Mo.')
+    if (!['image/jpeg', 'image/png'].includes(file.type)) return setError(t('Format JPG ou PNG.'))
+    if (file.size < 10 * 1024 || file.size > 5 * 1024 * 1024) return setError(t('Taille entre 10 Ko et 5 Mo.'))
     const bmp = await createImageBitmap(file).catch(() => null)
-    if (bmp && (bmp.width < 250 || bmp.height < 250)) return setError('Résolution minimale 250 × 250 px.')
+    if (bmp && (bmp.width < 250 || bmp.height < 250)) return setError(t('Résolution minimale 250 × 250 px.'))
     const blob = file.size > 3.5 * 1024 * 1024 ? await shrinkImage(file, 2000).catch(() => file) : file
     const fd = new FormData()
     fd.append('fiche', data.fiche.key)
@@ -156,7 +160,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     const r = await fetch('/api/pro/photos', { method: 'POST', body: fd }).catch(() => null)
     const d = r ? await r.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!r?.ok) return setError(d.error ?? 'Envoi impossible.')
+    if (!r?.ok) return setError(d.error ?? t('Envoi impossible.'))
     dbSaved()
     router.refresh()
   }
@@ -172,34 +176,34 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     fd.append('file', file)
     const r = await fetch('/api/pro/prestataire/pieces', { method: 'POST', body: fd }).catch(() => null)
     if (r?.ok) dbSaved()
-    else setError((await r?.json().catch(() => ({})))?.error ?? 'Envoi impossible.')
+    else setError((await r?.json().catch(() => ({})))?.error ?? t('Envoi impossible.'))
   }
 
-  const tel = (who: string) => <Chips label="Visibilité" opts={[['x', `Non partagé aux ${who}`]]} on={['x']} fixed />
+  const tel = (who: 'patients' | 'clients') => <Chips label={t('Visibilité')} opts={[['x', who === 'patients' ? t('Non partagé aux patients') : t('Non partagé aux clients')]]} on={['x']} fixed />
   const removeAt = (field: string, i: number) => set(field, arr(doc[field]).filter((_, j) => j !== i))
-  const specList = <Kv items={arr(doc.specialHours).map((s, i) => [KIND_LABEL[str(s.kind)] ?? SP, `${day(s.from)} – ${day(s.to)}, ${s.closed ? 'Fermé' : [s.open, s.close].filter(Boolean).join(' – ') || 'Ouvert'}`, () => removeAt('specialHours', i)])} />
+  const specList = <Kv items={arr(doc.specialHours).map((s, i) => [t(KIND_LABEL[str(s.kind)] ?? SP), `${day(s.from)} – ${day(s.to)}, ${s.closed ? t('Fermé') : [s.open, s.close].filter(Boolean).join(' – ') || t('Ouvert')}`, () => removeAt('specialHours', i)])} />
   const specForm = (
     <>
       {specList}
-      <Chips label="Jours" opts={SPEC_KINDS} on={[str(tmp.kind || 'ramadan')]} toggle={(v) => t('kind', v)} />
-      <In label="Du" type="date" value={tmp.from} onChange={(v) => t('from', v)} />
-      <In label="Au" type="date" value={tmp.to} onChange={(v) => t('to', v)} />
-      <Chips label="Horaires" opts={[['open', 'Ouvert'], ['closed', 'Fermé']]} on={[tmp.closed ? 'closed' : 'open']} toggle={(v) => t('closed', v === 'closed')} />
-      <In label="De" type="time" value={tmp.open} onChange={(v) => t('open', v)} />
-      <In label="À" type="time" value={tmp.close} onChange={(v) => t('close', v)} />
+      <Chips label={t('Jours')} opts={SPEC_KINDS.map(([v, x]) => [v, t(x)])} on={[str(tmp.kind || 'ramadan')]} toggle={(v) => tp('kind', v)} />
+      <In label={t('Du')} type="date" value={tmp.from} onChange={(v) => tp('from', v)} />
+      <In label={t('Au')} type="date" value={tmp.to} onChange={(v) => tp('to', v)} />
+      <Chips label={t('Horaires')} opts={[['open', t('Ouvert')], ['closed', t('Fermé')]]} on={[tmp.closed ? 'closed' : 'open']} toggle={(v) => tp('closed', v === 'closed')} />
+      <In label={t('De')} type="time" value={tmp.open} onChange={(v) => tp('open', v)} />
+      <In label={t('À')} type="time" value={tmp.close} onChange={(v) => tp('close', v)} />
     </>
   )
   const specSave = () => save({ specialHours: [...arr(doc.specialHours), ...(tmp.from && tmp.to ? [{ kind: tmp.kind || 'ramadan', from: tmp.from, to: tmp.to, closed: Boolean(tmp.closed), open: tmp.closed ? '' : tmp.open, close: tmp.closed ? '' : tmp.close }] : [])] })
   const absForm = (
     <>
       <Kv items={arr(doc.closures).map((s, i) => [`${day(s.from)} – ${day(s.to)}`, str(s.note), () => removeAt('closures', i)])} />
-      <In label="Du" type="date" value={tmp.from} onChange={(v) => t('from', v)} />
-      <In label="Au" type="date" value={tmp.to} onChange={(v) => t('to', v)} />
-      <In label="Motif (interne)" value={tmp.note} onChange={(v) => t('note', v)} />
+      <In label={t('Du')} type="date" value={tmp.from} onChange={(v) => tp('from', v)} />
+      <In label={t('Au')} type="date" value={tmp.to} onChange={(v) => tp('to', v)} />
+      <In label={t('Motif (interne)')} value={tmp.note} onChange={(v) => tp('note', v)} />
     </>
   )
   const absSave = () => save({ closures: [...arr(doc.closures).map((x) => ({ from: x.from, to: x.to, note: x.note })), ...(tmp.from && tmp.to ? [{ from: tmp.from, to: tmp.to, note: tmp.note }] : [])] })
-  const quotaLabel = data.quota.plan === 'gratuit' ? `${data.photos.length} sur ${data.quota.max} photo, formule Gratuit` : `${data.photos.length} photos`
+  const quotaLabel = data.quota.plan === 'gratuit' ? t('{n} sur {max} photo, formule Gratuit', { n: data.photos.length, max: data.quota.max }) : t('{n} photos', { n: data.photos.length })
   const photosField = (
     <>
       <div className="db-chips">
@@ -209,52 +213,52 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
             <div key={p.id} className={`db-photo${i === 0 ? ' cover' : ''}`} style={{ cursor: 'default' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt="" />
-              {i === 0 ? <span className="cv">Couverture</span> : <button type="button" className="cv" style={{ border: 0, cursor: 'pointer', opacity: 0.85 }} onClick={() => photoAct('PATCH', { cover: p.id })} aria-label="Photo de couverture">Photo de couverture</button>}
-              <button type="button" className="rm" aria-label="Retirer la photo" onClick={() => photoAct('DELETE', { media: p.id })}>
+              {i === 0 ? <span className="cv">{t('Couverture')}</span> : <button type="button" className="cv" style={{ border: 0, cursor: 'pointer', opacity: 0.85 }} onClick={() => photoAct('PATCH', { cover: p.id })} aria-label={t('Photo de couverture')}>{t('Photo de couverture')}</button>}
+              <button type="button" className="rm" aria-label={t('Retirer la photo')} onClick={() => photoAct('DELETE', { media: p.id })}>
                 <Svg d={I.x} size={10} width={2.6} />
               </button>
             </div>
           ))}
           {data.photos.length < data.quota.max && (
-            <label className="db-photo add" aria-label="Ajouter une photo">
+            <label className="db-photo add" aria-label={t('Ajouter une photo')}>
               <Svg d={I.plus} size={18} />
-              <span className="one">Ajouter</span>
+              <span className="one">{t('Ajouter')}</span>
               <input type="file" accept="image/jpeg,image/png" hidden disabled={busy} onChange={(e) => photo(e.target.files?.[0])} />
             </label>
           )}
         </div>
       </div>
-      <Kv items={[['Format', 'JPG ou PNG'], ['Taille', 'Entre 10 Ko et 5 Mo'], ['Résolution recommandée', '720 × 720 px'], ['Résolution minimale', '250 × 250 px']]} />
+      <Kv items={[[t('Format'), t('JPG ou PNG')], [t('Taille'), t('Entre 10 Ko et 5 Mo')], [t('Résolution recommandée'), '720 × 720 px'], [t('Résolution minimale'), '250 × 250 px']]} />
     </>
   )
   const onOff = (label: string, field: string, plural: boolean) => (
-    <Chips label={label} opts={plural ? [['on', 'Activées'], ['off', 'Désactivées']] : [['on', 'Activée'], ['off', 'Désactivée']]} on={[(c === 'providers' ? doc[field] !== false : Boolean(doc[field])) ? 'on' : 'off']} toggle={(v) => set(field, v === 'on')} />
+    <Chips label={label} opts={plural ? [['on', t('Activées')], ['off', t('Désactivées')]] : [['on', t('Activée')], ['off', t('Désactivée')]]} on={[(c === 'providers' ? doc[field] !== false : Boolean(doc[field])) ? 'on' : 'off']} toggle={(v) => set(field, v === 'on')} />
   )
 
   type Sec = { key: string; label: string; body: React.ReactNode; cta?: string; onSave?: () => void; href?: string }
   const SANTE: Sec[] = [
-    { key: 'info', label: 'Votre fiche', body: <><In label="Nom affiché" value={doc.name} readOnly /><In label="Titre" value={doc.title} onChange={(v) => set('title', v)} /><Chips label="Spécialités" opts={((doc.specialties as string[]) ?? []).map((s, i) => [s, ((doc.specialtyLabels as string[]) ?? [])[i] ?? s])} on={(doc.specialties as string[]) ?? []} fixed /><In label="Ville" value={doc.city} onChange={(v) => set('city', v)} /><In label="Présentation" area value={doc.bio} onChange={(v) => set('bio', v)} /></>, cta: 'Demander une modification', onSave: () => save({ title: doc.title, city: doc.city, bio: doc.bio }) },
-    { key: 'cab', label: 'Cabinet', body: <><In label="Nom du cabinet ou de la clinique" value={doc.cabinetName} onChange={(v) => set('cabinetName', v)} /><In label="Adresse" value={doc.address} onChange={(v) => set('address', v)} /><In label="Téléphone du cabinet" type="tel" value={doc.phone} onChange={(v) => set('phone', v)} />{tel('patients')}</>, onSave: () => save({ cabinetName: doc.cabinetName, address: doc.address, phone: doc.phone }) },
-    { key: 'dipl', label: 'Diplômes', body: <><Kv items={arr(doc.diplomas).map((x) => [str(x.title), [x.institution, x.year].filter(Boolean).join(', ')])} /><In label="Intitulé" value={tmp.title} onChange={(v) => t('title', v)} /><In label="Établissement" value={tmp.institution} onChange={(v) => t('institution', v)} /><In label="Année" type="number" value={tmp.year} onChange={(v) => t('year', v)} /></>, onSave: () => tmp.title && save({ diplomas: [...arr(doc.diplomas), { title: tmp.title, institution: tmp.institution, year: Number(tmp.year) || undefined }] }) },
-    { key: 'consult', label: 'Consultations', body: <><Chips label="Types de consultation" opts={[['cabinet', 'Au cabinet'], ['visio', 'En visio']]} on={(doc.modes as string[]) ?? []} toggle={(v) => toggleIn('modes', v)} /><In label="Tarif" value={doc.fee} onChange={(v) => set('fee', v)} /><In label="Paiement" value={doc.payment} onChange={(v) => set('payment', v)} /><p className="db-note">DALIL n’encaisse rien : le patient paie directement le praticien.</p></>, onSave: () => save({ modes: doc.modes, fee: doc.fee, payment: doc.payment }) },
-    { key: 'motifs', label: 'Motifs de consultation', body: <><Kv items={arr(doc.motifs).map((m, i) => [str(m.name), `${str(m.minutes)} min`, () => removeAt('motifs', i)])} /><In label="Motif de consultation" value={tmp.name} onChange={(v) => t('name', v)} /><In label="Durée" type="number" value={tmp.minutes} onChange={(v) => t('minutes', v)} /></>, onSave: () => save({ motifs: [...arr(doc.motifs).map((m) => ({ name: m.name, minutes: m.minutes })), ...(tmp.name ? [{ name: tmp.name, minutes: Number(tmp.minutes) || 30 }] : [])] }) },
-    { key: 'consignes', label: 'Consignes', body: <><Kv items={arr(doc.consignes).map((x, i) => [((x.motifs as string[]) ?? []).join(', ') || 'Consigne', str(x.text), () => removeAt('consignes', i)])} /><In label="Consigne" value={tmp.text} onChange={(v) => t('text', v)} /><Chips label="Motifs de consultation" opts={arr(doc.motifs).map((m) => [str(m.name), str(m.name)])} on={(tmp.motifs as string[]) ?? []} toggle={(v) => t('motifs', ((tmp.motifs as string[]) ?? []).includes(v) ? ((tmp.motifs as string[]) ?? []).filter((x) => x !== v) : [...((tmp.motifs as string[]) ?? []), v])} /></>, onSave: () => save({ consignes: [...arr(doc.consignes).map((x) => ({ text: x.text, motifs: x.motifs })), ...(tmp.text ? [{ text: tmp.text, motifs: tmp.motifs ?? [] }] : [])] }) },
-    { key: 'delais', label: 'Délais de prise de rendez-vous', body: <><In label="Délai minimum de réservation (h)" type="number" value={doc.minNoticeHours} onChange={(v) => set('minNoticeHours', Number(v))} /><In label="Agenda ouvert sur (jours)" type="number" value={doc.horizonDays} onChange={(v) => set('horizonDays', Number(v))} /><In label="Annulation par le patient jusqu’à (h avant)" type="number" value={doc.cancelNoticeHours} onChange={(v) => set('cancelNoticeHours', Number(v))} /></>, onSave: () => save({ minNoticeHours: doc.minNoticeHours, horizonDays: doc.horizonDays, cancelNoticeHours: doc.cancelNoticeHours }) },
-    { key: 'horaires', label: 'Horaires de consultation', body: <Week rules={arr(doc.weekly)} set={(r) => set('weekly', r)} mode />, onSave: () => save({ weekly: arr(doc.weekly).map((r) => ({ day: r.day, start: r.start, end: r.end, mode: r.mode ?? 'both' })) }) },
+    { key: 'info', label: t('Votre fiche'), body: <><In label={t('Nom affiché')} value={doc.name} readOnly /><In label={t('Titre')} value={doc.title} onChange={(v) => set('title', v)} /><Chips label={t('Spécialités')} opts={((doc.specialties as string[]) ?? []).map((s, i) => [s, ((doc.specialtyLabels as string[]) ?? [])[i] ?? s])} on={(doc.specialties as string[]) ?? []} fixed /><In label={t('Ville')} value={doc.city} onChange={(v) => set('city', v)} /><In label={t('Présentation')} area value={doc.bio} onChange={(v) => set('bio', v)} /></>, cta: t('Demander une modification'), onSave: () => save({ title: doc.title, city: doc.city, bio: doc.bio }) },
+    { key: 'cab', label: t('Cabinet'), body: <><In label={t('Nom du cabinet ou de la clinique')} value={doc.cabinetName} onChange={(v) => set('cabinetName', v)} /><In label={t('Adresse')} value={doc.address} onChange={(v) => set('address', v)} /><In label={t('Téléphone du cabinet')} type="tel" value={doc.phone} onChange={(v) => set('phone', v)} />{tel('patients')}</>, onSave: () => save({ cabinetName: doc.cabinetName, address: doc.address, phone: doc.phone }) },
+    { key: 'dipl', label: t('Diplômes'), body: <><Kv items={arr(doc.diplomas).map((x) => [str(x.title), [x.institution, x.year].filter(Boolean).join(', ')])} /><In label={t('Intitulé')} value={tmp.title} onChange={(v) => tp('title', v)} /><In label={t('Établissement')} value={tmp.institution} onChange={(v) => tp('institution', v)} /><In label={t('Année')} type="number" value={tmp.year} onChange={(v) => tp('year', v)} /></>, onSave: () => tmp.title && save({ diplomas: [...arr(doc.diplomas), { title: tmp.title, institution: tmp.institution, year: Number(tmp.year) || undefined }] }) },
+    { key: 'consult', label: t('Consultations'), body: <><Chips label={t('Types de consultation')} opts={[['cabinet', t('Au cabinet')], ['visio', t('En visio')]]} on={(doc.modes as string[]) ?? []} toggle={(v) => toggleIn('modes', v)} /><In label={t('Tarif')} value={doc.fee} onChange={(v) => set('fee', v)} /><In label={t('Paiement')} value={doc.payment} onChange={(v) => set('payment', v)} /><p className="db-note">{t('DALIL n’encaisse rien : le patient paie directement le praticien.')}</p></>, onSave: () => save({ modes: doc.modes, fee: doc.fee, payment: doc.payment }) },
+    { key: 'motifs', label: t('Motifs de consultation'), body: <><Kv items={arr(doc.motifs).map((m, i) => [str(m.name), t('{n} min', { n: str(m.minutes) }), () => removeAt('motifs', i)])} /><In label={t('Motif de consultation')} value={tmp.name} onChange={(v) => tp('name', v)} /><In label={t('Durée')} type="number" value={tmp.minutes} onChange={(v) => tp('minutes', v)} /></>, onSave: () => save({ motifs: [...arr(doc.motifs).map((m) => ({ name: m.name, minutes: m.minutes })), ...(tmp.name ? [{ name: tmp.name, minutes: Number(tmp.minutes) || 30 }] : [])] }) },
+    { key: 'consignes', label: t('Consignes'), body: <><Kv items={arr(doc.consignes).map((x, i) => [((x.motifs as string[]) ?? []).join(', ') || t('Consigne'), str(x.text), () => removeAt('consignes', i)])} /><In label={t('Consigne')} value={tmp.text} onChange={(v) => tp('text', v)} /><Chips label={t('Motifs de consultation')} opts={arr(doc.motifs).map((m) => [str(m.name), str(m.name)])} on={(tmp.motifs as string[]) ?? []} toggle={(v) => tp('motifs', ((tmp.motifs as string[]) ?? []).includes(v) ? ((tmp.motifs as string[]) ?? []).filter((x) => x !== v) : [...((tmp.motifs as string[]) ?? []), v])} /></>, onSave: () => save({ consignes: [...arr(doc.consignes).map((x) => ({ text: x.text, motifs: x.motifs })), ...(tmp.text ? [{ text: tmp.text, motifs: tmp.motifs ?? [] }] : [])] }) },
+    { key: 'delais', label: t('Délais de prise de rendez-vous'), body: <><In label={t('Délai minimum de réservation (h)')} type="number" value={doc.minNoticeHours} onChange={(v) => set('minNoticeHours', Number(v))} /><In label={t('Agenda ouvert sur (jours)')} type="number" value={doc.horizonDays} onChange={(v) => set('horizonDays', Number(v))} /><In label={t('Annulation par le patient jusqu’à (h avant)')} type="number" value={doc.cancelNoticeHours} onChange={(v) => set('cancelNoticeHours', Number(v))} /></>, onSave: () => save({ minNoticeHours: doc.minNoticeHours, horizonDays: doc.horizonDays, cancelNoticeHours: doc.cancelNoticeHours }) },
+    { key: 'horaires', label: t('Horaires de consultation'), body: <Week rules={arr(doc.weekly)} set={(r) => set('weekly', r)} mode />, onSave: () => save({ weekly: arr(doc.weekly).map((r) => ({ day: r.day, start: r.start, end: r.end, mode: r.mode ?? 'both' })) }) },
     { key: 'spec', label: SP, body: specForm, onSave: specSave },
-    { key: 'abs', label: 'Absences et congés', body: absForm, onSave: absSave },
-    { key: 'lang', label: 'Langues parlées', body: <Chips label="Langues parlées" opts={LANGS} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} />, onSave: () => save({ languages: doc.languages }) },
-    { key: 'photos', label: 'Photos', body: photosField },
-    { key: 'msg', label: 'Demandes de patients', body: onOff('Demandes de patients', 'acceptsPatientRequests', true), onSave: () => save({ acceptsPatientRequests: Boolean(doc.acceptsPatientRequests) }) },
+    { key: 'abs', label: t('Absences et congés'), body: absForm, onSave: absSave },
+    { key: 'lang', label: t('Langues parlées'), body: <Chips label={t('Langues parlées')} opts={LANGS.map(([v, x]) => [v, t(x)])} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} />, onSave: () => save({ languages: doc.languages }) },
+    { key: 'photos', label: t('Photos'), body: photosField },
+    { key: 'msg', label: t('Demandes de patients'), body: onOff(t('Demandes de patients'), 'acceptsPatientRequests', true), onSave: () => save({ acceptsPatientRequests: Boolean(doc.acceptsPatientRequests) }) },
     {
       key: 'agenda',
-      label: 'Agenda',
+      label: t('Agenda'),
       body: (
         <div className="db-chips">
-          <span>Agenda</span>
+          <span>{t('Agenda')}</span>
           <span>
             {data.agenda &&
-              ([['google', 'Google Agenda'], ['apple', 'Apple Calendrier'], ['outlook', 'Outlook']] as const).map(([key, l]) => (
+              ([['google', L('Google Agenda')], ['apple', L('Apple Calendrier')], ['outlook', L('Outlook')]] as const).map(([key, l]) => (
                 <a
                   key={key}
                   className="db-btn ghost"
@@ -269,7 +273,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
                     setAgenda(true)
                   }}
                 >
-                  {l}
+                  {t(l)}
                 </a>
               ))}
           </span>
@@ -278,25 +282,25 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     },
   ]
   const SERVICES: Sec[] = [
-    { key: 'info', label: 'Votre fiche', body: <><In label="Nom affiché" value={doc.displayName} readOnly /><In label="Présentation" area value={doc.bio} onChange={(v) => set('bio', v)} /><In label="Années d’expérience" type="number" value={doc.experienceYears} onChange={(v) => set('experienceYears', Number(v))} /><Chips label="Clientèle acceptée" opts={[['all', 'Tout le monde'], ['women', 'Réservé aux clientes'], ['men', 'Réservé aux clients']]} on={[str(doc.clientele || 'all')]} toggle={(v) => set('clientele', v)} /><Chips label="Langues parlées" opts={LANGS} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} /></>, onSave: () => save({ bio: doc.bio, experienceYears: doc.experienceYears, clientele: doc.clientele, languages: doc.languages }) },
+    { key: 'info', label: t('Votre fiche'), body: <><In label={t('Nom affiché')} value={doc.displayName} readOnly /><In label={t('Présentation')} area value={doc.bio} onChange={(v) => set('bio', v)} /><In label={t('Années d’expérience')} type="number" value={doc.experienceYears} onChange={(v) => set('experienceYears', Number(v))} /><Chips label={t('Clientèle acceptée')} opts={[['all', t('Tout le monde')], ['women', t('Réservé aux clientes')], ['men', t('Réservé aux clients')]]} on={[str(doc.clientele || 'all')]} toggle={(v) => set('clientele', v)} /><Chips label={t('Langues parlées')} opts={LANGS.map(([v, x]) => [v, t(x)])} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} /></>, onSave: () => save({ bio: doc.bio, experienceYears: doc.experienceYears, clientele: doc.clientele, languages: doc.languages }) },
     {
       key: 'presta',
-      label: 'Prestations',
+      label: t('Prestations'),
       body: (
         <>
           {arr(doc.offers).map((o, i) => (
-            <In key={i} label={data.activities.find((a) => a.value === o.activity)?.label ?? str(o.activity)} type="number" ph="Prix à convenir" value={o.price} onChange={(v) => set('offers', arr(doc.offers).map((x, j) => (j === i ? { ...x, price: v === '' ? null : Number(v) } : x)))} />
+            <In key={i} label={t(data.activities.find((a) => a.value === o.activity)?.label ?? str(o.activity))} type="number" ph={t('Prix à convenir')} value={o.price} onChange={(v) => set('offers', arr(doc.offers).map((x, j) => (j === i ? { ...x, price: v === '' ? null : Number(v) } : x)))} />
           ))}
-          <Chips label="Tarif" opts={[['flat', 'Forfait'], ['hour', 'À l’heure']]} on={[str(arr(doc.offers)[0]?.pricing || 'hour')]} toggle={(v) => set('offers', arr(doc.offers).map((x) => ({ ...x, pricing: v })))} />
-          <In label="Moyens de paiement acceptés" value={doc.payment} onChange={(v) => set('payment', v)} />
+          <Chips label={t('Tarif')} opts={[['flat', t('Forfait')], ['hour', t('À l’heure')]]} on={[str(arr(doc.offers)[0]?.pricing || 'hour')]} toggle={(v) => set('offers', arr(doc.offers).map((x) => ({ ...x, pricing: v })))} />
+          <In label={t('Moyens de paiement acceptés')} value={doc.payment} onChange={(v) => set('payment', v)} />
           {/* Ajouter une prestation : mêmes champs et mêmes règles que le parcours d’inscription (collection providers, saveMyProvider). */}
           <div className="db-chips">
-            <span style={{ fontWeight: 600, color: 'var(--text)' }}>Ajouter une prestation</span>
+            <span style={{ fontWeight: 600, color: 'var(--text)' }}>{t('Ajouter une prestation')}</span>
           </div>
           <label className="db-flbl">
-            Activité
-            <select className="db-in" value={str(tmp.activity)} onChange={(e) => t('activity', e.target.value)}>
-              <option value="">Activité…</option>
+            {t('Activité')}
+            <select className="db-in" value={str(tmp.activity)} onChange={(e) => tp('activity', e.target.value)}>
+              <option value="">{t('Activité…')}</option>
               {data.activityGroups.map((g) => (
                 <optgroup key={g.label} label={g.label}>
                   {g.items
@@ -312,20 +316,20 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
           </label>
           {Boolean(tmp.activity) && (
             <>
-              <Chips label="Tarif" opts={[['hour', 'À l’heure'], ['flat', 'Forfait']]} on={[str(tmp.pricing || 'hour')]} toggle={(v) => t('pricing', v)} />
-              <In label="Prix (DA)" type="number" ph="Prix à convenir" value={tmp.price} onChange={(v) => t('price', v)} />
+              <Chips label={t('Tarif')} opts={[['hour', t('À l’heure')], ['flat', t('Forfait')]]} on={[str(tmp.pricing || 'hour')]} toggle={(v) => tp('pricing', v)} />
+              <In label={t('Prix (DA)')} type="number" ph={t('Prix à convenir')} value={tmp.price} onChange={(v) => tp('price', v)} />
               {tmp.pricing === 'flat' && (
                 <>
-                  <In label="Unité du forfait" value={tmp.unit} onChange={(v) => t('unit', v)} />
-                  <In label="Durée indicative (h)" type="number" value={tmp.hours ?? 2} onChange={(v) => t('hours', v)} />
+                  <In label={t('Unité du forfait')} value={tmp.unit} onChange={(v) => tp('unit', v)} />
+                  <In label={t('Durée indicative (h)')} type="number" value={tmp.hours ?? 2} onChange={(v) => tp('hours', v)} />
                 </>
               )}
-              {data.sensitive.includes(str(tmp.activity)) && !doc.backgroundCheckedAt && <p className="db-note">Garde d’enfants, aide à domicile et cours : un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois sera demandé avant publication.</p>}
+              {data.sensitive.includes(str(tmp.activity)) && !doc.backgroundCheckedAt && <p className="db-note">{t('Garde d’enfants, aide à domicile et cours : un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois sera demandé avant publication.')}</p>}
             </>
           )}
         </>
       ),
-      cta: 'Enregistrer mes prestations',
+      cta: t('Enregistrer mes prestations'),
       onSave: () => {
         const added = tmp.activity ? [{ activity: tmp.activity, pricing: tmp.pricing === 'flat' ? 'flat' : 'hour', price: tmp.price === '' || tmp.price == null ? null : Number(tmp.price), ...(tmp.pricing === 'flat' ? { unit: str(tmp.unit) || null, hours: Number(tmp.hours ?? 2) || 2 } : {}) }] : []
         return save({ offers: [...arr(doc.offers).map((o) => ({ activity: o.activity, pricing: o.pricing, price: o.price, unit: o.unit, hours: o.hours })), ...added], payment: doc.payment })
@@ -333,11 +337,11 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     },
     {
       key: 'zone',
-      label: 'Zone',
+      label: t('Zone'),
       body: (
         <>
           <label className="db-flbl">
-            Wilaya
+            {t('Wilaya')}
             <select className="db-in" value={str(doc.wilaya)} onChange={(e) => set('wilaya', e.target.value)}>
               {data.wilayas.map((w) => (
                 <option key={w.code} value={String(w.code)}>
@@ -347,7 +351,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
             </select>
           </label>
           <label className="db-flbl">
-            Commune de base
+            {t('Commune de base')}
             <select className="db-in" value={str(doc.baseCommune)} onChange={(e) => set('baseCommune', e.target.value)}>
               <option value="" />
               {communes.map((x) => (
@@ -357,66 +361,66 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
               ))}
             </select>
           </label>
-          <Chips label="Communes desservies" opts={[['whole', 'Intervient dans toute la wilaya']]} on={doc.wholeWilaya ? ['whole'] : []} toggle={() => set('wholeWilaya', !doc.wholeWilaya)} />
-          {!doc.wholeWilaya && <Chips label="Communes desservies" opts={communes.map((x) => [x.id, x.name])} on={(doc.communes as string[]) ?? []} toggle={(v) => toggleIn('communes', v)} />}
+          <Chips label={t('Communes desservies')} opts={[['whole', t('Intervient dans toute la wilaya')]]} on={doc.wholeWilaya ? ['whole'] : []} toggle={() => set('wholeWilaya', !doc.wholeWilaya)} />
+          {!doc.wholeWilaya && <Chips label={t('Communes desservies')} opts={communes.map((x) => [x.id, x.name])} on={(doc.communes as string[]) ?? []} toggle={(v) => toggleIn('communes', v)} />}
         </>
       ),
-      cta: 'Enregistrer ma zone',
+      cta: t('Enregistrer ma zone'),
       onSave: () => save({ wilaya: doc.wilaya, baseCommune: doc.baseCommune, wholeWilaya: Boolean(doc.wholeWilaya), communes: doc.communes ?? [] }),
     },
-    { key: 'dispo', label: 'Disponibilités', body: <Week rules={arr(doc.weekly)} set={(r) => set('weekly', r)} mode={false} />, cta: 'Enregistrer mes disponibilités', onSave: () => save({ weekly: arr(doc.weekly).map((r) => ({ day: r.day, start: r.start, end: r.end })) }) },
+    { key: 'dispo', label: t('Disponibilités'), body: <Week rules={arr(doc.weekly)} set={(r) => set('weekly', r)} mode={false} />, cta: t('Enregistrer mes disponibilités'), onSave: () => save({ weekly: arr(doc.weekly).map((r) => ({ day: r.day, start: r.start, end: r.end })) }) },
     { key: 'spec', label: SP, body: specForm, onSave: specSave },
-    { key: 'closures', label: 'Absences et congés', body: absForm, onSave: absSave },
-    { key: 'delais', label: 'Délais', body: <><In label="Délai minimum avant une mission (h)" type="number" value={doc.minNoticeHours} onChange={(v) => set('minNoticeHours', Number(v))} /><In label="Demandes ouvertes sur (jours)" type="number" value={doc.horizonDays} onChange={(v) => set('horizonDays', Number(v))} /><In label="Annulation gratuite jusqu’à (h avant)" type="number" value={doc.cancelNoticeHours} onChange={(v) => set('cancelNoticeHours', Number(v))} /></>, onSave: () => save({ minNoticeHours: doc.minNoticeHours, horizonDays: doc.horizonDays, cancelNoticeHours: doc.cancelNoticeHours }) },
-    { key: 'photos', label: 'Photos', body: photosField },
-    { key: 'msg', label: 'Messagerie', body: onOff('Messagerie', 'messagingEnabled', false), onSave: () => save({ messagingEnabled: doc.messagingEnabled !== false }) },
+    { key: 'closures', label: t('Absences et congés'), body: absForm, onSave: absSave },
+    { key: 'delais', label: t('Délais'), body: <><In label={t('Délai minimum avant une mission (h)')} type="number" value={doc.minNoticeHours} onChange={(v) => set('minNoticeHours', Number(v))} /><In label={t('Demandes ouvertes sur (jours)')} type="number" value={doc.horizonDays} onChange={(v) => set('horizonDays', Number(v))} /><In label={t('Annulation gratuite jusqu’à (h avant)')} type="number" value={doc.cancelNoticeHours} onChange={(v) => set('cancelNoticeHours', Number(v))} /></>, onSave: () => save({ minNoticeHours: doc.minNoticeHours, horizonDays: doc.horizonDays, cancelNoticeHours: doc.cancelNoticeHours }) },
+    { key: 'photos', label: t('Photos'), body: photosField },
+    { key: 'msg', label: t('Messagerie'), body: onOff(t('Messagerie'), 'messagingEnabled', false), onSave: () => save({ messagingEnabled: doc.messagingEnabled !== false }) },
     {
       key: 'verif',
-      label: 'Vérifications',
+      label: t('Vérifications'),
       body: (
         <>
           <label className="db-flbl">
-            Pièce d’identité
+            {t('Pièce d’identité')}
             <input className="db-in" type="file" accept="image/jpeg,image/png,application/pdf" style={{ paddingTop: 8 }} onChange={(e) => upload('identity', e.target.files?.[0])} />
           </label>
-          <Chips label="Statut légal déclaré" opts={[['auto-entrepreneur', 'Auto-entrepreneur (carte ANAE)'], ['registre-commerce', 'Registre de commerce']]} on={[str(doc.legalForm)]} toggle={(v) => set('legalForm', v)} />
-          <In label="Numéro déclaré" value={doc.legalNumber} onChange={(v) => set('legalNumber', v)} />
+          <Chips label={t('Statut légal déclaré')} opts={[['auto-entrepreneur', t('Auto-entrepreneur (carte ANAE)')], ['registre-commerce', t('Registre de commerce')]]} on={[str(doc.legalForm)]} toggle={(v) => set('legalForm', v)} />
+          <In label={t('Numéro déclaré')} value={doc.legalNumber} onChange={(v) => set('legalNumber', v)} />
           <label className="db-flbl">
-            Casier judiciaire (bulletin n° 3)
+            {t('Casier judiciaire (bulletin n° 3)')}
             <input className="db-in" type="file" accept="image/jpeg,image/png,application/pdf" style={{ paddingTop: 8 }} onChange={(e) => upload('background', e.target.files?.[0])} />
           </label>
         </>
       ),
-      cta: 'Envoyer ma fiche pour vérification',
+      cta: t('Envoyer ma fiche pour vérification'),
       onSave: () => save({ legalForm: doc.legalForm, legalNumber: doc.legalNumber }),
     },
   ]
   const LIEU: Sec[] = [
     {
       key: 'info',
-      label: 'Informations',
+      label: t('Informations'),
       body: (
         <>
-          <In label="Nom" value={doc.name} readOnly />
-          <In label="Nom en arabe" value={doc.nameAr} onChange={(v) => set('nameAr', v)} />
-          <In label="Nom en anglais" value={doc.nameEn} onChange={(v) => set('nameEn', v)} />
-          <In label="Catégorie" value={doc.category} readOnly />
+          <In label={t('Nom')} value={doc.name} readOnly />
+          <In label={t('Nom en arabe')} value={doc.nameAr} onChange={(v) => set('nameAr', v)} />
+          <In label={t('Nom en anglais')} value={doc.nameEn} onChange={(v) => set('nameEn', v)} />
+          <In label={t('Catégorie')} value={doc.category} readOnly />
           <label className="db-flbl">
-            Logo
+            {t('Logo')}
             <input className="db-in" type="file" accept="image/jpeg,image/png" style={{ paddingTop: 8 }} onChange={(e) => photo(e.target.files?.[0], 'logo')} />
           </label>
-          <In label="Présentation" area value={doc.intro} onChange={(v) => set('intro', v)} />
+          <In label={t('Présentation')} area value={doc.intro} onChange={(v) => set('intro', v)} />
         </>
       ),
       onSave: () => save({ nameAr: doc.nameAr, nameEn: doc.nameEn, intro: doc.intro }),
     },
-    { key: 'coord', label: 'Coordonnées', body: <><In label="Adresse complète" value={doc.address} onChange={(v) => set('address', v)} /><In label="Téléphone" type="tel" value={doc.phone} onChange={(v) => set('phone', v)} />{tel('clients')}<In label="Email" type="email" value={doc.email} onChange={(v) => set('email', v)} /><In label="Site web" value={doc.website} onChange={(v) => set('website', v)} /><In label="Instagram" value={doc.instagram} onChange={(v) => set('instagram', v)} /><In label="Facebook" value={doc.facebook} onChange={(v) => set('facebook', v)} /></>, onSave: () => save({ address: doc.address, phone: doc.phone, email: doc.email, website: doc.website, instagram: doc.instagram, facebook: doc.facebook }) },
-    { key: 'horaires', label: 'Horaires', body: <><Kv items={arr(doc.hours).map((h, i) => [str(h.days), str(h.time), () => removeAt('hours', i)])} /><In label="Jours" value={tmp.days} onChange={(v) => t('days', v)} /><In label="Heures" value={tmp.time} onChange={(v) => t('time', v)} /></>, cta: 'Enregistrer mes horaires', onSave: () => save({ hours: [...arr(doc.hours).map((h) => ({ days: h.days, time: h.time })), ...(tmp.days && tmp.time ? [{ days: tmp.days, time: tmp.time }] : [])] }) },
+    { key: 'coord', label: t('Coordonnées'), body: <><In label={t('Adresse complète')} value={doc.address} onChange={(v) => set('address', v)} /><In label={t('Téléphone')} type="tel" value={doc.phone} onChange={(v) => set('phone', v)} />{tel('clients')}<In label={t('Email')} type="email" value={doc.email} onChange={(v) => set('email', v)} /><In label={t('Site web')} value={doc.website} onChange={(v) => set('website', v)} /><In label={t('Instagram')} value={doc.instagram} onChange={(v) => set('instagram', v)} /><In label={t('Facebook')} value={doc.facebook} onChange={(v) => set('facebook', v)} /></>, onSave: () => save({ address: doc.address, phone: doc.phone, email: doc.email, website: doc.website, instagram: doc.instagram, facebook: doc.facebook }) },
+    { key: 'horaires', label: t('Horaires'), body: <><Kv items={arr(doc.hours).map((h, i) => [str(h.days), str(h.time), () => removeAt('hours', i)])} /><In label={t('Jours')} value={tmp.days} onChange={(v) => tp('days', v)} /><In label={t('Heures')} value={tmp.time} onChange={(v) => tp('time', v)} /></>, cta: t('Enregistrer mes horaires'), onSave: () => save({ hours: [...arr(doc.hours).map((h) => ({ days: h.days, time: h.time })), ...(tmp.days && tmp.time ? [{ days: tmp.days, time: tmp.time }] : [])] }) },
     { key: 'spec', label: SP, body: specForm, onSave: specSave },
-    { key: 'lang', label: 'Langues parlées sur place', body: <Chips label="Langues parlées sur place" opts={LANGS} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} />, onSave: () => save({ languages: doc.languages }) },
-    { key: 'msg', label: 'Messagerie', body: onOff('Messagerie', 'messagingEnabled', false), onSave: () => save({ messagingEnabled: Boolean(doc.messagingEnabled) }) },
-    { key: 'photos', label: 'Photos', body: photosField },
-    { key: 'claim', label: 'Revendication', body: <Kv items={[['Statut', 'Acceptée']]} />, cta: 'Voir ma page', href: data.fiche.path },
+    { key: 'lang', label: t('Langues parlées sur place'), body: <Chips label={t('Langues parlées sur place')} opts={LANGS.map(([v, x]) => [v, t(x)])} on={(doc.languages as string[]) ?? []} toggle={(v) => toggleIn('languages', v)} />, onSave: () => save({ languages: doc.languages }) },
+    { key: 'msg', label: t('Messagerie'), body: onOff(t('Messagerie'), 'messagingEnabled', false), onSave: () => save({ messagingEnabled: Boolean(doc.messagingEnabled) }) },
+    { key: 'photos', label: t('Photos'), body: photosField },
+    { key: 'claim', label: t('Revendication'), body: <Kv items={[[t('Statut'), t('Acceptée')]]} />, cta: t('Voir ma page'), href: data.fiche.path },
   ]
   const SECS = k === 'sante' ? SANTE : k === 'services' ? SERVICES : LIEU
   const [sec, setSec] = useState(SECS.find((x) => x.key === initialSec)?.key ?? SECS[0].key)
@@ -445,7 +449,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
               <span className={`db-check${done ? ' on' : ''}`}>{done && <Svg d={I.check} size={10} stroke="#fff" width={3.4} />}</span>
               <span>
                 <b className="one">{x.label}</b>
-                <small className="one">{done ? 'Complet' : 'À compléter'}</small>
+                <small className="one">{done ? t('Complet') : t('À compléter')}</small>
               </span>
               <Svg d={I.chev} size={14} width={2} />
             </button>
@@ -456,7 +460,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
         {open && (
           <button className="db-back rb db-onlycompact" type="button" style={{ height: 34, fontSize: 12 }} onClick={() => setOpen(false)}>
             <Svg d={I.back} size={14} width={2} />
-            Ma fiche
+            {t('Ma fiche')}
           </button>
         )}
         <h2>{cur.label}</h2>
@@ -471,7 +475,7 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
               </Link>
             ) : (
               <button className="db-btn" type="button" disabled={busy} onClick={cur.onSave}>
-                {cur.cta ?? 'Enregistrer'}
+                {cur.cta ?? t('Enregistrer')}
               </button>
             )}
           </div>
