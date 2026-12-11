@@ -37,6 +37,13 @@
 - Vérifié en local (Postgres 16 + PostGIS, base neuve migrée) : `pnpm check` OK ; Vitest des zones touchées (40 fichiers, 232 tests) OK ; `pnpm build` OK ; Playwright `tableaux-de-bord`, `pro`, `membre`, `securite` (ordinateur + mobile) OK ; captures 1440 et 375 px (Activité, Mes listes, Prestations, accueil et paramètres en arabe).
 - À faire par Rad : (a) Vercel › projet mydalil › Settings › Deployment Protection › Protection Bypass for Automation › créer un secret et le copier ; GitHub › MyDalil/webapp › Settings › Secrets and variables › Actions › New repository secret `VERCEL_AUTOMATION_BYPASS_SECRET` ; (b) traductions Haiku dans Neon : `lancer_tache` « traductions » (MCP, Telegram ou barre de /admin), ou simple visite de `/en/mon-compte` ou `/ar/mon-compte` (passe d’arrière-plan) ; ensuite un agent lance `pnpm payload run scripts/copie-libelles.ts` et commit.
 - Prochaine action : CI de la PR, fusion vers preview, contrôle visuel de Rad sur preview.mydalil.com (fr, /en, /ar) ; `main` seulement après son feu vert.
+# Reprise — 11 décembre 2026 (coût Neon sans interruption)
+
+- Base : branche `codex/neon-idle` depuis `preview` à `fbf78a208deec244f792b7b1d3703c1798342d72` ; `main` et production inchangés.
+- Payload 3.93.0 → 3.94.1 pour tous ses modules ; l’adaptateur PostgreSQL installé contient `result.release()` après la connexion initiale. Minimum Node aligné sur l’exigence Payload (22.23.5 ou 24.22.3). Renommage du composant SEO pour lever une collision de casse locale, sans changement de rendu.
+- Local après rebase : `pnpm check` OK (frontières, actions, TypeScript) et `pnpm test` OK (130 fichiers, 836 tests) avec Node 24.22.3. `pnpm build` avait compilé et passé TypeScript avant le rebase, puis échoué au prérendu faute de `PAYLOAD_SECRET` local ; aucune base ni clé de production n’a été utilisée. Aucun parcours déployé exécuté.
+- Blocage : GitHub renvoie toujours 403 `Resource not accessible by integration` à la création de `codex/neon-idle` sur `MyDalil/webapp`. L’application Codex est installée sur `GoodIntentionLabs` et `good-intention-labs-studio`, mais pas sur le propriétaire actuel du dépôt, l’utilisateur GitHub `MyDalil`. L’authentification Git locale n’a pas d’accès en écriture. Commit local présent, PR non ouverte.
+- Prochaine action : donner au connecteur GitHub l’accès en écriture à `MyDalil/webapp`, puis PR vers `preview`, CI (base neuve, build, parcours), une seule mise en ligne Preview et mesure Neon. Ne pas descendre Vercel en Hobby : les dépôts privés de l’organisation GitHub ne peuvent y être déployés. Ne pas descendre Neon Production en Free tant que son usage dépasse ses quotas. Production inchangée.
 
 # Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 

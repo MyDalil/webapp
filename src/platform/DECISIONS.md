@@ -2,6 +2,8 @@
 
 Format : `- AAAA-MM-JJ — décision — raison`.
 
+- 2026-12-11 — Payload et ses modules alignés sur 3.94.1 : l’adaptateur PostgreSQL libère désormais le client emprunté lors de la connexion initiale. En 3.93.0, ce client restait réservé et pouvait empêcher Neon de se mettre en veille. Le minimum Node passe à 22.23.5 ou 24.22.3, conformément aux exigences de Payload ; Vercel prend la dernière version de la branche Node 24. Déployer d’abord sur `preview`, puis mesurer les connexions et les CU-heures avant toute décision d’offre. Le composant SEO `JsonLd.tsx` est renommé `StructuredData.tsx` pour éviter la collision de nom avec `jsonLd.ts` sur les systèmes de fichiers insensibles à la casse.
+
 - 2026-10-06 — base Neon `dalil-db` via l’intégration Vercel, variable `DALIL_DATABASE_URL` prioritaire — séparation complète d’avec TableNow.
 - 2026-10-06 — pas de `import 'server-only'` dans `mail.ts` — bloquait `payload migrate:create`.
 - 2026-10-06 — hooks Users : remettre à zéro les drapeaux de `context` avant d’agir — l’invitation relançait le hook en boucle.
