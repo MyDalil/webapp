@@ -377,7 +377,12 @@ export async function saveMyPractitioner(member: Member, body: Record<string, un
   const data: Record<string, unknown> = {}
   for (const k of PRO_FIELDS) if (k in body) data[k] = body[k]
   if (!existing) for (const k of PRO_CREATE_FIELDS) if (k in body) data[k] = body[k]
-  if (Array.isArray(data.diplomas)) data.diplomas = (data.diplomas as Record<string, unknown>[]).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: false }))
+  // Diplômes : à la création, ou ajoutés ensuite (toujours « non vérifiés » ; ceux déjà vérifiés par l’équipe le restent).
+  if (existing && Array.isArray(body.diplomas)) {
+    const kept = (existing.diplomas ?? []) as { title: string; institution?: string | null; year?: number | null; verified?: boolean | null }[]
+    const known = (d: Record<string, unknown>) => kept.find((k) => k.title === d.title && (k.institution ?? '') === (d.institution ?? ''))
+    data.diplomas = (body.diplomas as Record<string, unknown>[]).filter((d) => d && d.title).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: Boolean(known(d)?.verified) }))
+  } else if (Array.isArray(data.diplomas)) data.diplomas = (data.diplomas as Record<string, unknown>[]).map((d) => ({ title: d.title, institution: d.institution, year: d.year, verified: false }))
   try {
     if (existing) return await p.update({ collection: 'practitioners', id: existing.id, data, overrideAccess: true })
     return await p.create({ collection: 'practitioners', data: { ...data, owner: member.id, status: 'pending' } as never, overrideAccess: true })

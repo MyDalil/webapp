@@ -471,7 +471,7 @@ export async function providerMissions(member: Member) {
 }
 
 /** Champs modifiables par le prestataire (publiés tout de suite, « déclaré par le prestataire »). */
-const PRO_FIELDS = ['bio', 'photo', 'languages', 'clientele', 'experienceYears', 'offers', 'payment', 'wilaya', 'baseCommune', 'wholeWilaya', 'communes', 'minNoticeHours', 'horizonDays', 'cancelNoticeHours', 'weekly', 'closures', 'legalForm', 'legalNumber'] as const
+const PRO_FIELDS = ['bio', 'photo', 'languages', 'clientele', 'experienceYears', 'offers', 'payment', 'wilaya', 'baseCommune', 'wholeWilaya', 'communes', 'minNoticeHours', 'horizonDays', 'cancelNoticeHours', 'weekly', 'closures', 'legalForm', 'legalNumber', 'specialHours', 'messagingEnabled'] as const
 /** À la création seulement (ensuite modifiables par l’équipe, après vérification de l’identité). */
 const PRO_CREATE_FIELDS = ['displayName', 'gender'] as const
 
