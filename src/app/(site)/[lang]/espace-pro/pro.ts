@@ -4,7 +4,7 @@ import { espaceOf } from '@/modules/membres'
 import { KIND_OF, kitEligible, type KitDoc, completion, getPricing, myTargets, photoQuota, planOf, readPricing, todosOf, PLAN_LABEL, type FicheCollection } from '@/modules/pros'
 import type { ActItem, ProData, ProFiche } from '@/modules/pros/ui'
 import { attendanceOf, myAgendaLinks, practitionerAgenda, specialtyLabel, waitlistCount, type AppointmentView } from '@/modules/sante'
-import { ACTIVITIES, activityLabel, providerMissions, type MissionView } from '@/modules/services'
+import { ACTIVITIES, CATEGORIES, activityLabel, providerMissions, type MissionView } from '@/modules/services'
 import { ficheThreads } from '@/modules/messages'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { payload } from '@/platform/http'
@@ -254,6 +254,8 @@ export async function loadPro(member: Member, wanted?: string | null): Promise<P
     agenda: c === 'practitioners' ? myAgendaLinks(doc as never) : null,
     wilayas: WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     activities: ACTIVITIES.map((a) => ({ value: a.value, label: a.label })),
+    activityGroups: CATEGORIES.map((g) => ({ label: g.label, items: g.activities.map(([v, l]) => [v, l] as [string, string]) })),
+    sensitive: ACTIVITIES.filter((a) => a.sensitive).map((a) => a.value),
     messagesHref: `/espace-pro/activite?fiche=${cur.key}`,
   }
 }

@@ -32,5 +32,8 @@ export type ProData = {
   agenda: { google: string; apple: string; outlook: string } | null
   wilayas: { code: number; name: string }[]
   activities: { value: string; label: string }[]
+  /** Catalogue des activités par catégorie (ajout d’une prestation) et activités soumises au casier judiciaire. */
+  activityGroups: { label: string; items: [string, string][] }[]
+  sensitive: string[]
   messagesHref: string
 }

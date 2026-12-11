@@ -113,6 +113,8 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
     const cur = (doc[field] as string[]) ?? []
     set(field, cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v])
   }
+  // Après un enregistrement (router.refresh), la fiche relue fait foi : une prestation, un motif ou une absence ajoutés s’affichent.
+  useEffect(() => setDoc(data.doc), [data.doc])
   useEffect(() => {
     try {
       setAgenda(localStorage.getItem(`dalil-agenda-${data.fiche.id}`) === '1')
@@ -287,10 +289,47 @@ export function Fiche({ data, initialSec }: { data: ProData; initialSec?: string
           ))}
           <Chips label="Tarif" opts={[['flat', 'Forfait'], ['hour', 'À l’heure']]} on={[str(arr(doc.offers)[0]?.pricing || 'hour')]} toggle={(v) => set('offers', arr(doc.offers).map((x) => ({ ...x, pricing: v })))} />
           <In label="Moyens de paiement acceptés" value={doc.payment} onChange={(v) => set('payment', v)} />
+          {/* Ajouter une prestation : mêmes champs et mêmes règles que le parcours d’inscription (collection providers, saveMyProvider). */}
+          <div className="db-chips">
+            <span style={{ fontWeight: 600, color: 'var(--text)' }}>Ajouter une prestation</span>
+          </div>
+          <label className="db-flbl">
+            Activité
+            <select className="db-in" value={str(tmp.activity)} onChange={(e) => t('activity', e.target.value)}>
+              <option value="">Activité…</option>
+              {data.activityGroups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.items
+                    .filter(([v]) => !arr(doc.offers).some((o) => o.activity === v))
+                    .map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {Boolean(tmp.activity) && (
+            <>
+              <Chips label="Tarif" opts={[['hour', 'À l’heure'], ['flat', 'Forfait']]} on={[str(tmp.pricing || 'hour')]} toggle={(v) => t('pricing', v)} />
+              <In label="Prix (DA)" type="number" ph="Prix à convenir" value={tmp.price} onChange={(v) => t('price', v)} />
+              {tmp.pricing === 'flat' && (
+                <>
+                  <In label="Unité du forfait" value={tmp.unit} onChange={(v) => t('unit', v)} />
+                  <In label="Durée indicative (h)" type="number" value={tmp.hours ?? 2} onChange={(v) => t('hours', v)} />
+                </>
+              )}
+              {data.sensitive.includes(str(tmp.activity)) && !doc.backgroundCheckedAt && <p className="db-note">Garde d’enfants, aide à domicile et cours : un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois sera demandé avant publication.</p>}
+            </>
+          )}
         </>
       ),
       cta: 'Enregistrer mes prestations',
-      onSave: () => save({ offers: arr(doc.offers).map((o) => ({ activity: o.activity, pricing: o.pricing, price: o.price, unit: o.unit, hours: o.hours })), payment: doc.payment }),
+      onSave: () => {
+        const added = tmp.activity ? [{ activity: tmp.activity, pricing: tmp.pricing === 'flat' ? 'flat' : 'hour', price: tmp.price === '' || tmp.price == null ? null : Number(tmp.price), ...(tmp.pricing === 'flat' ? { unit: str(tmp.unit) || null, hours: Number(tmp.hours ?? 2) || 2 } : {}) }] : []
+        return save({ offers: [...arr(doc.offers).map((o) => ({ activity: o.activity, pricing: o.pricing, price: o.price, unit: o.unit, hours: o.hours })), ...added], payment: doc.payment })
+      },
     },
     {
       key: 'zone',
