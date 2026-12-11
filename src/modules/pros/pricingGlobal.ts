@@ -47,6 +47,13 @@ export const Pricing: GlobalConfig = {
         { name: 'features', type: 'text', hasMany: true, label: 'Avantages', admin: { description: 'Une ligne par avantage.' } },
       ],
     },
+    {
+      name: 'photoQuota',
+      type: 'group',
+      label: 'Photos par fiche',
+      admin: { description: 'Nombre de photos par formule. Vide = sans limite de formule (20 au plus).' },
+      fields: [{ type: 'row', fields: [{ name: 'gratuit', type: 'number', label: 'Gratuit', defaultValue: 1, min: 0, max: 20 }, { name: 'pro', type: 'number', label: 'Pro', min: 0, max: 20 }, { name: 'premium', type: 'number', label: 'Premium', min: 0, max: 20 }] }],
+    },
     { type: 'row', fields: [price('boost7DZD', 'Boost 7 jours (DA)'), price('boost7EUR', 'Boost 7 jours (€)')] },
     { type: 'row', fields: [price('projecteurDZD', 'Projecteur (DA)'), price('projecteurEUR', 'Projecteur (€)')] },
     { type: 'row', fields: [price('leadPack20DZD', 'Pack 20 demandes (DA)'), price('leadPack20EUR', 'Pack 20 demandes (€)')] },

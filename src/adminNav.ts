@@ -13,7 +13,7 @@ export const ADMIN_NAV: readonly { group: string; slugs: readonly string[] }[] =
   { group: 'Annonces', slugs: ['classifieds', 'classified-messages'] },
   { group: 'Accompagnement', slugs: ['demandes-accompagnement', 'packs', 'accompagnement'] },
   { group: 'Contenus', slugs: ['procedures', 'representations', 'platforms', 'pages', 'faqs', 'moments', 'media', 'translations'] },
-  { group: 'Membres et messages', slugs: ['members', 'submissions', 'contribution-photos', 'visitor-sessions'] },
+  { group: 'Membres et messages', slugs: ['members', 'submissions', 'fiche-messages', 'contribution-photos', 'visitor-sessions'] },
   { group: 'Professionnels', slugs: ['subscriptions', 'claims', 'claim-documents', 'leads', 'sponsorships', 'payments', 'pricing'] },
   { group: 'Communication', slugs: ['campaigns', 'subscribers', 'telegram-posts', 'rappels', 'bot-sessions'] },
   { group: 'Pilotage', slugs: ['depenses', 'ai-usage', 'metrics-daily', 'demandes-dev', 'savoir-faire', 'work-threads'] },

@@ -44,6 +44,7 @@ export const PARITY: Record<string, Parity> = {
   members: { exception: PRIVE },
   'mission-messages': { exception: PRIVE },
   'classified-messages': { exception: PRIVE },
+  'fiche-messages': { exception: PRIVE },
   'claim-documents': { exception: 'Pièces justificatives : examen humain dans /admin, décision par decider_revendication.' },
   'provider-documents': { exception: 'Pièces justificatives : examen humain dans /admin.' },
   'contribution-photos': { exception: 'Photos à contrôler visuellement dans /admin.' },

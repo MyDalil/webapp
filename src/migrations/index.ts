@@ -85,6 +85,7 @@ import * as migration_20261205_225619_colonne_vertebrale from './20261205_225619
 import * as migration_20261205_230133_commandes_orchestrateur from './20261205_230133_commandes_orchestrateur';
 import * as migration_20261207_185638_test_newsletter_adresses from './20261207_185638_test_newsletter_adresses';
 import * as migration_20261207_190442_confirmations_gardees from './20261207_190442_confirmations_gardees';
+import * as migration_20261211_080630_dashboards_compte_pro from './20261211_080630_dashboards_compte_pro';
 
 export const migrations = [
   {
@@ -520,6 +521,11 @@ export const migrations = [
   {
     up: migration_20261207_190442_confirmations_gardees.up,
     down: migration_20261207_190442_confirmations_gardees.down,
-    name: '20261207_190442_confirmations_gardees'
+    name: '20261207_190442_confirmations_gardees',
+  },
+  {
+    up: migration_20261211_080630_dashboards_compte_pro.up,
+    down: migration_20261211_080630_dashboards_compte_pro.down,
+    name: '20261211_080630_dashboards_compte_pro'
   },
 ];

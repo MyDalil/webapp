@@ -92,6 +92,7 @@ export interface Config {
     translations: Translation;
     members: Member;
     submissions: Submission;
+    'fiche-messages': FicheMessage;
     'contribution-photos': ContributionPhoto;
     'visitor-sessions': VisitorSession;
     subscriptions: Subscription;
@@ -153,6 +154,7 @@ export interface Config {
     translations: TranslationsSelect<false> | TranslationsSelect<true>;
     members: MembersSelect<false> | MembersSelect<true>;
     submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
+    'fiche-messages': FicheMessagesSelect<false> | FicheMessagesSelect<true>;
     'contribution-photos': ContributionPhotosSelect<false> | ContributionPhotosSelect<true>;
     'visitor-sessions': VisitorSessionsSelect<false> | VisitorSessionsSelect<true>;
     subscriptions: SubscriptionsSelect<false> | SubscriptionsSelect<true>;
@@ -405,6 +407,27 @@ export interface Place {
   instagram?: string | null;
   facebook?: string | null;
   languages?: ('ar' | 'kab' | 'fr' | 'en')[] | null;
+  specialHours?:
+    | {
+        kind: 'ramadan' | 'feries' | 'evenements';
+        from: string;
+        to: string;
+        closed?: boolean | null;
+        /**
+         * HH:MM
+         */
+        open?: string | null;
+        /**
+         * HH:MM
+         */
+        close?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Les clients écrivent à l’établissement depuis la fiche ; la conversation reste dans DALIL.
+   */
+  messagingEnabled?: boolean | null;
   hours?:
     | {
         /**
@@ -864,6 +887,10 @@ export interface Practitioner {
     | 'naturopathie'
   )[];
   photo?: (number | null) | Media;
+  /**
+   * La première sert de photo de couverture.
+   */
+  photos?: (number | Media)[] | null;
   bio?: string | null;
   languages?: ('ar' | 'kab' | 'fr' | 'en')[] | null;
   cabinetName?: string | null;
@@ -985,6 +1012,50 @@ export interface Practitioner {
         id?: string | null;
       }[]
     | null;
+  specialHours?:
+    | {
+        kind: 'ramadan' | 'feries' | 'evenements';
+        from: string;
+        to: string;
+        closed?: boolean | null;
+        /**
+         * HH:MM
+         */
+        open?: string | null;
+        /**
+         * HH:MM
+         */
+        close?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Le patient choisit le motif avant le créneau ; la durée du motif fixe celle du rendez-vous.
+   */
+  motifs?:
+    | {
+        name: string;
+        minutes: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Montrées au patient dans son rendez-vous et dans l’email de confirmation, pour les motifs choisis.
+   */
+  consignes?:
+    | {
+        text: string;
+        /**
+         * Vide = tous les motifs.
+         */
+        motifs?: string[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Un patient déjà reçu (rendez-vous honoré) peut envoyer une demande au praticien. Ni discussion, ni consultation.
+   */
+  acceptsPatientRequests?: boolean | null;
   identityVerified?: boolean | null;
   verifiedAt?: string | null;
   verifiedBy?: string | null;
@@ -1027,6 +1098,16 @@ export interface Appointment {
   mode: 'cabinet' | 'visio';
   status: 'confirmed' | 'cancelled' | 'completed' | 'no_show';
   reason?: string | null;
+  motif?: string | null;
+  /**
+   * Vide = le titulaire du compte ; sinon le prénom d’un proche.
+   */
+  forName?: string | null;
+  /**
+   * Le patient est prévenu par email si un créneau plus tôt se libère.
+   */
+  waitlist?: boolean | null;
+  waitlistNotifiedAt?: string | null;
   cancelledBy?: ('patient' | 'practitioner' | 'staff') | null;
   cancelReason?: string | null;
   /**
@@ -1051,6 +1132,14 @@ export interface Provider {
   displayName: string;
   gender?: ('femme' | 'homme') | null;
   photo?: (number | null) | Media;
+  /**
+   * La première sert de photo de couverture.
+   */
+  photos?: (number | Media)[] | null;
+  /**
+   * Les clients écrivent au prestataire dans DALIL.
+   */
+  messagingEnabled?: boolean | null;
   bio?: string | null;
   languages?: ('ar' | 'kab' | 'fr' | 'en')[] | null;
   clientele: 'all' | 'women' | 'men';
@@ -1315,6 +1404,23 @@ export interface Provider {
         from: string;
         to: string;
         note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  specialHours?:
+    | {
+        kind: 'ramadan' | 'feries' | 'evenements';
+        from: string;
+        to: string;
+        closed?: boolean | null;
+        /**
+         * HH:MM
+         */
+        open?: string | null;
+        /**
+         * HH:MM
+         */
+        close?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1984,9 +2090,6 @@ export interface Submission {
    */
   reply?: string | null;
   internalNote?: string | null;
-  /**
-   * Réponses de l’équipe depuis la boîte unique : date, auteur, texte, état d’envoi.
-   */
   thread?:
     | {
         [k: string]: unknown;
@@ -1997,6 +2100,21 @@ export interface Submission {
     | boolean
     | null;
   externalId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fiche-messages".
+ */
+export interface FicheMessage {
+  id: number;
+  targetCollection: 'practitioners' | 'places';
+  targetId: string;
+  member: number | Member;
+  from: 'member' | 'pro' | 'system';
+  readAt?: string | null;
+  body: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -2787,6 +2905,10 @@ export interface PayloadLockedDocument {
         value: number | Submission;
       } | null)
     | ({
+        relationTo: 'fiche-messages';
+        value: number | FicheMessage;
+      } | null)
+    | ({
         relationTo: 'contribution-photos';
         value: number | ContributionPhoto;
       } | null)
@@ -2991,6 +3113,18 @@ export interface PlacesSelect<T extends boolean = true> {
   instagram?: T;
   facebook?: T;
   languages?: T;
+  specialHours?:
+    | T
+    | {
+        kind?: T;
+        from?: T;
+        to?: T;
+        closed?: T;
+        open?: T;
+        close?: T;
+        id?: T;
+      };
+  messagingEnabled?: T;
   hours?:
     | T
     | {
@@ -3116,6 +3250,7 @@ export interface PractitionersSelect<T extends boolean = true> {
   title?: T;
   specialties?: T;
   photo?: T;
+  photos?: T;
   bio?: T;
   languages?: T;
   cabinetName?: T;
@@ -3150,6 +3285,32 @@ export interface PractitionersSelect<T extends boolean = true> {
         note?: T;
         id?: T;
       };
+  specialHours?:
+    | T
+    | {
+        kind?: T;
+        from?: T;
+        to?: T;
+        closed?: T;
+        open?: T;
+        close?: T;
+        id?: T;
+      };
+  motifs?:
+    | T
+    | {
+        name?: T;
+        minutes?: T;
+        id?: T;
+      };
+  consignes?:
+    | T
+    | {
+        text?: T;
+        motifs?: T;
+        id?: T;
+      };
+  acceptsPatientRequests?: T;
   identityVerified?: T;
   verifiedAt?: T;
   verifiedBy?: T;
@@ -3182,6 +3343,10 @@ export interface AppointmentsSelect<T extends boolean = true> {
   mode?: T;
   status?: T;
   reason?: T;
+  motif?: T;
+  forName?: T;
+  waitlist?: T;
+  waitlistNotifiedAt?: T;
   cancelledBy?: T;
   cancelReason?: T;
   videoUrl?: T;
@@ -3199,6 +3364,8 @@ export interface ProvidersSelect<T extends boolean = true> {
   displayName?: T;
   gender?: T;
   photo?: T;
+  photos?: T;
+  messagingEnabled?: T;
   bio?: T;
   languages?: T;
   clientele?: T;
@@ -3238,6 +3405,17 @@ export interface ProvidersSelect<T extends boolean = true> {
         from?: T;
         to?: T;
         note?: T;
+        id?: T;
+      };
+  specialHours?:
+    | T
+    | {
+        kind?: T;
+        from?: T;
+        to?: T;
+        closed?: T;
+        open?: T;
+        close?: T;
         id?: T;
       };
   identityVerified?: T;
@@ -3756,6 +3934,20 @@ export interface SubmissionsSelect<T extends boolean = true> {
   internalNote?: T;
   thread?: T;
   externalId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fiche-messages_select".
+ */
+export interface FicheMessagesSelect<T extends boolean = true> {
+  targetCollection?: T;
+  targetId?: T;
+  member?: T;
+  from?: T;
+  readAt?: T;
+  body?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4351,6 +4543,14 @@ export interface Pricing {
       }[]
     | null;
   /**
+   * Nombre de photos par formule. Vide = sans limite de formule (20 au plus).
+   */
+  photoQuota?: {
+    gratuit?: number | null;
+    pro?: number | null;
+    premium?: number | null;
+  };
+  /**
    * Vide = « Tarif sur demande » sur le site.
    */
   boost7DZD?: number | null;
@@ -4465,6 +4665,13 @@ export interface PricingSelect<T extends boolean = true> {
         monthlyEUR?: T;
         features?: T;
         id?: T;
+      };
+  photoQuota?:
+    | T
+    | {
+        gratuit?: T;
+        pro?: T;
+        premium?: T;
       };
   boost7DZD?: T;
   boost7EUR?: T;

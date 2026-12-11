@@ -1,3 +1,4 @@
+import { specialHoursField } from '@/platform/referentiel/horaires'
 import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidateLangs } from '@/platform/revalidate'
 import { contactField, guardPublication, keepPublishedBase, markTechnicalUpdate, isAdmin, isAdminField, isStaff, isStaffField, publishedOrStaff } from '@/platform/access'
@@ -193,6 +194,8 @@ export const Places: CollectionConfig = {
               ],
             },
             { name: 'languages', type: 'select', hasMany: true, label: 'Langues parlées sur place', options: LANGUAGES.map((l) => ({ ...l })) },
+            specialHoursField(),
+            { name: 'messagingEnabled', type: 'checkbox', label: 'Messagerie', defaultValue: false, admin: { description: 'Les clients écrivent à l’établissement depuis la fiche ; la conversation reste dans DALIL.' } },
             {
               name: 'hours',
               type: 'array',
