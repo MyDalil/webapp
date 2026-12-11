@@ -47,7 +47,7 @@ export async function ficheMessages(target: FicheTarget, memberId: number, viewe
 /** Nouveau message ; email au destinataire (si `notify`). */
 export async function postFicheMessage(input: { target: FicheTarget; memberId: number; from: 'member' | 'pro'; body: string; notify?: { to: string; ficheName: string; href: string } | null }) {
   const body = input.body.replace(/\s+\n/g, '\n').trim().slice(0, 2000)
-  if (!body) return { error: 'Écrivez votre message.', status: 400 }
+  if (!body) return { error: 'Écrivez votre message.' as string, status: 400 }
   const p = await getPayload()
   const doc = await p.create({ collection: 'fiche-messages' as never, data: { targetCollection: input.target.collection, targetId: String(input.target.id), member: input.memberId, from: input.from, body } as never, overrideAccess: true })
   if (input.notify) await ficheMessageMail(input.notify.to, input.notify.ficheName, input.notify.href).catch(() => {})

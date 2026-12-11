@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
@@ -134,6 +135,7 @@ export default async function PlacePage({ params }: Props) {
   return (
     <div className="pl">
       <JsonLd data={jsonLd} />
+      <HistoryBeacon k="view" text={p.name} />
       <nav className="pl-crumbs" aria-label="Fil d’Ariane">
         <Link href="/annuaire">Annuaire</Link> › <Link href={`/annuaire/${p.sector}`}>{sectorTitle(p.sector)}</Link>
         {sector?.categories.includes(p.category) && (

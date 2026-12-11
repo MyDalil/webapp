@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
@@ -108,6 +109,7 @@ async function Practitioner({ params }: Props) {
   return (
     <div className="pl">
       <JsonLd data={jsonLd} />
+      <HistoryBeacon k="view" text={p.name} />
       <nav className="pl-crumbs" aria-label="Fil d’Ariane">
         <Link href="/praticiens">Praticiens</Link>
         {first && (

@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -144,6 +145,7 @@ async function ProviderPage({ params }: Props) {
   return (
     <div className="pl">
       <JsonLd data={jsonLd} />
+      <HistoryBeacon k="view" text={p.displayName} />
       <nav className="pl-crumbs" aria-label="Fil d’Ariane">
         <Link href="/services">Services</Link>
         {p.categories?.[0] && (

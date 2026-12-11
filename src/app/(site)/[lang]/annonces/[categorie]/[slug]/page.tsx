@@ -1,3 +1,4 @@
+import { HistoryBeacon } from '@/modules/membres/ui'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -65,6 +66,7 @@ async function AnnoncePage({ params }: Props) {
   return (
     <div className="praticien-page container classified-page">
       {jsonLd && <JsonLd data={jsonLd} />}
+      <HistoryBeacon k="view" text={a.title} />
       <Link className="back-link" href={back}>
         ← {categoryLabel(a.category)}
       </Link>
