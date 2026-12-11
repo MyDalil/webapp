@@ -54,8 +54,9 @@ export async function postFicheMessage(input: { target: FicheTarget; memberId: n
   return { ok: true as const, id: (doc as { id: number }).id }
 }
 
+/** Texte réduit à l’utile (décision de Rad, 11 déc. 2026) : titre et bouton repris des emails de messages existants (annonces, services). */
 export const ficheMessageMail = (to: string, ficheName: string, href: string) =>
-  send(to, `Nouveau message — ${ficheName}`, layout('Vous avez reçu un nouveau message.', `<p>Un nouveau message vous attend dans DALIL au sujet de <b>${esc(ficheName)}</b>.</p><p>Les échanges restent dans DALIL.</p>`, { label: 'Lire le message', href: `${SITE}${href}` }))
+  send(to, `Nouveau message — ${ficheName}`, layout('Vous avez un nouveau message.', `<p>Un nouveau message vous attend dans DALIL au sujet de <b>${esc(ficheName)}</b>.</p>`, { label: 'Lire le message', href: `${SITE}${href}` }))
 
 /** Suppression du compte : ses messages de fiche. */
 export async function deleteFicheMessages(memberId: number) {

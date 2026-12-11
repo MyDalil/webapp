@@ -66,14 +66,10 @@ export const bookingReminder = (p: Mail, r: Rdv, idempotencyKey?: string) =>
     { idempotencyKey, ...ics(r) },
   )
 
-/** Liste d’attente (règle Doctolib) : un créneau plus tôt s’est libéré chez le praticien. Nouveau texte, à valider par Rad. */
+/** Liste d’attente (règle Doctolib) : un créneau plus tôt s’est libéré chez le praticien. Texte réduit à l’utile (décision de Rad, 11 déc. 2026). */
 export const waitlistSlotFreed = (p: Mail, r: { practitionerName: string; slug: string; demo?: boolean }) =>
   send(
     p.to,
     `${r.demo ? '[Démonstration] ' : ''}Un créneau s’est libéré — ${r.practitionerName}`,
-    layout(
-      `Un créneau s’est libéré${p.firstName ? `, ${esc(p.firstName)}` : ''}.`,
-      `<p>Un rendez-vous plus tôt que le vôtre vient de se libérer chez <b>${esc(r.practitionerName)}</b>.</p><p>Premier arrivé, premier servi. Votre rendez-vous actuel reste réservé tant que vous ne le déplacez pas.</p>`,
-      { label: 'Voir les créneaux', href: `${SITE}/praticiens/${r.slug}` },
-    ),
+    layout(`Un créneau s’est libéré${p.firstName ? `, ${esc(p.firstName)}` : ''}.`, `<p>Un rendez-vous plus tôt que le vôtre vient de se libérer chez <b>${esc(r.practitionerName)}</b>.</p>`, { label: 'Voir les créneaux', href: `${SITE}/praticiens/${r.slug}` }),
   )
