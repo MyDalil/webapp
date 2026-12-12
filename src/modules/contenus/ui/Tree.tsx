@@ -3,6 +3,15 @@ import Link from '@/platform/ui/Link'
 import type { Node } from '../content'
 import { ISLANDS } from './islands'
 
+// Corriger aussi les versions historiques déjà publiées dans le CMS, sans réécrire leurs autres textes.
+const legacyText = new Map([
+  ['Guide & Installation Algérie', 'DALIL'],
+  ['Connectez-vous avec ChatGPT avant l’envoi. Les justificatifs resteront privés.', 'Connectez-vous à DALIL avec le code reçu par email avant l’envoi. Vos justificatifs restent privés.'],
+  ['CANDIDATURE RÉELLE', 'Candidature professionnelle'],
+  ['Être informé de l’ouverture', 'Recevoir les actualités professionnelles'],
+  ['RECEVOIR LES PROCHAINES OUVERTURES', 'Newsletter professionnelle'],
+])
+
 /** Rend un arbre de contenu extrait du prototype (voir scripts/extract-content.py). */
 export function Tree({ nodes, overrides }: { nodes: Node[]; overrides?: Record<string, Record<string, unknown>> }) {
   return <>{nodes.map((n, i) => render(n, i, overrides))}</>
@@ -11,7 +20,7 @@ export function Tree({ nodes, overrides }: { nodes: Node[]; overrides?: Record<s
 function render(n: Node, key: number, overrides?: Record<string, Record<string, unknown>>): ReactNode {
   if (n === null || n === undefined) return null
   if (typeof n === 'number') return n
-  if (typeof n === 'string') return n === 'Guide & Installation Algérie' ? 'DALIL' : n
+  if (typeof n === 'string') return legacyText.get(n) ?? n
   if (!Array.isArray(n)) return null
   const kids = (list: Node[]) => list.map((c, i) => render(c, i, overrides))
   if (n[0] === 'el') {

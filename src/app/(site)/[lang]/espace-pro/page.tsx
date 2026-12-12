@@ -8,6 +8,7 @@ import { myProvider } from '@/modules/services'
 import { ProviderSpace } from '@/modules/services/ui'
 import { myKits, proDashboard } from '@/modules/pros'
 import { ProBoard } from '@/modules/pros/ui'
+import { NavIcon } from '@/platform/shell/NavIcon'
 import { isLang } from '@/platform/i18n'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { ProEspace } from '@/modules/pros/ui'
@@ -44,7 +45,7 @@ export default async function ProPage({ params, searchParams }: { params: Promis
   return (
     <section className="auth-page container account-page">
       <p className="eyebrow">Espace professionnel</p>
-      <h1>{space === 'services' ? 'Vos demandes et votre fiche.' : space === 'praticien' ? 'Votre agenda et votre fiche.' : 'Quelle est votre activité ?'}</h1>
+      <h1>{space === 'services' ? 'Vos demandes et votre fiche.' : space === 'praticien' ? 'Votre agenda et votre fiche.' : 'Quelle est votre activité ?'}</h1>
       {!m._verified ? (
         <p className="auth-msg error">Confirmez votre adresse email ({m.email}) pour activer votre espace professionnel.</p>
       ) : !space ? (
@@ -53,13 +54,13 @@ export default async function ProPage({ params, searchParams }: { params: Promis
         <div className="auth-choice">
           {(Object.keys(SPACES) as (keyof typeof SPACES)[]).map((k) => (
             <Link key={k} className="auth-card" href={`/espace-pro?espace=${k}`}>
-              <span className="auth-card-kicker">Je suis</span>
+              <span className="activity-icon"><NavIcon name={k === 'services' ? 'wrench' : 'health'} /></span>
               <b>{SPACES[k].label}</b>
               <span>{SPACES[k].lead}</span>
             </Link>
           ))}
           <Link className="auth-card" href="/inscrire">
-            <span className="auth-card-kicker">Je suis</span>
+            <span className="activity-icon"><NavIcon name="building" /></span>
             <b>Autre établissement</b>
             <span>Restaurant, commerce, école, hôtel, agence…</span>
           </Link>
