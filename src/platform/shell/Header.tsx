@@ -202,6 +202,9 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
                 onClick={() => setMenu(menu === r.key ? null : r.key)}
                 onPointerEnter={(e) => hoverOpen(r.key, e)}
               >
+                <svg className="rubric-symbol" viewBox="0 0 24 24" aria-hidden="true" style={{ color: ICON_TONE[r.key] }}>
+                  <path d={SHEET[r.key].icon} />
+                </svg>
                 {r.label}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="m4 6 4 4 4-4" />
@@ -245,6 +248,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
 
         <div className="header-actions">
           {search}
+          <span id="mobile-assistant" />
           <WilayaPicker lang={lang} open={menu === 'wilaya'} onToggle={(o) => setMenu(o ? 'wilaya' : null)} />
           <div className="utility-wrap">
             <button className="icon-button flag-button" type="button" data-menu-trigger="language" aria-label={t.changeLang} aria-expanded={menu === 'language'} onClick={() => setMenu(menu === 'language' ? null : 'language')}>

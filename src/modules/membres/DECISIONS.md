@@ -13,3 +13,8 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - 2026-12-11 — Mes listes complètes (décision de Rad) : ouvrir une liste (la grille des favoris montre ses fiches), ajouter une fiche depuis la grille (« Ajouter à une liste »), « Retirer de cette liste », « Renommer », « Supprimer cette liste » (les favoris restent). Données inchangées (`session.ts › state.collections / items`), `/api/collections` gagne PATCH (renommer). Libellés repris de l’ancien espace membre.
 - 2026-12-11 — tableau de bord particulier en anglais et en arabe : libellés par `t()`, dates dans la langue de la page (`mon-compte/espace.ts`, sans état partagé entre requêtes) ; voir `platform/DECISIONS.md`.
 - 2026-12-12 — adresse d’un compte de l’équipe (`users`) saisie dans la connexion publique, sans compte public : aucun code, email avec le lien vers `/admin/login`, réponse identique à un envoi de code (l’écran ne révèle pas les adresses de l’équipe) ; `completeSignup` refuse l’inscription (409). Raison : Saïd a saisi son adresse dans « Compte » et allait créer un compte public en double. Demande de Rad. Test : `otp.test.ts`.
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+Éviter de révéler le statut du compte à l’envoi. En cas de refus de la messagerie, ne pas annoncer un code envoyé. Un ticket déjà consommé ne doit pas reconnecter le membre. Garder les contrôles de preuve et de débit.

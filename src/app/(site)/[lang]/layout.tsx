@@ -11,6 +11,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-500.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
 import '@/styles/legacy.css'
+import '@/styles/tokens.css'
 import '@/styles/mockup.css'
 import '@/styles/site.css'
 import '@/styles/experience.css'
@@ -26,6 +27,7 @@ import '@/styles/recherche.css'
 import '@/styles/epure.css'
 import '@/styles/v1.css'
 import '@/styles/dashboard.css'
+import '@/styles/public.css'
 import { Header } from '@/platform/shell/Header'
 import { Assistant } from '@/modules/recherche/ui'
 import { LoginDialog } from '@/platform/shell/LoginDialog'
@@ -58,7 +60,7 @@ const metadata: Metadata = {
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fbfaf7' },
+    { media: '(prefers-color-scheme: light)', color: '#e8f0eb' },
     { media: '(prefers-color-scheme: dark)', color: '#07140f' },
   ],
 }
@@ -86,7 +88,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const { lang } = await params
   if (!isLang(lang)) notFound()
   return (
-    <html lang={lang} dir={lang === 'ar' ? 'rtl' : undefined} data-theme="light" suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'ar' ? 'rtl' : undefined} data-scroll-behavior="smooth" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
@@ -99,6 +101,7 @@ export default async function SiteLayout({ children, params }: { children: React
           <main id="app" tabIndex={-1}>
             {children}
           </main>
+          <JoinCircle />
           <div className="legacy site-footer-wrap">
             <Tree nodes={[footerFor(lang)]} />
           </div>
@@ -106,7 +109,6 @@ export default async function SiteLayout({ children, params }: { children: React
           <Toast />
           <Motion />
           <LazyBackgrounds />
-          <JoinCircle />
           <LoginDialog />
           <ServiceWorker />
         </LangProvider>

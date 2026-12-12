@@ -1,3 +1,11 @@
+# Reprise — 12 décembre 2026, parcours du lancement
+
+- Branche `fix/parcours-lancement-1212`, base vérifiée `origin/preview` 280a8c7, référence `main` 27e486f. Dix parcours simulés en lecture sur www.mydalil.com. Pas de compte ni d’écriture métier en production.
+- Correctifs proposés pour la carte sans WebGL2, les résultats santé, les exemples d’annonces, les raccourcis et les libellés, les états d’erreur de connexion et la cohérence de l’interface publique avec les comptes. Voir les décisions de chaque module.
+- Vérifications locales réussies avec PostgreSQL et PostGIS isolés, télémétrie Payload coupée temporairement. `pnpm check`, build, 852 tests Vitest, lint sans erreur (1 338 avertissements). Sur base neuve migrée et indexée, Playwright lancement, membre, pro et tableaux de bord (21 réussis, doublon mobile des tableaux ignoré par conception), puis formulaires (1 réussi). Deux profils par code email avec boîte locale, reconnexion et retour au dépôt validés séparément. 12 pages à 320, 375, 768 et 1 440 px sans débordement horizontal du document.
+- Les répétitions sur la première base locale ont déclenché des 429. Conserver les protections. Les tests de données préparées utilisent la configuration CI sans prestataire mail. Le test du code email utilise un récepteur isolé distinct.
+- Reste à contrôler la CI de la PR, le rendu des cartes avec accélération graphique, les langues sur les pages de détail et le parcours email réel sous contrôle humain. Vérifier les changements déjà présents en Preview et attendre la validation avant fusion. Aucun déploiement de production effectué.
+
 # Reprise — 12 décembre 2026 (connexion de Saïd)
 
 - Constat : compte `users` de Saïd verrouillé sur la base preview (`dalil-db`, 8 essais ratés, verrou expiré). Compteur remis à zéro par SQL (`login_attempts = 0`, `lock_until = NULL`, id 1). La production a sa propre base, non touchée.

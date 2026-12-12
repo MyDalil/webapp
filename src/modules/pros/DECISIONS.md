@@ -33,3 +33,8 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - 2026-12-11 — demandes reçues par un établissement (`leads`) : le propriétaire de la fiche règle l’état Nouveau / Transmis / Traité depuis Activité (`setLeadStatus`, `fichePro.ts` ; route `/api/pro/demandes`) ; « Indésirable » reste à l’équipe (/admin). Une route `/api/leads/[id]` n’est pas utilisée : elle masquerait le REST de Payload dont /admin se sert.
 - 2026-12-11 — Ma fiche › Prestations : « Ajouter une prestation » (Activité par catégorie, Tarif, Prix (DA), Unité du forfait, Durée indicative), mêmes champs et même enregistrement que le parcours d’inscription (`PUT /api/pro/prestataire` → `saveMyProvider`, hooks de `providers`) ; l’ancien parcours `/espace-pro?espace=services` n’est plus nécessaire pour cela.
 - 2026-12-11 — libellés de l’espace pro en anglais et en arabe : `tr()` côté serveur (`espace-pro/pro.ts`), `t()` côté client, libellés de « À ne pas oublier » marqués `L()` dans `ficheRules.ts` (voir `platform/DECISIONS.md`).
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+Reprendre le style des comptes sur les choix d’activité. Maintenir la distinction entre dossier de vérification, publication et abonnement.

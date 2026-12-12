@@ -4,15 +4,15 @@
  * html[data-theme="dark"]. Mobile (≤ 760 px) = variante « compact » des maquettes.
  */
 .db {
-  --bg: #e8f0eb; --card: #fff; --cardline: transparent; --row: #f4f8f5; --line: #dbe6df; --text: #14201b; --muted: #5d6a64; --ink: #0d1c16; --onink: #fff;
-  --green: #006b3c; --chip: #fff; --rail: #0d1c16; --track: rgba(20, 32, 27, .1); --danger: #b42318; --dangerbg: #fdecea;
+  --bg: var(--dalil-bg); --card: var(--dalil-card); --cardline: var(--dalil-cardline); --row: var(--dalil-row); --line: var(--dalil-line); --text: var(--dalil-text); --muted: var(--dalil-muted); --ink: var(--dalil-ink); --onink: var(--dalil-onink);
+  --green: var(--dalil-green); --chip: #fff; --rail: #0d1c16; --track: rgba(20, 32, 27, .1); --danger: #b42318; --dangerbg: #fdecea;
   --sante: #dfe9ff; --services: #ede6ff; --annonces: #fde5f0; --decouvrir: #ffeadb; --pratique: #fff3c9; --musulmane: #dcf4e7;
   --c-sante: #2F6BFF; --c-services: #7C3AED; --c-annonces: #DB2777; --c-musulmane: #0F9D58; --c-decouvrir: #EA580C; --c-vivre: #CA8A04;
   min-height: 100vh; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45;
 }
 html[data-theme="dark"] .db {
-  --bg: #07140f; --card: #0d1c16; --cardline: #1f3a2f; --row: #0a1712; --line: #1f3a2f; --text: #f2f7f4; --muted: #a8b7af; --ink: #38d181; --onink: #07140f;
-  --green: #38d181; --chip: #0a1712; --rail: #030b08; --track: rgba(255, 255, 255, .12); --danger: #ff8a80; --dangerbg: #2a1210;
+  --bg: var(--dalil-bg); --card: var(--dalil-card); --cardline: var(--dalil-cardline); --row: var(--dalil-row); --line: var(--dalil-line); --text: var(--dalil-text); --muted: var(--dalil-muted); --ink: var(--dalil-ink); --onink: var(--dalil-onink);
+  --green: var(--dalil-green); --chip: #0a1712; --rail: #030b08; --track: rgba(255, 255, 255, .12); --danger: #ff8a80; --dangerbg: #2a1210;
   --sante: #15264a; --services: #241a42; --annonces: #3b1629; --decouvrir: #3a2213; --pratique: #332a0b; --musulmane: #0f3424;
 }
 /* La coque du tableau de bord remplace l’en-tête, le pied de page et la bulle d’inscription du site. */

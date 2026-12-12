@@ -13,11 +13,18 @@ type Step = 'email' | 'code' | 'profile'
 async function api(url: string, body: unknown, method = 'POST', headers: Record<string, string> = { 'content-type': 'application/json' }) {
   const r = await fetch(url, { method, headers, credentials: 'include', body: JSON.stringify(body) })
   const data = await r.json().catch(() => ({}))
-  return { ok: r.ok, data }
+  return { ok: r.ok, status: r.status, data: data ?? {} }
 }
 const errorOf = (d: { error?: string; errors?: { message?: string }[]; message?: string }) => d.error ?? d.errors?.[0]?.message ?? d.message ?? 'Une erreur est survenue.'
-const otp = async (body: Record<string, unknown>) =>
-  api('/api/members/otp', body, 'POST', body.action === 'send' ? await proofHeaders({ 'content-type': 'application/json' }) : undefined)
+async function otp(body: Record<string, unknown>) {
+  try {
+    const response = await api('/api/members/otp', body, 'POST', body.action === 'send' ? await proofHeaders({ 'content-type': 'application/json' }) : undefined)
+    if (!response.ok || (body.action === 'send' ? response.data?.challenge : response.data?.status === 'in' || response.data?.ticket)) return response
+  } catch {
+    // Une coupure ne doit pas laisser le bouton désactivé.
+  }
+  return { ok: false, status: 0, data: { error: 'Connexion interrompue. Vérifiez votre réseau et réessayez.' } }
+}
 
 /** Brouillon de connexion gardé dans l’onglet : un retour arrière ne fait rien retaper (jamais le code lui-même). */
 const DRAFT = 'dalil-auth-brouillon'
@@ -131,7 +138,14 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
     setMsg(null)
     const r = await otp({ action: 'complete', ticket, kind, ...who })
     setBusy(false)
-    if (!r.ok) return setMsg({ type: 'error', text: errorOf(r.data) })
+    if (!r.ok) {
+      if (r.data?.error && [409, 410].includes(r.status)) {
+        setTicket('')
+        setChallenge('')
+        setStep('email')
+      }
+      return setMsg({ type: 'error', text: errorOf(r.data) })
+    }
     done(kind)
   }
 
@@ -173,7 +187,7 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
           }}
         >
           <p className="otp-sent">
-            Code envoyé à <b>{email}</b>.{' '}
+            Consultez votre messagerie à l’adresse <b>{email}</b>.{' '}
             <button type="button" className="auth-link" onClick={() => (setStep('email'), setMsg(null))}>
               Modifier
             </button>
@@ -205,7 +219,7 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
             </span>
           </label>
           <MailboxLinks email={email} />
-          <small id="otp-help">Vérifiez aussi le dossier « Indésirables ». Le code est valable 10 minutes.</small>
+          <small id="otp-help">Le code est valable 10 minutes. Vérifiez les indésirables. Membre de l’équipe ? Suivez le lien reçu par email.</small>
           <button className="button primary auth-submit" disabled={busy || code.length !== 6}>
             {busy ? 'Vérification…' : 'Valider'}
           </button>

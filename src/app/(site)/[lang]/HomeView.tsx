@@ -46,7 +46,7 @@ const ANNONCE_PHOTO: Record<string, PhotoKey> = { immobilier: 'alger-ville', emp
 export async function HomeView({ lang }: { lang: Lang }) {
   const T = HOME_T[lang]
   const cat = (c: string) => categoryLabel(c, lang)
-  const [{ top, cities }, all, destination, counts, latest, classified] = await Promise.all([
+  const [{ top, cities }, all, destination, counts, ads, classified] = await Promise.all([
     getShowcase(),
     getPlaces(),
     getFeaturedDestination(),
@@ -54,6 +54,7 @@ export async function HomeView({ lang }: { lang: Lang }) {
     searchClassifieds({}, 12),
     classifiedCounts(),
   ])
+  const latest = ads.some((a) => !a.example) ? ads.filter((a) => !a.example) : ads
   const inSectors = (sectors: string[]) => sectors.reduce((n, x) => n + (counts.sector[x] ?? 0), 0)
   // Photo propre à la fiche (pas la photo de repli de sa ville), seule admise dans le diaporama et les portes.
   const own = (p: PlaceCard) =>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useLangRouter } from '@/platform/ui/lang'
 import { toast } from '@/platform/shell/toast'
 import { preferredLang, startDictation, type Dictation, type DictationLang } from '@/platform/ui/speech'
@@ -44,6 +45,8 @@ export function Assistant() {
   const router = useLangRouter()
   const path = usePath()
   const A = ASSIST[useLang()]
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('mobile-assistant')) }, [path])
   const [expanded, setExpanded] = useState(false)
   const [text, setText] = useState('')
   const [lang, setLang] = useState<DictationLang>('fr-FR')
@@ -72,7 +75,7 @@ export function Assistant() {
   const [tucked, setTucked] = useState(false)
   const visibleBars = useRef<Element[]>([])
   // Fiches détaillées : l’assistant se replie en bouton rond pour ne jamais masquer le contenu (crédits photo).
-  const compact = /^\/(adresses|prestataires|missions)\/|^\/praticiens\/[^/]+|^\/annonces\/[^/]+\/[^/]+|^\/guides\/[^/]+/.test(path ?? '')
+  const compact = /^\/(adresses|prestataires|missions|praticiens|services|annonces|annuaire|guides|professionnels|connexion|demarches)(\/|$)/.test(path ?? '')
   useEffect(() => {
     setTucked(false)
     // Une seule barre visible à la fois : tant qu’une barre de recherche de la page est à l’écran, la barre DALIL se replie en bouton ✦.
@@ -222,6 +225,11 @@ export function Assistant() {
 
   return (
     <div className={`assistant-dock ${expanded ? 'expanded' : ''} ${compact || (tucked && !expanded && !text && !panel) ? 'is-compact' : ''}`}>
+      {slot && createPortal(
+        <button type="button" className="icon-button" aria-label={A.open} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <Icon name="chat" />
+        </button>, slot,
+      )}
       <button className="assistant-orb" type="button" aria-label={A.open} onClick={openOrb}>
         <Icon name="chat" />
       </button>

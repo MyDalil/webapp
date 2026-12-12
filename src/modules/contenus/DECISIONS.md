@@ -34,3 +34,8 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - Maquette : https://claude.ai/artifact/WydWifCueg4g656ZNRsh9r
 - 2026-11-19 — pied de page refait sur la maquette validée par Rad : marque + phrase d’accueil + canal Telegram (affiché seulement si `NEXT_PUBLIC_TELEGRAM_CHANNEL_URL` est renseignée), colonnes Rubriques (six univers du menu, pictogrammes en couleur), Professionnels, Confiance, Informations légales ; langues (même page) en bas. Newsletter retirée du pied de page (bloc de l’accueil conservé). « Revendiquer ma fiche » absent : pas de page générale, la revendication se fait depuis chaque fiche.
 - 2026-11-19 — mentions légales réécrites selon la loi 18-07 modifiée par la loi 25-11 : champs société laissés en blanc (« — ») jusqu’à réception des informations (raison sociale, RC, NIF, NIS, directeur de la publication, DPD, déclaration et autorisation de transfert ANPDP) ; hébergeurs réels (Vercel, Neon Francfort, Vercel Blob, Resend, Gandi) — l’ancienne mention « Cloudflare via ChatGPT Sites » était fausse. Nouvelle page /securite et `/.well-known/security.txt` (contact salam@mydalil.com).
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+Corriger à l’affichage les formulations historiques du formulaire professionnel et de la newsletter. Aucune réécriture en base. À préserver lors de la prochaine édition des contenus.

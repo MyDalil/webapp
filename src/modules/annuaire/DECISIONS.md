@@ -115,3 +115,8 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 
 - 2026-12-11 (Rad) — appliquer le prototype carte urbaine validé sur preview et main si coût et performances préservés. Même fournisseur OpenFreeMap, mêmes sources vectorielles, aucune dépendance ni requête serveur ajoutée. Bâtiments 2D, axes hiérarchisés, quatre icônes calculées localement, commerces progressifs au zoom. Conserver les lieux patrimoniaux et religieux, les langues, les repères exacts/approximatifs, clusters et itinéraires.
 - 2026-12-11 — fiche d’un établissement inscrit (compte rattaché) : téléphone et WhatsApp masqués sur la page publique (gardés en base) ; `specialHours` affichés sous les horaires ; `messagingEnabled` (désactivée par défaut) ouvre la messagerie sur la fiche. Vues par photo comptées dans `metrics_daily` (collection `media`).
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résultats. Le lien d’itinéraire du repli nécessite un point exact. Localiser les commandes principales et conserver la langue des liens.
