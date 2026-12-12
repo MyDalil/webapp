@@ -1,3 +1,11 @@
+# Reprise — 12 décembre 2026 (connexion de Saïd)
+
+- Constat : compte `users` de Saïd verrouillé sur la base preview (`dalil-db`, 8 essais ratés, verrou expiré). Compteur remis à zéro par SQL (`login_attempts = 0`, `lock_until = NULL`, id 1). La production a sa propre base, non touchée.
+- Constat : preview.mydalil.com est ouvert sans connexion Vercel (`ssoProtection.deploymentType = all_except_custom_domains`). Aucun réglage changé : décision de Rad attendue (protection « standard » + Saïd en siège Viewer gratuit de l’équipe Vercel).
+- Code (branche `fix/connexion-equipe`, base preview 5360bed) : `membres/otp.ts` — adresse de l’équipe dans la connexion publique → email avec lien `/admin/login`, aucun code, aucune inscription en double. Test `membres/otp.test.ts` (échoue sans le correctif, passe avec).
+- Vérifié : `pnpm check` OK ; Vitest `src/modules/membres/` (4 fichiers, 14 tests) OK. Non vérifié en local : build complet et Playwright (CI de la PR).
+- Prochaine action : CI verte → fusion vers preview → essai sur preview.mydalil.com/connexion avec une adresse de l’équipe ; `main` après le feu vert de Rad.
+
 # Reprise — 11 décembre 2026, soir (tableaux de bord : limites connues)
 
 - Demande de Rad (8 points, décidés par lui) sur les tableaux de bord de la PR #155. Branche `claude/dashboards-limites` (base preview fbf78a2), une seule PR vers `preview`, rien vers `main`.

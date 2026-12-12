@@ -74,7 +74,7 @@ Les métiers communiquent par leurs portes et par les hooks Payload (événement
 Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Cursor : même liste dans leur configuration). Serveurs officiels : Vercel, Neon, GitHub. Chaque agent n’utilise que ceux de son métier (moindre privilège) — voir la section « Accès » de chaque `AGENTS.md`.
 
 ## Infrastructure
-- GitHub `MyDalil/webapp` : `main` → www.mydalil.com ; `preview` → preview.mydalil.com (protégé par la connexion Vercel).
+- GitHub `MyDalil/webapp` : `main` → www.mydalil.com ; `preview` → preview.mydalil.com. Constat du 12 déc. 2026 : la protection Vercel du projet est réglée sur « toutes les adresses sauf les domaines personnalisés » ; seules les adresses `*.vercel.app` demandent la connexion Vercel, preview.mydalil.com est ouvert à tous (robots.txt bloque l’indexation, /admin exige un mot de passe). Changement de réglage en attente de la décision de Rad.
 - Vercel projet `mydalil`. Bases Neon : **production** = base de l’intégration Neon de Vercel (`DALIL_DATABASE_URL`, environnement Production) ; **preview** = projet `dalil-db` du compte Neon de Rad (`solitary-leaf-25852821`, Frankfurt, `DALIL_OWN_DATABASE_URL`, lue avant `DALIL_DATABASE_URL`). Le serveur MCP Neon des agents ne voit que `dalil-db` : jamais la production.
 - Vercel Blob `dalil-photos` (`BLOB_READ_WRITE_TOKEN`) ; Resend `RESEND_API_KEY` (domaine mydalil.com vérifié, eu-west-1).
 - Gandi : DNS + redirection salam@mydalil.com vers la boîte de l’équipe.
