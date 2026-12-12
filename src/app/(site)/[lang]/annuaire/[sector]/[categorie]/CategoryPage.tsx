@@ -1,4 +1,4 @@
-import type { Lang } from '@/platform/i18n'
+import { categoryLabel, sectorTitle, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
@@ -11,7 +11,7 @@ import { categoryBySlug, categoryPath, wilayaBySlug } from '@/platform/referenti
  * Page d’une catégorie de l’annuaire, nationale ou dans une wilaya (référencement : « Hôpitaux à Oran »).
  * Jamais vide (décision de Rad, 2026-10-26) : sans adresse ici, la catégorie dans tout le pays, puis la rubrique.
  */
-export async function CategoryPage({ sector, categorie, wilaya, lang }: { sector: string; categorie: string; wilaya?: string; lang?: Lang }) {
+export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: { sector: string; categorie: string; wilaya?: string; lang?: Lang }) {
   const found = categoryBySlug(sector, categorie)
   const w = wilaya ? wilayaBySlug(wilaya) : null
   if (!found || (wilaya && !w)) notFound()
@@ -25,23 +25,23 @@ export async function CategoryPage({ sector, categorie, wilaya, lang }: { sector
     <>
       <section className="page-intro container compact">
         <p className="eyebrow">
-          <Link href="/annuaire">Annuaire</Link> › <Link href={`/annuaire/${s.slug}`}>{s.title}</Link>
+          <Link href="/annuaire">{{ fr: 'Annuaire', en: 'Directory', ar: 'دليل العناوين' }[lang]}</Link> › <Link href={`/annuaire/${s.slug}`}>{sectorTitle(s.title, lang)}</Link>
           {w && (
             <>
               {' '}
-              › <Link href={categoryPath(s.slug, category)}>{category}</Link>
+              › <Link href={categoryPath(s.slug, category)}>{categoryLabel(category, lang)}</Link>
             </>
           )}
         </p>
-        <h1>{w ? `${category} — ${w.name}` : `${category} en Algérie`}</h1>
+        <h1>{categoryLabel(category, lang)}{w ? ` — ${w.name}` : { fr: ' en Algérie', en: ' in Algeria', ar: ' في الجزائر' }[lang]}</h1>
         <p>
           {here.total
-            ? s.description
+            ? { fr: s.description, en: 'Filter by location or search by name.', ar: 'حدّد الموقع أو ابحث بالاسم.' }[lang]
             : national?.total
               ? `Pas encore d’adresse « ${category} » dans la wilaya de ${w!.name}. Voici celles du reste du pays.`
               : `Pas encore d’adresse « ${category} ». Voici les autres adresses de la rubrique ${s.title}.`}
         </p>
-        <CategoryTiles counts={counts.category} sector={s.slug} categories={s.categories} active={category} wilaya={w ? Number(w.code) : null} />
+        <CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} active={category} wilaya={w ? Number(w.code) : null} />
         <SponsoredList lang={lang} collection="places" wilaya={w ? w.code : null} where={{ category: { equals: category } }} />
       </section>
       <Directory

@@ -1,0 +1,9 @@
+/* Palette commune au site et aux espaces membre et pro. */
+:root {
+  --dalil-bg: #e8f0eb; --dalil-card: #fff; --dalil-cardline: transparent; --dalil-row: #f4f8f5; --dalil-line: #dbe6df; --dalil-text: #14201b; --dalil-muted: #5d6a64; --dalil-ink: #0d1c16; --dalil-onink: #fff;
+  --dalil-green: #006b3c;
+}
+html[data-theme="dark"] {
+  --dalil-bg: #07140f; --dalil-card: #0d1c16; --dalil-cardline: #1f3a2f; --dalil-row: #0a1712; --dalil-line: #1f3a2f; --dalil-text: #f2f7f4; --dalil-muted: #a8b7af; --dalil-ink: #38d181; --dalil-onink: #07140f;
+  --dalil-green: #38d181;
+}

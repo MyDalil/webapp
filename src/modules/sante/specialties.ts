@@ -29,3 +29,18 @@ export const isComplementary = (v: string) => SPECIALTIES.find((s) => s.value ==
 export { LANGUAGES, languageLabel } from '@/platform/referentiel/languages'
 
 export const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as const
+
+/** Recherche documentaire uniquement. Le nom ne vaut jamais vérification d’un diplôme. */
+export function directorySpecialty(value?: string) {
+  const category = value === 'dentiste' ? 'Dentistes' : value === 'hijama' ? 'Hijama' : undefined
+  const term = !value || category ? undefined : specialtyLabel(value).replace('Médecin ', '').split('·')[0]
+  return {
+    category, term,
+    test: (p: { category: string; name: string }) => {
+      if (category) return p.category === category
+      if (!term) return true
+      const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+      return normalize(p.name).split(/[^a-z-]+/).includes(normalize(term))
+    },
+  }
+}

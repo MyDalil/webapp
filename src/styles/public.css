@@ -1,0 +1,138 @@
+/* Coque publique et espaces de compte partagent les mêmes couleurs, même en mode sombre. */
+html[data-theme] {
+  --bg: var(--dalil-bg); --surface: var(--dalil-card); --surface-2: var(--dalil-row);
+  --line: var(--dalil-line); --text: var(--dalil-text); --muted: var(--dalil-muted);
+  --green: var(--dalil-green); --radius: 20px;
+}
+body { background-color: var(--bg); }
+.site-header { background: var(--bg); border: 0; }
+.site-header .header-inner { max-width: 1256px; gap: 12px; }
+.site-header .brand-mark { background: #38d181; color: #07140f; }
+.site-header .primary-nav { gap: 5px; }
+.site-header .nav-more, .site-header .header-actions :is(.icon-button,.wilaya-pill) {
+  height: 38px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); border-radius: 999px;
+}
+.site-header .nav-more { padding-inline: 12px; font-size: 13px; gap: 7px; }
+.site-header .nav-more svg.rubric-symbol { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: none; }
+.site-header .nav-more::after, .site-header .nav-more > svg:last-child { display: none; }
+.site-header .nav-more:hover { border-color: var(--green); }
+.site-header .nav-more:is(.is-current,[aria-expanded=true]), .site-header .login-button,
+html[data-theme] #app .button.primary:not(.search-go) {
+  background: var(--dalil-ink); color: var(--dalil-onink); border-color: var(--dalil-ink);
+}
+.site-header .nav-more:is(.is-current,[aria-expanded=true]) svg.rubric-symbol { stroke: var(--dalil-onink); }
+.site-header .header-actions .icon-button { width: 38px; }
+.site-header .login-button { min-height: 38px; }
+.join-inline { display: flex; justify-content: center; padding: 20px 12px 40px; }
+#app .button:not(.search-go), .join-inline .button, .legacy .product-form .green-button {
+  border-radius: 999px; font-size: 14px; font-weight: 600; min-height: 42px; padding: 10px 18px;
+}
+#app :is(.button,.auth-card,.classified-card,.service-tile):hover { transform: none; box-shadow: none; border-color: var(--green); }
+#app .button:active { opacity: .8; }
+#app :is(.praticiens-hero,.page-intro.compact,.auth-page,.legacy .subpage-hero) { padding-block: 36px 20px; background: transparent; }
+#app :is(.praticiens-hero,.auth-page,.page-intro.compact,.legacy .subpage-hero) h1 {
+  font: 700 clamp(1.65rem, 3vw, 2.15rem)/1.16 Manrope, sans-serif;
+  letter-spacing: -.035em; text-wrap: balance; color: var(--text);
+}
+#app .auth-lead, .section-head .section-lead { color: var(--muted); font-size: 15px; line-height: 1.55; margin-bottom: 18px; max-width: 72ch; }
+#app :is(.auth-panel,.auth-card,.praticiens-search,.praticien-card,.classified-card,.service-tile,.pl-card,.directory-shell,.place-panel,.legacy .application-panel,.legacy .check-grid article) {
+  background-color: var(--surface); border: 1px solid var(--dalil-cardline); border-radius: 20px; box-shadow: none; min-width: 0;
+}
+#app :is(.auth-panel,.praticiens-search,.praticien-card,.pl-card,.legacy .application-panel) { padding: 18px; }
+#app .praticiens-search { gap: 12px; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); }
+#app .praticiens-search label { font-size: 13px; font-weight: 500; color: var(--text); min-width: 0; }
+#app :is(.praticiens-search,.filter-panel,.auth-form,.product-form) :is(input:not([type=checkbox],[type=radio],[name=code],[type=file]),select,textarea) {
+  background-color: var(--dalil-row); color: var(--text); border-radius: 12px; min-height: 44px;
+  min-width: 0; max-width: 100%; border-color: var(--line);
+}
+#app .praticiens-search :is(input,select) { width: 100%; text-overflow: ellipsis; font-size: 14px; }
+#app .praticiens-search .button { min-height: 44px; }
+#app .praticiens > .section { padding-block: 14px; }
+#app .praticiens-empty { background: transparent; text-align: start; padding: 16px 0; }
+#app .praticiens-empty h2, #app .classified-examples h2 { font-size: 1.28rem; text-wrap: balance; }
+#app .praticien-list { gap: 10px; text-align: start; margin-block: 18px; }
+#app .praticien-card { gap: 16px; }
+#app .classified-examples { margin-block: 28px; border-top: 1px solid var(--line); padding-block: 18px; }
+#app .classified-examples p { margin: 8px 0 16px; color: var(--muted); }
+#app .auth-choice { gap: 12px; }
+#app .auth-card:has(.activity-icon) { display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; padding: 18px; align-content: start; }
+#app .auth-card:has(.activity-icon) b { margin: 0; font-size: 16px; color: var(--text); }
+#app .auth-card:has(.activity-icon) span:last-child { grid-column: 2; font-size: 14px; color: var(--muted); }
+.activity-icon { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; background: #ede6ff; color: #6730bf; border-radius: 50%; }
+.auth-card:nth-child(2) .activity-icon { background: #dfe9ff; color: #1a56db; }
+.auth-card:nth-child(3) .activity-icon { background: #dcf4e7; color: #006b3c; }
+.activity-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#app .xp > .xp-hero { margin: 6px auto 0; width: min(1256px,100% - 40px); border-radius: 24px; min-height: clamp(410px,56svh,610px); }
+.xp .xp-hero-content { padding-block: 114px 32px; width: calc(100% - 80px); }
+.xp .xp-hero-content h1 { font-size: clamp(2rem,4vw,3.35rem); }
+.xp .xp-hero-content .xp-lead { color: white; margin-bottom: 18px; }
+.xp .xp-hero-shade { background: linear-gradient(180deg,rgba(5,15,12,.54),transparent 30%,rgba(5,15,12,.86)),linear-gradient(75deg,rgba(5,15,12,.54),transparent 66%); }
+.xp .xp-hero .search-bar { background: #fff; color: #14201b; box-shadow: none; }
+.xp .xp-hero .search-bar :is(input,.search-mic,span) { color: #14201b; }
+.xp .xp-hero .search-bar input::placeholder { color: #52635b; }
+.xp .xp-suggest :is(a,.near-me-home) { min-height: 36px; background: #07140fb3; color: white; }
+.xp .xp-hero .search-bar:focus-within { outline: 3px solid #38d181; }
+.xp .section { padding-block: 38px; }
+.xp .section-head { margin-bottom: 16px; }
+.xp .section-head .section-lead { margin-bottom: 0; }
+.map-panel:has(.map-unavailable) .map-card { display: none; }
+.leaflet-box.map-unavailable { display: grid; align-content: center; justify-items: center; padding: 16px; text-align: center; background: var(--surface-2); color: var(--text); }
+.map-unavailable p { margin-block: 0 8px; }
+#app :is(input,button,select,a,textarea) { scroll-margin-block: 88px 110px; }
+#app :is(a,button,select,textarea):focus-visible, .site-header :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+@media (max-width: 1180px) {
+  .site-header .nav-more { padding-inline: 8px; font-size: 12px; }
+  .site-header .nav-more .rubric-symbol { display: none; }
+}
+@media (max-width: 760px) {
+  .site-header .header-inner { gap: 6px; }
+  #app :is(.praticiens-hero,.auth-page,.page-intro.compact,.legacy .subpage-hero) { padding-block: 20px 12px; }
+  #app .praticiens-search { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  #app .praticiens-search .button { grid-column: 1 / -1; }
+  #app :is(.auth-panel,.praticiens-search,.praticien-card,.pl-card,.legacy .application-panel) { padding: 14px; border-radius: 16px; }
+  #app .praticiens-search :is(input,select), #app .auth-form input:not([name=code]) { font-size: 16px; }
+  #app .auth-lead { font-size: 14px; margin-bottom: 12px; }
+  #app .xp > .xp-hero { width: calc(100% - 24px); min-height: 430px; border-radius: 20px; }
+  .xp .xp-hero-content { padding-block: 106px 18px; width: calc(100% - 32px); }
+  .xp .xp-hero-content h1 { font-size: 2rem; }
+  .xp .xp-hero-content .xp-lead { font-size: 14px; }
+  .xp .section { padding-block: 26px; }
+  #app .auth-card:has(.activity-icon) { padding: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #app :is(.auth-card,.praticien-card,.button,.service-tile,.classified-card) { transition: none; }
+}
+@media (min-width: 1121px) {
+  #app .directory-shell:has(.map-unavailable) { grid-template-columns: 260px minmax(0,1fr); }
+  #app .directory-shell:has(.map-unavailable) .map-panel { display: none; }
+  .directory-shell:has(.map-unavailable) .place-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; }
+}
+#app .legacy .join-section { padding-top: 16px; }
+#app .legacy .join-section :is(p,label,button) { font-size: 14px; line-height: 1.5; }
+#app .legacy .join-section .check-grid article { min-height: auto; padding: 18px; }
+#app .legacy .join-section .check-grid h3 { margin-top: 8px; font-size: 18px; }
+#app .legacy .application-panel label span { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+#app .legacy .application-panel input { font-size: 16px; }
+@media (max-width: 600px) {
+  #app .praticiens-search select { padding-inline: 9px 24px; background-position: right 6px center; }
+  #app .praticiens-search label:has(select:is([name=specialite],[name=activite],[name=tri])) { grid-column: 1/-1; }
+  #app .praticiens-search label:has(select[name=mode]) { grid-column: 1/-1; }
+  #app .praticiens-search label:has(select[name=specialite]) ~ label { grid-column: 1/-1; }
+}
+
+/* Sur petit écran, la conversation s’ouvre depuis la navigation sans recouvrir les résultats. */
+#mobile-assistant { display: none; }
+@media (max-width: 760px) {
+  #mobile-assistant:not(:empty) { display: flex; }
+  #mobile-assistant .icon-button { background: var(--dalil-ink); color: var(--dalil-onink); }
+  body:has(#mobile-assistant button):not(:has(.db)) .assistant-dock:not(.expanded) { display: none; }
+  body:not(:has(.db)) .assistant-dock.expanded { left: 12px; right: 12px; width: auto; }
+  body:not(:has(.db)) .assistant-dock.expanded .assistant-orb { display: none; }
+  #app .praticiens-search label:has(select[name=genre]) { grid-column: 1/-1; }
+}
+@media (max-width: 359px) {
+  .site-header .header-actions .icon-button { width: 33px; height: 33px; }
+  .site-header .brand-text { display: none; }
+}

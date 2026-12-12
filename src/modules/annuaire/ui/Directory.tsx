@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLang } from '@/platform/ui/lang'
+import { categoryLabel, sectorTitle } from '@/platform/i18n'
 import dynamic from 'next/dynamic'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
@@ -16,16 +18,12 @@ const DirectoryMap = dynamic(() => import('./DirectoryMap').then((m) => m.Direct
 
 type Sector = { slug: string; title: string; categories: string[] }
 
-const STATUS: Record<PlaceCard['status'], string> = {
-  spotted: 'À vérifier',
-  checking: 'En vérification',
-  verified: 'Vérifiée',
-  labelled: 'Label Excellence',
-}
-
 /** Annuaire au format de la maquette : filtres, résultats, carte. Données : collection « Adresses » (Neon). */
 export function Directory({ places: initial, total: initialTotal, sectors, initialSector = '', lockSector = false, initialCategory = '', initialWilaya = '' }: { places: PlaceCard[]; total?: number; sectors: Sector[]; initialSector?: string; lockSector?: boolean; initialCategory?: string; initialWilaya?: string }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
+  const lang = useLang()
+  const t = (fr: string, en: string, ar: string) => ({ fr, en, ar })[lang]
+  const [failed, setFailed] = useState(false)
   const [places, setPlaces] = useState(initial)
   const [total, setTotal] = useState(initialTotal ?? initial.length)
   const [loading, setLoading] = useState(false)
@@ -86,8 +84,9 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
     if (scope === firstScope.current) return
     firstScope.current = ''
     const ctrl = new AbortController()
-    const t = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       setLoading(true)
+      setFailed(false)
       const p = new URLSearchParams()
       if (sector) p.set('sector', sector)
       if (category) p.set('category', category)
@@ -96,20 +95,22 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
       if (favorite) p.set('coeur', '1')
       try {
         const res = await fetch(`/api/annuaire?${p}`, { signal: ctrl.signal })
-        if (res.ok) {
+        if (!res.ok) setFailed(true)
+        else {
           const data = (await res.json()) as { places: PlaceCard[]; total: number }
+          if (ctrl.signal.aborted) return
           setPlaces(data.places)
           setTotal(data.total)
         }
       } catch {
-        /* recherche annulée ou hors ligne : on garde la liste affichée */
+        if (!ctrl.signal.aborted) setFailed(true)
       } finally {
-        setLoading(false)
+        if (!ctrl.signal.aborted) setLoading(false)
       }
     }, 350)
     return () => {
       ctrl.abort()
-      window.clearTimeout(t)
+      window.clearTimeout(timer)
     }
   }, [scope]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -135,21 +136,21 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
     <section className="directory-shell container">
       <div className="filter-panel">
         <label>
-          Recherche
+          {t('Recherche', 'Search', 'بحث')}
           <div className="field-icon">
             <Icon name="search" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, lieu, métier…" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Nom, lieu, métier…', 'Name, place, profession…', 'اسم، مكان، مهنة…')} />
             <MicButton />
           </div>
         </label>
         {/* Mobile : les filtres se replient derrière un bouton pour montrer les résultats tout de suite. */}
         <button type="button" className="filter-toggle" aria-expanded={showFilters} aria-controls="directory-filters" onClick={() => setShowFilters((v) => !v)}>
-          <Icon name="list" /> {showFilters ? 'Masquer les filtres' : 'Filtres'}
+          <Icon name="list" /> {showFilters ? t('Masquer les filtres', 'Hide filters', 'إخفاء الفلاتر') : t('Filtres', 'Filters', 'الفلاتر')}
         </button>
         <div id="directory-filters" className={`filter-fields${showFilters ? ' is-open' : ''}`}>
         {!lockSector && (
           <label>
-            Secteur
+            {t('Secteur', 'Sector', 'القطاع')}
             <select
               value={sector}
               onChange={(e) => {
@@ -158,10 +159,10 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
                 setCity('')
               }}
             >
-              <option value="">Tous les secteurs</option>
+              <option value="">{t('Tous les secteurs', 'All sectors', 'كل القطاعات')}</option>
               {sectors.map((s) => (
                 <option key={s.slug} value={s.slug}>
-                  {s.title}
+                  {sectorTitle(s.title, lang)}
                 </option>
               ))}
             </select>
@@ -169,17 +170,17 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
         )}
         {sector && categories.length > 0 && (
           <label>
-            Spécialité
+            {t('Spécialité', 'Specialty', 'التخصص')}
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Toutes les spécialités</option>
+              <option value="">{t('Toutes les spécialités', 'All specialties', 'كل التخصصات')}</option>
               {categories.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>{categoryLabel(c, lang)}</option>
               ))}
             </select>
           </label>
         )}
         <label>
-          Wilaya
+          {t('Wilaya', 'Province', 'الولاية')}
           <select
             value={wilaya}
             onChange={(e) => {
@@ -188,24 +189,24 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
               setCity('')
             }}
           >
-            <option value="">Toutes les wilayas</option>
+            <option value="">{t('Toutes les wilayas', 'All provinces', 'كل الولايات')}</option>
             {(wilaya && !wilayas.includes(wilaya) ? [wilaya, ...wilayas] : wilayas).map((w) => (
               <option key={w}>{w}</option>
             ))}
           </select>
         </label>
         <label>
-          Ville
+          {t('Ville', 'City', 'المدينة')}
           <select value={city} onChange={(e) => setCity(e.target.value)}>
-            <option value="">Toutes les villes</option>
+            <option value="">{t('Toutes les villes', 'All cities', 'كل المدن')}</option>
             {cities.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>{categoryLabel(c, lang)}</option>
             ))}
           </select>
         </label>
         {checkable.length > 0 && (
           <fieldset className="criteria-filter">
-            <legend>Critères vérifiés par DALIL</legend>
+            <legend>{t('Critères vérifiés par DALIL', 'Checked by DALIL', 'معايير تحقّق منها دليل')}</legend>
             {checkable.map((c) => (
               <button key={c} type="button" className="chip-toggle" aria-pressed={criteria.includes(c)} onClick={() => setCriteria(criteria.includes(c) ? criteria.filter((x) => x !== c) : [...criteria, c])}>
                 {c}
@@ -214,9 +215,9 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
           </fieldset>
         )}
         <label>
-          Langue parlée
+          {t('Langue parlée', 'Language spoken', 'اللغة المتداولة')}
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">Toutes les langues</option>
+            <option value="">{t('Toutes les langues', 'All languages', 'كل اللغات')}</option>
             {LANGUAGES.map((l) => (
               <option key={l.value} value={l.value}>
                 {l.label}
@@ -225,33 +226,34 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
           </select>
         </label>
         <label>
-          Vérification
+          {t('Vérification', 'Verification', 'التحقق')}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Toutes les adresses</option>
-            <option value="verified">{STATUS.verified} par DALIL</option>
+            <option value="">{t('Toutes les adresses', 'All listings', 'كل العناوين')}</option>
+            <option value="verified">{t('Vérifiée par DALIL', 'Verified by DALIL', 'تحقّق منه دليل')}</option>
           </select>
         </label>
         <label>
-          Priorité
+          {t('Priorité', 'Sort by', 'ترتيب حسب')}
           <select value={order} onChange={(e) => setOrder(e.target.value as 'relevance' | 'recent')}>
-            <option value="relevance">Les plus pertinents</option>
-            <option value="recent">Mises à jour récentes</option>
+            <option value="relevance">{t('Les plus pertinents', 'Most relevant', 'الأكثر صلة')}</option>
+            <option value="recent">{t('Mises à jour récentes', 'Recently updated', 'آخر التحديثات')}</option>
           </select>
         </label>
         </div>
         <Link className="button primary wide" href="/proposer">
-          Proposer une adresse
+          {t('Proposer une adresse', 'Suggest a place', 'اقترح عنوانًا')}
         </Link>
       </div>
       <div className="directory-results">
         <button type="button" className="map-open" onClick={() => setMapOpen(true)}>
-          <Icon name="pin" /> Voir sur la carte
+          <Icon name="pin" /> {t('Voir sur la carte', 'View map', 'عرض الخريطة')}
         </button>
+        {failed && <p role="alert">{t('Recherche interrompue. Les résultats peuvent être incomplets.', 'Search interrupted. Results may be incomplete.', 'توقف البحث. قد تكون النتائج غير مكتملة.')}</p>}
         <div className="results-toolbar">
           <div>
             {/* Pas de compteur public : un titre et une phrase d’aide. */}
-            <strong aria-live="polite">{loading ? 'Recherche…' : results.length ? 'Adresses' : 'Aucune adresse'}</strong>
-            <small>{results.length ? (total > places.length ? 'Les plus pertinentes d’abord. Précisez la wilaya ou la spécialité pour affiner.' : 'Les plus pertinentes d’abord.') : 'Essayez une autre wilaya ou un autre mot.'}</small>
+            <strong aria-live="polite">{loading ? t('Recherche…', 'Searching…', 'جارٍ البحث…') : results.length ? t('Adresses', 'Listings', 'العناوين') : t('Aucune adresse', 'No listings', 'لا توجد عناوين')}</strong>
+            <small>{results.length ? (total > places.length ? t('Les plus pertinentes d’abord. Précisez la wilaya ou la spécialité pour affiner.', 'Narrow by province or specialty.', 'حدّد الولاية أو التخصص.') : t('Les plus pertinentes d’abord.', 'Most relevant first.', 'الأكثر صلة أولًا.')) : t('Essayez une autre wilaya ou un autre mot.', 'Try another province or keyword.', 'جرّب ولاية أو كلمة أخرى.')}</small>
           </div>
           {(theme || wilaya || favorite) && (
             <div className="active-filters" aria-label="Filtres actifs">
@@ -284,7 +286,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
         <div className="place-list">
           {results.length ? (
             results.map((p) => (
-              <PlaceRow key={p.slug} p={lockSector ? { ...p, sectorTitle: null } : p} />
+              <PlaceRow key={p.slug} p={{ ...p, category: categoryLabel(p.category, lang), sectorTitle: lockSector ? null : sectorTitle(p.sectorTitle, lang) }} />
             ))
           ) : (
             <div className="empty-state">
@@ -320,16 +322,16 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
       <div className={`map-panel${mapOpen ? ' is-open' : ''}`} aria-label="Carte des adresses">
         {mapOpen && (
           <button type="button" className="map-close" onClick={() => setMapOpen(false)}>
-            <Icon name="list" /> Voir la liste
+            <Icon name="list" /> {t('Voir la liste', 'View list', 'عرض القائمة')}
           </button>
         )}
         {(wide || mapOpen) && <DirectoryMap places={results} />}
         <div className="map-card">
-          <strong>Carte</strong>
+          <strong>{t('Carte', 'Map', 'الخريطة')}</strong>
           <small>
             {results.some((p) => p.pos && !p.exact)
-              ? 'Les repères clairs indiquent une position approximative (centre de la ville), en attendant la vérification sur place.'
-              : 'Cliquez sur un repère pour ouvrir la fiche.'}
+              ? t('Les repères clairs indiquent une position approximative (centre de la ville), en attendant la vérification sur place.', 'Light pins show approximate locations.', 'العلامات الفاتحة تبيّن مواقع تقريبية.')
+              : t('Cliquez sur un repère pour ouvrir la fiche.', 'Choose a pin to view the listing.', 'اختر علامة لعرض التفاصيل.')}
           </small>
         </div>
       </div>

@@ -51,7 +51,7 @@ export function ApplicationForm() {
         </label>
         <label>
           <span>Téléphone *</span>
-          <input name="phone" required maxLength={30} />
+          <input name="phone" type="tel" autoComplete="tel" required maxLength={30} />
         </label>
         <label>
           <span>Email *</span>

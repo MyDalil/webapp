@@ -46,8 +46,8 @@ const isChip = (it: Item) => it.type === 'categorie' || it.type === 'rubrique'
 const initials = (name: string) => name.replace(/^(dr|pr)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 const UI = {
-  fr: { label: 'Que recherchez-vous ?', long: 'Un lieu, une démarche, une activité…', short: 'Que cherchez-vous ?', mic: 'Recherche vocale', stop: 'Arrêter la dictée', search: 'Rechercher', list: 'Propositions', all: (q: string) => `Voir tous les résultats pour « ${q} »`, allIn: (p: string) => `Voir tous les résultats à ${p}`, ex: 'Par exemple :' },
-  en: { label: 'What are you looking for?', long: 'A place, a procedure, an activity…', short: 'What are you looking for?', mic: 'Voice search', stop: 'Stop dictation', search: 'Search', list: 'Suggestions', all: (q: string) => `See all results for “${q}”`, allIn: (p: string) => `See all results in ${p}`, ex: 'For example:' },
+  fr: { label: 'Que recherchez-vous ?', long: 'Un lieu, une démarche, une activité…', short: 'Recherche…', mic: 'Recherche vocale', stop: 'Arrêter la dictée', search: 'Rechercher', list: 'Propositions', all: (q: string) => `Voir tous les résultats pour « ${q} »`, allIn: (p: string) => `Voir tous les résultats à ${p}`, ex: 'Par exemple :' },
+  en: { label: 'What are you looking for?', long: 'A place, a procedure, an activity…', short: 'Search…', mic: 'Voice search', stop: 'Stop dictation', search: 'Search', list: 'Suggestions', all: (q: string) => `See all results for “${q}”`, allIn: (p: string) => `See all results in ${p}`, ex: 'For example:' },
   ar: { label: 'عمّ تبحث؟', long: 'مكان، إجراء، نشاط…', short: 'عمّ تبحث؟', mic: 'البحث الصوتي', stop: 'إيقاف الإملاء', search: 'بحث', list: 'اقتراحات', all: (q: string) => `عرض كل النتائج لـ «${q}»`, allIn: (p: string) => `عرض كل النتائج في ${p}`, ex: 'مثلًا:' },
 }
 
@@ -56,7 +56,7 @@ const SUGGESTIONS: [href: string, fr: string, en: string, ar: string, icon: stri
   ['/praticiens?specialite=dentiste&wilaya=16', 'Dentiste à Alger', 'Dentist in Algiers', 'طبيب أسنان في العاصمة', 'health'],
   ['/services/bricolage?activite=electricite', 'Électricien', 'Electrician', 'كهربائي', 'bolt'],
   ['/annuaire/mosquees-priere?category=Mosqu%C3%A9es', 'Mosquée', 'Mosque', 'مسجد', 'mosque'],
-  ['/guides/documents-et-demarches', 'Passeport et papiers', 'Passport & papers', 'جواز السفر والوثائق', 'passport'],
+  ['/demarches/passeport', 'Passeport biométrique', 'Biometric passport', 'جواز السفر البيومتري', 'passport'],
   ['/praticiens?specialite=pediatrie', 'Pédiatre', 'Paediatrician', 'طبيب أطفال', 'baby'],
   ['/annonces/immobilier?type=appartement&transaction=location', 'Location d’appartement', 'Flat to rent', 'شقة للكراء', 'home'],
   ['/services/bricolage?activite=plomberie', 'Plombier', 'Plumber', 'سبّاك', 'drop'],
