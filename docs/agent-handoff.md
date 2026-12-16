@@ -1,3 +1,12 @@
+# Reprise — 16 décembre 2026 (retrait de /api/sante)
+
+- Demande de Rad : « mets fin à /api/sante ». Branche `retrait-api-sante` (base preview 280a8c7).
+- Preuves : route publique `force-dynamic`, `SELECT 1` + lecture `task_runs` à chaque appel ; aucun appel automatique (`surveillance.yml` supprimé) ; montrait le commit et l’âge de la sauvegarde.
+- Code : route supprimée ; `/api/test-erreur` (404 sans lire la base hors CI) garde le test du journal des erreurs ; `e2e/surveillance.spec.ts` et `e2e/securite.spec.ts` adaptés (404 attendu sur `/api/sante`) ; `AGENTS.md`, `platform/AGENTS.md`, `platform/DECISIONS.md` à jour.
+- Vérifié en local : `pnpm check` OK (frontières, actions, types). Non lancé en local : Vitest, build, Playwright (CI de la PR).
+- Constats de la séance, sans changement fait : base de production (Neon `raspy-sound-17577700`) et domaine `mydalil.com` encore dans l’équipe Vercel `soualjawab1-6994` ; base de production active 24 h/24 depuis le 24 nov. (6 CU-h/jour, 10–15 déc.) ; règle du pare-feu « Machines autorisées » qui exempte tout `/api/` de la protection anti-robots.
+- Prochaine action : CI verte → fusion vers preview → vérifier 404 sur preview.mydalil.com/api/sante ; `main` après le feu vert de Rad.
+
 # Reprise — 12 décembre 2026 (connexion de Saïd)
 
 - Constat : compte `users` de Saïd verrouillé sur la base preview (`dalil-db`, 8 essais ratés, verrou expiré). Compteur remis à zéro par SQL (`login_attempts = 0`, `lock_until = NULL`, id 1). La production a sa propre base, non touchée.
