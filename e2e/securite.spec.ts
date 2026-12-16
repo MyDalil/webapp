@@ -34,13 +34,10 @@ test.describe('Sécurité des API publiques', () => {
     expect([401, 503]).toContain(wrong.status())
   })
 
-  test('/api/sante : JSON strict avec battement de la tâche quotidienne', async ({ request }) => {
-    const res = await request.get('/api/sante')
-    expect(res.status()).toBe(200)
-    const body = await res.json()
-    expect(body.ok).toBe(true)
-    expect(body.base).toBe('ok')
-    expect(body.taches).toHaveProperty('ok')
+  test('/api/sante retirée, déclencheur d’erreur fermé hors CI', async ({ request }) => {
+    expect((await request.get('/api/sante')).status()).toBe(404)
+    test.skip(process.env.DALIL_TEST_ERRORS === '1', 'la CI ouvre le déclencheur')
+    expect((await request.get('/api/test-erreur')).status()).toBe(404)
   })
 
   test('webhook Resend : signature exigée', async ({ request }) => {

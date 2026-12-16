@@ -105,7 +105,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Bilan : commande `/bilan` (Telegram) ou action `bilan_du_jour`, plus d’envoi planifié.
 - Rapport de la semaine (7 déc. 2026) : « Qu’est-ce qui s’est passé sur notre site ? », `/semaine` ou action `rapport_de_la_semaine` ; envoyé le dimanche seulement si la semaine a eu de l’activité.
 - Pages publiques servies depuis le cache (ISR, 7 à 30 jours) et rafraîchies à la publication ; recherche, comptes et formulaires restent dynamiques.
-- `/api/sante` reste disponible à la demande (une requête `SELECT 1`), jamais appelé automatiquement.
+- `/api/sante` retirée (16 déc. 2026, décision de Rad) : page publique sans usage, qui réveillait la base. État des tâches et des sauvegardes : /admin › Pilotage, et alertes Telegram et email sur échec.
 - Journal des tâches : /admin › Pilotage › Tâches planifiées. Emails : /admin › Pilotage › Emails envoyés.
 
 ## Neon = base de vérité (4 déc. 2026, décision de Rad)
