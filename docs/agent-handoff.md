@@ -1,3 +1,10 @@
+# Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
+
+- Branche `vitesse-bloc-d` (base preview 474b4de) : points 22 (migration `20261216_230000_index_annuaire`, ajout seul), 23 (`CARD_SELECT`), 24 (`getPlace` en `cache()`), 25 (photos en lien direct du Blob), 26 (`attachDatabasePool`, `@vercel/functions` 4.0.3).
+- Vérifié en local : `pnpm check` OK ; Vitest `annuaire` OK. Build, migration depuis zéro et Playwright : CI.
+- PR #163 vers `main` : bloc A seul (sans #159 et #160, qui attendent le feu vert visuel de Rad).
+- Restent : pare-feu (points 2–4 : la connexion Vercel refuse l'écriture, 403), lien About (18 : proxy GitHub), branches fusionnées (19 : suppression bloquée), points 27 (CSS) et 28 (recherche) : contrôle visuel nécessaire.
+
 # Reprise — 16 décembre 2026, soir (plan de correction, bloc A)
 
 - Plan complet validé par Rad : `claude/plan-correction-lancement-2026-12-16.md` (projet claude.ai). Arrêt avant le bloc « Lancement ».
