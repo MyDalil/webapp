@@ -86,6 +86,7 @@ import * as migration_20261205_230133_commandes_orchestrateur from './20261205_2
 import * as migration_20261207_185638_test_newsletter_adresses from './20261207_185638_test_newsletter_adresses';
 import * as migration_20261207_190442_confirmations_gardees from './20261207_190442_confirmations_gardees';
 import * as migration_20261211_081156_dashboards_compte_pro from './20261211_081156_dashboards_compte_pro';
+import * as migration_20261216_230000_index_annuaire from './20261216_230000_index_annuaire';
 
 export const migrations = [
   {
@@ -527,5 +528,10 @@ export const migrations = [
     up: migration_20261211_081156_dashboards_compte_pro.up,
     down: migration_20261211_081156_dashboards_compte_pro.down,
     name: '20261211_081156_dashboards_compte_pro'
+  },
+  {
+    up: migration_20261216_230000_index_annuaire.up,
+    down: migration_20261216_230000_index_annuaire.down,
+    name: '20261216_230000_index_annuaire',
   },
 ];
