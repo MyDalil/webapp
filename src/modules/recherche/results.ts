@@ -69,6 +69,10 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const query = place.rest || text
   // Une requête par groupe : les catégories ne sont jamais noyées sous des milliers d’adresses du même nom.
   const CONTENT: SearchType[] = ['adresse', 'praticien', 'prestataire', 'annonce']
+  // Plan point 28 (16 déc. 2026) : homonymes et total exact lancés en même temps que les groupes (avant : à la suite).
+  const nearMode = Boolean(cat && place.near)
+  const spreadP = !place.wilaya && !opts.position ? safe(querySearch(p, query, { types: ['adresse'], limit: 200 })) : null
+  const countP: Promise<number | Error> | null = nearMode ? null : countSearch(p, query, { types: ['adresse'], wilaya: place.wilaya }).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))))
   const [found0, off] = await Promise.all([
     Promise.all(
     GROUPS.map((g) =>
@@ -117,8 +121,8 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const groups = [...sponsoredGroup, ...ranked.map((g) => ({ ...g, hits: g.hits.filter((h) => !liftedKeys.has(`${h.type}:${h.id}`)) }))].filter((g) => g.hits.length)
   // Homonymes (« Mosquée Bachir El Ibrahimi » : une trentaine en Algérie) : wilayas où il y en a, pour préciser en un geste.
   let spread: SearchResults['spread'] = null
-  if (!place.wilaya && !opts.position) {
-    const all = await safe(querySearch(p, query, { types: ['adresse'], limit: 200 }))
+  if (spreadP) {
+    const all = await spreadP
     const by = new Map<string, number>()
     for (const h of all) if (h.wilaya) by.set(h.wilaya, (by.get(h.wilaya) ?? 0) + 1)
     if (by.size >= 3 && all.length >= 6)
@@ -128,13 +132,13 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
         .slice(0, 12)
   }
   // Total exact des adresses (et non la taille de la liste affichée). Recherche par proximité : toutes celles du rayon.
-  const nearMode = Boolean(cat && place.near)
   const shownAddresses = groups.find((g) => g.key === 'adresse')?.hits.length ?? 0
-  const addressTotal = nearMode ? lists[GROUPS.findIndex((g) => g.key === 'adresse')].length : await countSearch(p, query, { types: ['adresse'], wilaya: place.wilaya }).catch(async (e) => {
+  const counted = countP ? await countP : null
+  if (counted instanceof Error) {
     unavailable = true
-    await recordError(e, { route: '/recherche', routeType: 'recherche' })
-    return shownAddresses
-  })
+    await recordError(counted, { route: '/recherche', routeType: 'recherche' })
+  }
+  const addressTotal = nearMode ? lists[GROUPS.findIndex((g) => g.key === 'adresse')].length : typeof counted === 'number' ? counted : shownAddresses
   const addresses = { total: addressTotal, shown: shownAddresses, page: nearMode ? 1 : page, pages: nearMode ? 1 : Math.max(1, Math.ceil(addressTotal / PAGE_SIZE)) }
   const total = groups.reduce((n, g) => n + g.hits.length, 0)
   // Recherche sans résultat (1re page, index disponible) : notée pour les conseils du tableau de bord (texte seul, jamais d’email ni de numéro).
