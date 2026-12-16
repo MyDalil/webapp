@@ -49,3 +49,5 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - 2026-12-08 — Amzn-SearchBot (Alexa) exclu dans `robots.txt` (décision de Rad) : premier lecteur des fiches d’adresses (58 600 lectures du 1er au 8 déc., devant Applebot 23 700 et Meta 20 700), principal poste « ISR Writes » de la facture Vercel, sans visiteur en retour. Restent autorisés : Google, Bing, OpenAI, Perplexity, Claude, Apple, Meta.
 
 - 2026-12-10 — la recherche publique ne propose que des destinations publiques déclarées ; la navigation privée garde ses raccourcis et les contrôles d’accès restent au serveur.
+
+- 2026-12-16 — Recherche plus courte (plan point 28). `querySearch` : sans décalage, la liste exacte sert de pré-comptage (une requête au lieu de deux). `searchEverything` : homonymes et total lancés en parallèle des groupes. Résultats identiques (mêmes règles FUZZY_MIN). Raison : 20–40 requêtes par recherche, base réveillée plus longtemps.
