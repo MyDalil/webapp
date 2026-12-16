@@ -99,7 +99,9 @@ const fetchRunning = async (): Promise<SubRow[]> => {
   const { docs } = await p.find({ collection: 'subscriptions', where: { status: { equals: 'active' } }, depth: 0, limit: 5000, pagination: false, overrideAccess: true })
   return (docs as unknown as SubRow[]).map((d) => ({ id: d.id, targetCollection: d.targetCollection, targetId: String(d.targetId), plan: d.plan, status: d.status, startsAt: d.startsAt ?? null, endsAt: d.endsAt ?? null }))
 }
-const cachedRunning = unstable_cache(fetchRunning, ['pros-subscriptions-active'], { tags: [SUBSCRIPTIONS_TAG], revalidate: 300 })
+// Sans durée (16 déc. 2026) : une durée ici abaisse celle de chaque fiche qui l’appelle (règle de Next, `unstable-cache.js`) ;
+// 300 s faisaient reconstruire les fiches toutes les 5 min. Le cache est vidé par le hook de la collection (activation, fin par la tâche de nuit).
+const cachedRunning = unstable_cache(fetchRunning, ['pros-subscriptions-active'], { tags: [SUBSCRIPTIONS_TAG], revalidate: false })
 
 /** Formule d’une fiche (« gratuit », « pro », « premium »), cache par étiquette `subscriptions`. Panne → « gratuit ». */
 export async function planOf(targetCollection: string, targetId: string | number): Promise<PlanLevel> {

@@ -15,7 +15,8 @@ const fetchActive = async (): Promise<Sponsorship[]> => {
   const { docs } = await p.find({ collection: 'sponsorships', where: { status: { equals: 'active' } }, limit: 500, depth: 0, overrideAccess: true, pagination: false })
   return docs.map((d) => ({ id: d.id, targetCollection: d.targetCollection, targetId: String(d.targetId), kind: d.kind, wilaya: d.wilaya ?? null, startsAt: d.startsAt ?? null, endsAt: d.endsAt ?? null, status: d.status }))
 }
-const cachedActive = unstable_cache(fetchActive, ['pros-sponsorships-active'], { tags: [SPONSORSHIPS_TAG], revalidate: 300 })
+// Sans durée (16 déc. 2026) : même raison que `cachedRunning` (subscriptions.ts) ; vidé par `refreshSponsorships`.
+const cachedActive = unstable_cache(fetchActive, ['pros-sponsorships-active'], { tags: [SPONSORSHIPS_TAG], revalidate: false })
 
 /** Sponsorisations au statut « active ». Hors contexte Next : lecture directe. Une panne ne bloque jamais une page. */
 export async function loadActiveSponsorships(): Promise<Sponsorship[]> {

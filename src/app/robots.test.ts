@@ -17,18 +17,18 @@ describe('robots.txt', () => {
     expect(await load()).toEqual({ rules: { userAgent: '*', disallow: '/' } })
   })
 
-  it('en production : robots IA nommés, mêmes exclusions que les autres, aspirateurs bloqués, plan du site', async () => {
+  it('en production avant le lancement : Google libre, Bing ralenti, robots IA et aspirateurs bloqués, plan du site', async () => {
     const r = await load('production')
     const rules = Array.isArray(r.rules) ? r.rules : [r.rules]
     const all = rules.find((x) => x.userAgent === '*')!
-    const ai = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes('OAI-SearchBot'))!
-    for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Bingbot']) {
-      expect(ai.userAgent).toContain(bot)
-    }
-    expect(ai.allow).toBe('/')
-    expect(ai.disallow).toEqual(all.disallow)
+    const blocked = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes('Bytespider'))!
+    expect(blocked.disallow).toBe('/')
+    for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User']) expect(blocked.userAgent).toContain(bot)
+    const bing = rules.find((x) => x.userAgent === 'Bingbot')!
+    expect(bing.crawlDelay).toBe(10)
+    expect(bing.disallow).toEqual(all.disallow)
+    expect(all.allow).toBe('/')
     expect(all.disallow).toContain('/admin')
-    expect(rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes('Bytespider'))!.disallow).toBe('/')
     expect(r.sitemap).toBe('https://www.mydalil.com/sitemap.xml')
   })
 })
