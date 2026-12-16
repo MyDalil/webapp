@@ -559,3 +559,10 @@
 - À la demande : `surveillance.yml` supprimé ; une seule tâche planifiée (engagements datés chaque jour, sauvegarde et ménages le dimanche) ; `lancer_tache` pour traductions, photos libres, index, sauvegarde ; plus de cron du bilan.
 - Vérifié en local : `pnpm check` OK, `pnpm test` 108 fichiers OK, base neuve `payload migrate` + `migrate:data` OK (68 pages, 5 référentiels), `pnpm build` OK (190 s).
 - Non vérifié : e2e Playwright, build des extras, comportement sur preview.mydalil.com.
+
+## 2026-12-16, fin de nuit — plan de correction (Claude)
+- Preview : #162 (bloc A), #164 (bloc D 22–26), #165 (recherche, point 28) fusionnées, CI verte. SHA preview : 90ad0a3.
+- Production : #163 (bloc A vers `main`) verte ; fusion refusée à l'agent. Action : Rad fusionne #163, puis #164/#165 le lendemain (une mise en ligne par jour).
+- Point 27 (CSS par zone) non fait : changement de cascade, contrôle visuel 375/1440 px requis.
+- Bloqués côté accès : pare-feu Vercel (403), lien About et suppression des branches (proxy), dépôt privé (Saïd), secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Rad).
+- Après mise en ligne : mesurer Neon 3 jours, puis bloc B (base et domaine vers Good Intention Labs, suppression de `soualjawab1-6994`).
