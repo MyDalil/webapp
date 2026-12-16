@@ -12,8 +12,8 @@ const fetchOff = async (): Promise<Off> => {
   const c = (await p.findGlobal({ slug: 'controls', overrideAccess: true, depth: 0 })) as unknown as { offSections?: unknown; offMessage?: string | null }
   return { keys: normalizeOff(c.offSections), message: c.offMessage ?? null }
 }
-// Une lecture de base au plus par période de cache, quel que soit le nombre de visites.
-const cached = unstable_cache(fetchOff, ['controls-off-sections'], { tags: [CONTROLS_TAG], revalidate: 86400 })
+// Sans durée (16 déc. 2026) : 86 400 s ramenaient chaque fiche à 1 jour de cache ; vidé à chaque enregistrement du global `controls`.
+const cached = unstable_cache(fetchOff, ['controls-off-sections'], { tags: [CONTROLS_TAG], revalidate: false })
 
 /** Clés coupées (rubriques `r:…`, catégories `c:…`). Panne de lecture : rien n’est coupé (le site reste servi). */
 export async function offState(): Promise<Off> {

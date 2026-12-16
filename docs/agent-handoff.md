@@ -1,3 +1,10 @@
+# Reprise — 16 décembre 2026, soir (plan de correction, bloc A)
+
+- Plan complet validé par Rad : `claude/plan-correction-lancement-2026-12-16.md` (projet claude.ai). Arrêt avant le bloc « Lancement ».
+- Branche `retrait-api-sante` (PR #162, base preview 280a8c7) : en plus du retrait de `/api/sante`, caches sans durée (`pros/subscriptions.ts`, `pros/sponsoring.ts`, `controls/offSections.ts`), robots.txt d’avant lancement (`LAUNCHED = false`), `.yarnrc` supprimé, `legacy/` hors statistiques GitHub.
+- Vérifié en local : `pnpm check` OK ; Vitest `robots`, `pros`, `controls` (20 fichiers) OK. Build et Playwright : CI.
+- Mesuré, sans changement de code : `/api/m` 51 appels/24 h, `/api/compte` 100 : pas un réveil notable de la base.
+
 # Reprise — 16 décembre 2026 (retrait de /api/sante)
 
 - Demande de Rad : « mets fin à /api/sante ». Branche `retrait-api-sante` (base preview 280a8c7).
