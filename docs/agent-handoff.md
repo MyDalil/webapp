@@ -566,3 +566,12 @@
 - Point 27 (CSS par zone) non fait : changement de cascade, contrôle visuel 375/1440 px requis.
 - Bloqués côté accès : pare-feu Vercel (403), lien About et suppression des branches (proxy), dépôt privé (Saïd), secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Rad).
 - Après mise en ligne : mesurer Neon 3 jours, puis bloc B (base et domaine vers Good Intention Labs, suppression de `soualjawab1-6994`).
+
+## 2026-12-17 — pare-feu Vercel (plan points 2–4) (Claude, session de Rad dans le navigateur intégré)
+- Point 3 : règles gérées « AI Bots » actives — AI Crawlers et AI Assistants en refus. À rouvrir au lancement (E1).
+- Point 2 : règle « Aspirateur des fiches (défi, plan point 2) » en défi sur `^/(en/|ar/)?(adresses|annuaire|revendiquer)/`, sauf Googlebot, bingbot, Google-InspectionTool et en-tête `x-vercel-protection-bypass`. Placée après la règle de passage. Vérifié : un navigateur passe le contrôle en quelques secondes, fiche affichée.
+- Point 4 : passage « Machines autorisées » limité à `/api/(telegram|whatsapp|resend/|paiement/(stripe|chargily)|mcp|oauth/|taches|bilan|subscribers/unsubscribe|agenda/)` + plans du site, robots, llms, .well-known, images de partage. Vérifié depuis un navigateur : /api/recherche, /api/vitrine, /api/communes, /api/preuve = 200 ; robots, sitemap, .well-known = 200.
+- Règles « bot name / bot category » : réservées à l'offre Priority, non utilisées.
+- PR #158 fermée (remplacée par #162). PR #167 (CSS des tableaux de bord par zone) fusionnée sur preview.
+- Constat : réglage d'équipe Vercel « ajouter les auteurs de commits d'un dépôt privé comme Developers, 20 $/mois par siège » = activé. À décider avant de passer le dépôt en privé (point 16).
+- Secret « Protection Bypass for Automation » : existe dans Vercel depuis le 19 nov. ; reste à le coller dans GitHub (`VERCEL_AUTOMATION_BYPASS_SECRET`), droit d'administrateur du dépôt requis.
