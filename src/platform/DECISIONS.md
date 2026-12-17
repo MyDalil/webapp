@@ -118,3 +118,5 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - 2026-12-16 — `dashboard.css` (53 Ko) chargée par les mises en page de `/mon-compte` et `/espace-pro` seulement (plan point 27). Toutes ses règles visent `.db`, présent dans ces deux zones seulement ; elle reste la dernière feuille, cascade inchangée. Preuve : test e2e `tableaux-de-bord` (en-tête masqué par cette feuille). Autres feuilles de zone non déplacées : règles non limitées à une zone.
 
 - 2026-12-17 — Pare-feu Vercel (plan points 2–4) : AI Bots en refus jusqu'au lancement ; défi sur les fiches hors Google et Bing ; passage limité aux adresses de machines (liste dans `docs/agent-handoff.md`). Toute nouvelle adresse /api appelée par un service extérieur (webhook, robot d'agenda, client MCP) doit être ajoutée à la règle « Machines autorisées », sinon le contrôle anti-robots peut la bloquer.
+
+- 2026-12-17 — IndexNow : chaque page publique rafraîchie (`revalidateLangs`) est signalée à Bing et aux moteurs IndexNow, en production seulement, sans attendre la réponse. Clé publique à `/indexnow.txt`. Raison : l'index de Bing alimente Copilot et la recherche de ChatGPT ; gratuit. Source : bing.com/indexnow.

@@ -19,6 +19,7 @@ export const UNLOCALIZED_SEGMENTS = [
   'manifest.webmanifest',
   'sw.js',
   'llms.txt',
+  'indexnow.txt',
 ] as const
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
