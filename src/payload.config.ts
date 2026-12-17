@@ -10,6 +10,7 @@ import { resendAdapter } from '@payloadcms/email-resend'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import sharp from 'sharp'
 import { buildConfig } from 'payload'
+import { attachDatabasePool } from '@vercel/functions'
 import { arrangeCollections, arrangeGlobals } from './adminNav'
 
 import { Users } from '@/platform/auth/Users'
@@ -104,7 +105,9 @@ export default buildConfig({
     // Photos sur Vercel Blob dès que le store est relié au projet (BLOB_READ_WRITE_TOKEN injecté par Vercel).
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      collections: { media: true },
+      // Lien direct du Blob public (16 déc. 2026, plan point 25) : les photos ne passent plus par une fonction serveur
+      // (`/api/media/file/*`, cache « MISS » observé le 14 déc.). Lecture des photos déjà publique (`Media.access.read = anyone`).
+      collections: { media: { disablePayloadAccessControl: true } },
       token: process.env.BLOB_READ_WRITE_TOKEN || '',
     }),
   ],
@@ -115,4 +118,10 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, 'migrations'),
     push: false,
   }),
+  // Fluid Compute (16 déc. 2026, plan point 26) : connexions inactives rendues avant la mise en veille de la fonction (doc Vercel,
+  // `attachDatabasePool`), pour que Neon puisse s’endormir. Sans effet hors Vercel.
+  onInit: async (payload) => {
+    const pool = (payload.db as unknown as { pool?: Parameters<typeof attachDatabasePool>[0] }).pool
+    if (pool) attachDatabasePool(pool)
+  },
 })

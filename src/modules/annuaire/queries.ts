@@ -96,6 +96,15 @@ export function toCard(p: Place): PlaceCard {
   }
 }
 
+/**
+ * Champs lus par une carte (`toCard`) : rien d’autre n’est chargé pour les listes (16 déc. 2026, plan point 23 ;
+ * audit du 14 déc. : 8 sous-tables — horaires, sources, faits, provenance… — chargées pour rien sur 600 à 1 500 fiches).
+ */
+const CARD_SELECT = {
+  slug: true, name: true, category: true, city: true, wilaya: true, sector: true, place: true, verification: true,
+  photos: true, externalPhotos: true, score: true, languages: true, lat: true, lng: true, updatedAt: true, favorite: true, criteria: true,
+} as const
+
 async function client() {
   return getPayload({ config })
 }
@@ -108,8 +117,8 @@ async function client() {
 export const getPlaces = cache(async (): Promise<PlaceCard[]> => {
   try {
     const payload = await client()
-    const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }] }, depth: 1, limit: 1500, sort: '-score', overrideAccess: false })
-    return docs.map(toCard)
+    const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }] }, depth: 1, select: CARD_SELECT, limit: 1500, sort: '-score', overrideAccess: false })
+    return (docs as unknown as Place[]).map(toCard)
   } catch {
     return []
   }
@@ -130,8 +139,8 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
     if (f.favorite) and.push({ favorite: { equals: true } })
     const q = f.q?.trim()
     if (q) and.push({ or: [{ name: { like: q } }, { city: { like: q } }, { category: { like: q } }, { place: { like: q } }] })
-    const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
-    return { places: docs.map(toCard), total: totalDocs }
+    const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, select: CARD_SELECT, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
+    return { places: (docs as unknown as Place[]).map(toCard), total: totalDocs }
   } catch {
     return { places: [], total: 0 }
   }
@@ -163,7 +172,8 @@ export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite:
 })
 
 /** Une fiche ; en mode aperçu depuis /admin, la dernière version enregistrée (brouillon compris). `lang` : textes traduits superposés (noms, adresses, horaires jamais traduits). */
-export async function getPlace(slug: string, lang?: 'fr' | 'en' | 'ar'): Promise<Place | null> {
+// `cache()` (16 déc. 2026, plan point 24) : la page et ses métadonnées lisent la fiche une seule fois par rendu.
+export const getPlace = cache(async (slug: string, lang?: 'fr' | 'en' | 'ar'): Promise<Place | null> => {
   const preview = (await draftMode()).isEnabled
   if (!preview) return getPublishedPlace(slug, lang, 1)
   const payload = await client()
@@ -176,7 +186,7 @@ export async function getPlace(slug: string, lang?: 'fr' | 'en' | 'ar'): Promise
     overrideAccess: preview,
   })
   return localize(docs[0] ?? null, 'places', lang, payload)
-}
+})
 
 /** Fiche publiée seulement (jamais de brouillon, sans dépendre de la requête) : actions, MCP, Telegram. `lang` : textes traduits superposés. */
 export async function getPublishedPlace(slug: string, lang?: 'fr' | 'en' | 'ar', depth: 0 | 1 = 1): Promise<Place | null> {
@@ -209,8 +219,8 @@ export async function cardsBySlugs(slugs: string[]): Promise<PlaceCard[]> {
   if (!slugs.length) return []
   try {
     const payload = await client()
-    const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { slug: { in: slugs } }] }, depth: 1, limit: slugs.length, overrideAccess: false })
-    const by = new Map(docs.map((d) => [d.slug, toCard(d)]))
+    const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { slug: { in: slugs } }] }, depth: 1, select: CARD_SELECT, limit: slugs.length, overrideAccess: false })
+    const by = new Map((docs as unknown as Place[]).map((d) => [d.slug, toCard(d)]))
     return slugs.flatMap((s) => (by.has(s) ? [by.get(s)!] : []))
   } catch {
     return []

@@ -1,3 +1,10 @@
+# Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
+
+- Branche `vitesse-bloc-d` (base preview 474b4de) : points 22 (migration `20261216_230000_index_annuaire`, ajout seul), 23 (`CARD_SELECT`), 24 (`getPlace` en `cache()`), 25 (photos en lien direct du Blob), 26 (`attachDatabasePool`, `@vercel/functions` 4.0.3).
+- Vérifié en local : `pnpm check` OK ; Vitest `annuaire` OK. Build, migration depuis zéro et Playwright : CI.
+- PR #163 vers `main` : bloc A seul (sans #159 et #160, qui attendent le feu vert visuel de Rad).
+- Restent : pare-feu (points 2–4 : la connexion Vercel refuse l'écriture, 403), lien About (18 : proxy GitHub), branches fusionnées (19 : suppression bloquée), points 27 (CSS) et 28 (recherche) : contrôle visuel nécessaire.
+
 # Reprise — 16 décembre 2026, soir (plan de correction, bloc A)
 
 - Plan complet validé par Rad : `claude/plan-correction-lancement-2026-12-16.md` (projet claude.ai). Arrêt avant le bloc « Lancement ».
@@ -552,3 +559,23 @@
 - À la demande : `surveillance.yml` supprimé ; une seule tâche planifiée (engagements datés chaque jour, sauvegarde et ménages le dimanche) ; `lancer_tache` pour traductions, photos libres, index, sauvegarde ; plus de cron du bilan.
 - Vérifié en local : `pnpm check` OK, `pnpm test` 108 fichiers OK, base neuve `payload migrate` + `migrate:data` OK (68 pages, 5 référentiels), `pnpm build` OK (190 s).
 - Non vérifié : e2e Playwright, build des extras, comportement sur preview.mydalil.com.
+
+## 2026-12-16, fin de nuit — plan de correction (Claude)
+- Preview : #162 (bloc A), #164 (bloc D 22–26), #165 (recherche, point 28) fusionnées, CI verte. SHA preview : 90ad0a3.
+- Production : #163 (bloc A vers `main`) verte ; fusion refusée à l'agent. Action : Rad fusionne #163, puis #164/#165 le lendemain (une mise en ligne par jour).
+- Point 27 (CSS par zone) non fait : changement de cascade, contrôle visuel 375/1440 px requis.
+- Bloqués côté accès : pare-feu Vercel (403), lien About et suppression des branches (proxy), dépôt privé (Saïd), secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Rad).
+- Après mise en ligne : mesurer Neon 3 jours, puis bloc B (base et domaine vers Good Intention Labs, suppression de `soualjawab1-6994`).
+
+## 2026-12-17 — pare-feu Vercel (plan points 2–4) (Claude, session de Rad dans le navigateur intégré)
+- Point 3 : règles gérées « AI Bots » actives — AI Crawlers et AI Assistants en refus. À rouvrir au lancement (E1).
+- Point 2 : règle « Aspirateur des fiches (défi, plan point 2) » en défi sur `^/(en/|ar/)?(adresses|annuaire|revendiquer)/`, sauf Googlebot, bingbot, Google-InspectionTool et en-tête `x-vercel-protection-bypass`. Placée après la règle de passage. Vérifié : un navigateur passe le contrôle en quelques secondes, fiche affichée.
+- Point 4 : passage « Machines autorisées » limité à `/api/(telegram|whatsapp|resend/|paiement/(stripe|chargily)|mcp|oauth/|taches|bilan|subscribers/unsubscribe|agenda/)` + plans du site, robots, llms, .well-known, images de partage. Vérifié depuis un navigateur : /api/recherche, /api/vitrine, /api/communes, /api/preuve = 200 ; robots, sitemap, .well-known = 200.
+- Règles « bot name / bot category » : réservées à l'offre Priority, non utilisées.
+- PR #158 fermée (remplacée par #162). PR #167 (CSS des tableaux de bord par zone) fusionnée sur preview.
+- Constat : réglage d'équipe Vercel « ajouter les auteurs de commits d'un dépôt privé comme Developers, 20 $/mois par siège » = activé. À décider avant de passer le dépôt en privé (point 16).
+- Secret « Protection Bypass for Automation » : existe dans Vercel depuis le 19 nov. ; reste à le coller dans GitHub (`VERCEL_AUTOMATION_BYPASS_SECRET`), droit d'administrateur du dépôt requis.
+
+## 2026-12-17 — point 21 (CI) et point 38 (crédit IA)
+- Point 21 : la base de test de la CI n'est plus un « service » GitHub (échec immédiat si Docker Hub refuse) ; étape dédiée, même image `postgis/postgis:16-3.4`, 5 essais avec attente croissante, attente de la fin d'initialisation de PostGIS.
+- Point 38 : ancienne équipe `soualjawab1-6994` — crédit IA restant 14,93 $ (expire 1 an après l'achat), prochaine facture 22,28 $ le 25 déc. 2026.

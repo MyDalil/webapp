@@ -89,12 +89,14 @@ export async function replaceType(payload: Payload, type: SearchType, rows: Sear
  * ou titre proche) sont moins de FUZZY_MIN. Mêmes règles pour la liste et pour le total (audit A10).
  */
 const FUZZY_MIN = 40
+const EXACT = sql`(tsv @@ q.tq OR title_norm % q.p)`
+const FUZZY = sql`(tsv @@ q.tq OR title_norm % q.p OR q.p <% norm)`
 async function matchOf(payload: Payload, tsq: string, phrase: string, filters: ReturnType<typeof sql>) {
-  const exact = sql`(tsv @@ q.tq OR title_norm % q.p)`
+  const exact = EXACT
   const r = await dbOf(payload).execute(sql`
     WITH q AS (SELECT to_tsquery('french', ${tsq}) AS tq, ${phrase}::text AS p)
     SELECT count(*)::int AS n FROM (SELECT 1 FROM search_index, q WHERE ${exact} ${filters} LIMIT ${FUZZY_MIN}) x`)
-  return Number(r.rows[0]?.n ?? 0) >= FUZZY_MIN ? exact : sql`(tsv @@ q.tq OR title_norm % q.p OR q.p <% norm)`
+  return Number(r.rows[0]?.n ?? 0) >= FUZZY_MIN ? exact : FUZZY
 }
 
 export async function querySearch(payload: Payload, q: string, opts: { wilaya?: string | null; types?: SearchType[]; limit?: number; offset?: number; near?: { lat: number; lng: number } | null; city?: string | null } = {}): Promise<SearchHit[]> {
@@ -116,9 +118,9 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
   const inCity = city == null ? sql`0` : sql`CASE WHEN lower(dalil_unaccent(coalesce(subtitle, ''))) LIKE ${'%· ' + city} THEN 4 ELSE 0 END`
   const types = opts.types?.length ? sql`AND type IN (${sql.join(opts.types.map((t) => sql`${t}`), sql`, `)})` : sql``
   const filters = sql`AND (${wilaya}::text IS NULL OR wilaya IS NULL OR wilaya = ${wilaya}::text) ${types}`
-  const run = async (tsq: string) => {
-    const match = await matchOf(payload, tsq, phrase, filters)
-    return (
+  const offset = Math.max(0, opts.offset ?? 0)
+  const select = async (tsq: string, match: ReturnType<typeof sql>) =>
+    (
       await dbOf(payload).execute(sql`
         WITH q AS (SELECT to_tsquery('french', ${tsq}) AS tq, ${phrase}::text AS p)
         SELECT type, id, url, title, subtitle, wilaya, boost, badge, lat, lng,
@@ -127,8 +129,16 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
         FROM search_index, q
         WHERE ${match} ${filters}
         ORDER BY score DESC
-        LIMIT ${limit} OFFSET ${Math.max(0, opts.offset ?? 0)}`)
+        LIMIT ${limit} OFFSET ${offset}`)
     ).rows
+  const run = async (tsq: string) => {
+    // Plan point 28 (16 déc. 2026) : sans décalage et avec une limite ≥ FUZZY_MIN, la liste exacte dit elle-même s’il y a
+    // FUZZY_MIN correspondances exactes (même règle que `matchOf`) : une requête au lieu de deux, résultat identique.
+    if (offset === 0 && limit >= FUZZY_MIN) {
+      const exact = await select(tsq, EXACT)
+      return exact.length >= FUZZY_MIN ? exact : select(tsq, FUZZY)
+    }
+    return select(tsq, await matchOf(payload, tsq, phrase, filters))
   }
   let rows = await run(all)
   if (!rows.length && words.length > 1) rows = await run(some)
