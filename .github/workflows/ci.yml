@@ -47,14 +47,6 @@ jobs:
             plugins: ''
             grep: --grep-invert '@extras|@formulaires-ci'
             test_remote: '1'
-    services:
-      postgres:
-        # Même moteur que Neon (Postgres + PostGIS) ; base vide : toutes les migrations sont rejouées depuis zéro.
-        image: postgis/postgis:16-3.4
-        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: dalil }
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       DALIL_DATABASE_URL: postgres://postgres:postgres@localhost:5432/dalil
       PAYLOAD_SECRET: ci-secret-sans-valeur
@@ -72,6 +64,17 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Base de test (Postgres + PostGIS, comme Neon ; 5 essais si Docker Hub refuse)
+        # Plan point 21 (17 déc. 2026) : « toomanyrequests » de Docker Hub faisait échouer le job avant toute étape.
+        # Même image qu'avant ; le téléchargement est retenté avec une attente croissante au lieu d'échouer tout de suite.
+        run: |
+          for i in 1 2 3 4 5; do docker pull postgis/postgis:16-3.4 && break; [ "$i" = 5 ] && exit 1; sleep $((i * 30)); done
+          docker run -d --name pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=dalil -p 5432:5432 postgis/postgis:16-3.4
+          for i in $(seq 1 60); do docker exec pg pg_isready -U postgres -d dalil && break; sleep 2; done
+          # L'image PostGIS redémarre Postgres après ses scripts d'initialisation : on attend la fin de ce redémarrage.
+          for i in $(seq 1 60); do docker logs pg 2>&1 | grep -q 'PostgreSQL init process complete' && break; sleep 2; done
+          for i in $(seq 1 30); do PGPASSWORD=postgres psql -h localhost -U postgres -d dalil -c 'select 1' >/dev/null 2>&1 && break; sleep 2; done
+          PGPASSWORD=postgres psql -h localhost -U postgres -d dalil -c 'select postgis_version()'
       - name: Extras débranchables de la passe
         # Passe production : DALIL_PLUGINS reste non défini (une valeur vide couperait aussi communication).
         if: matrix.plugins != ''

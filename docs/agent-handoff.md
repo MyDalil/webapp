@@ -575,3 +575,7 @@
 - PR #158 fermée (remplacée par #162). PR #167 (CSS des tableaux de bord par zone) fusionnée sur preview.
 - Constat : réglage d'équipe Vercel « ajouter les auteurs de commits d'un dépôt privé comme Developers, 20 $/mois par siège » = activé. À décider avant de passer le dépôt en privé (point 16).
 - Secret « Protection Bypass for Automation » : existe dans Vercel depuis le 19 nov. ; reste à le coller dans GitHub (`VERCEL_AUTOMATION_BYPASS_SECRET`), droit d'administrateur du dépôt requis.
+
+## 2026-12-17 — point 21 (CI) et point 38 (crédit IA)
+- Point 21 : la base de test de la CI n'est plus un « service » GitHub (échec immédiat si Docker Hub refuse) ; étape dédiée, même image `postgis/postgis:16-3.4`, 5 essais avec attente croissante, attente de la fin d'initialisation de PostGIS.
+- Point 38 : ancienne équipe `soualjawab1-6994` — crédit IA restant 14,93 $ (expire 1 an après l'achat), prochaine facture 22,28 $ le 25 déc. 2026.
