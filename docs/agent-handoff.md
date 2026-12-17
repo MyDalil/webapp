@@ -1,3 +1,50 @@
+# Reprise — 16 décembre 2026, soir (plan de correction, bloc A)
+
+- Plan complet validé par Rad : `claude/plan-correction-lancement-2026-12-16.md` (projet claude.ai). Arrêt avant le bloc « Lancement ».
+- Branche `retrait-api-sante` (PR #162, base preview 280a8c7) : en plus du retrait de `/api/sante`, caches sans durée (`pros/subscriptions.ts`, `pros/sponsoring.ts`, `controls/offSections.ts`), robots.txt d’avant lancement (`LAUNCHED = false`), `.yarnrc` supprimé, `legacy/` hors statistiques GitHub.
+- Vérifié en local : `pnpm check` OK ; Vitest `robots`, `pros`, `controls` (20 fichiers) OK. Build et Playwright : CI.
+- Mesuré, sans changement de code : `/api/m` 51 appels/24 h, `/api/compte` 100 : pas un réveil notable de la base.
+
+# Reprise — 16 décembre 2026 (retrait de /api/sante)
+
+- Demande de Rad : « mets fin à /api/sante ». Branche `retrait-api-sante` (base preview 280a8c7).
+- Preuves : route publique `force-dynamic`, `SELECT 1` + lecture `task_runs` à chaque appel ; aucun appel automatique (`surveillance.yml` supprimé) ; montrait le commit et l’âge de la sauvegarde.
+- Code : route supprimée ; `/api/test-erreur` (404 sans lire la base hors CI) garde le test du journal des erreurs ; `e2e/surveillance.spec.ts` et `e2e/securite.spec.ts` adaptés (404 attendu sur `/api/sante`) ; `AGENTS.md`, `platform/AGENTS.md`, `platform/DECISIONS.md` à jour.
+- Vérifié en local : `pnpm check` OK (frontières, actions, types). Non lancé en local : Vitest, build, Playwright (CI de la PR).
+- Constats de la séance, sans changement fait : base de production (Neon `raspy-sound-17577700`) et domaine `mydalil.com` encore dans l’équipe Vercel `soualjawab1-6994` ; base de production active 24 h/24 depuis le 24 nov. (6 CU-h/jour, 10–15 déc.) ; règle du pare-feu « Machines autorisées » qui exempte tout `/api/` de la protection anti-robots.
+- Prochaine action : CI verte → fusion vers preview → vérifier 404 sur preview.mydalil.com/api/sante ; `main` après le feu vert de Rad.
+
+# Reprise — 12 décembre 2026 (connexion de Saïd)
+
+- Constat : compte `users` de Saïd verrouillé sur la base preview (`dalil-db`, 8 essais ratés, verrou expiré). Compteur remis à zéro par SQL (`login_attempts = 0`, `lock_until = NULL`, id 1). La production a sa propre base, non touchée.
+- Constat : preview.mydalil.com est ouvert sans connexion Vercel (`ssoProtection.deploymentType = all_except_custom_domains`). Aucun réglage changé : décision de Rad attendue (protection « standard » + Saïd en siège Viewer gratuit de l’équipe Vercel).
+- Code (branche `fix/connexion-equipe`, base preview 5360bed) : `membres/otp.ts` — adresse de l’équipe dans la connexion publique → email avec lien `/admin/login`, aucun code, aucune inscription en double. Test `membres/otp.test.ts` (échoue sans le correctif, passe avec).
+- Vérifié : `pnpm check` OK ; Vitest `src/modules/membres/` (4 fichiers, 14 tests) OK. Non vérifié en local : build complet et Playwright (CI de la PR).
+- Prochaine action : CI verte → fusion vers preview → essai sur preview.mydalil.com/connexion avec une adresse de l’équipe ; `main` après le feu vert de Rad.
+
+# Reprise — 11 décembre 2026, soir (tableaux de bord : limites connues)
+
+- Demande de Rad (8 points, décidés par lui) sur les tableaux de bord de la PR #155. Branche `claude/dashboards-limites` (base preview fbf78a2), une seule PR vers `preview`, rien vers `main`.
+- 1. Paramètres › Notifications : 5 interrupteurs, « Rappels Santé » retiré de l’écran ; `notifs.sante` gardé tel quel en base (sprint dédié, `membres/DECISIONS.md`).
+- 2. « Non honoré » : Activité › Passés, boutons « Non honoré » / « Honoré » (praticien titulaire de l’agenda seulement) → `/api/rdv/[id]/presence`, `sante/booking.ts › setAttendance`, règles `sante/attendance.ts` (testées) ; le patient voit le vrai statut.
+- 3. Demandes d’un établissement : boutons Nouveau / Transmis / Traité dans Activité → `/api/pro/demandes`, `pros/fichePro.ts › setLeadStatus` (propriétaire de la fiche seulement ; « Indésirable » reste à l’équipe).
+- 4. Mes listes complètes (`FavView.tsx`, `/api/collections` + PATCH renommer) : ouvrir, ajouter depuis la grille, retirer, renommer, supprimer.
+- 5. Ma fiche › Prestations : « Ajouter une prestation » (mêmes champs et même `saveMyProvider` que l’ancien parcours).
+- 6. Anglais et arabe : `t()`/`tr()`/`L()` (`platform/shell/dashboard/textCore.ts`, `text.tsx`), Neon d’abord (`translations`, « interface »), copie `platform/i18n/tableaux.ts` (559 libellés, `src/tableaux.test.ts`), dates `fr-FR`/`en-GB`/`ar-DZ`, miroir arabe (propriétés logiques, flèches retournées). Pipeline Haiku : `translateInterface` (tâche « Traductions manquantes » + passe d’arrière-plan quand un libellé manque dans Neon). Passerelle IA refusée depuis la session (401) : la copie du code a été rédigée pendant la séance ; aucune ligne « interface » n’est encore dans Neon.
+- 7. 429 en production : protection anti-robots Vercel (« challenge », 25 nov.) face au robot GitHub, pages hors `/api/` ; secret `VERCEL_AUTOMATION_BYPASS_SECRET` vide (preview « verte » = sautée). Étape « Accès du robot » ajoutée (`deploiement.yml`) ; parcours sécurité du webhook Resend corrigé (404 attendu sans secret).
+- 8. Emails « Un créneau s’est libéré » et « Nouveau message » réduits à l’utile.
+- Aucune migration (aucun changement de schéma).
+- Vérifié en local (Postgres 16 + PostGIS, base neuve migrée) : `pnpm check` OK ; Vitest des zones touchées (40 fichiers, 232 tests) OK ; `pnpm build` OK ; Playwright `tableaux-de-bord`, `pro`, `membre`, `securite` (ordinateur + mobile) OK ; captures 1440 et 375 px (Activité, Mes listes, Prestations, accueil et paramètres en arabe).
+- À faire par Rad : (a) Vercel › projet mydalil › Settings › Deployment Protection › Protection Bypass for Automation › créer un secret et le copier ; GitHub › MyDalil/webapp › Settings › Secrets and variables › Actions › New repository secret `VERCEL_AUTOMATION_BYPASS_SECRET` ; (b) traductions Haiku dans Neon : `lancer_tache` « traductions » (MCP, Telegram ou barre de /admin), ou simple visite de `/en/mon-compte` ou `/ar/mon-compte` (passe d’arrière-plan) ; ensuite un agent lance `pnpm payload run scripts/copie-libelles.ts` et commit.
+- Prochaine action : CI de la PR, fusion vers preview, contrôle visuel de Rad sur preview.mydalil.com (fr, /en, /ar) ; `main` seulement après son feu vert.
+# Reprise — 11 décembre 2026 (coût Neon sans interruption)
+
+- Base : branche `codex/neon-idle` depuis `preview` à `fbf78a208deec244f792b7b1d3703c1798342d72` ; `main` et production inchangés.
+- Payload 3.93.0 → 3.94.1 pour tous ses modules ; l’adaptateur PostgreSQL installé contient `result.release()` après la connexion initiale. Minimum Node aligné sur l’exigence Payload (22.23.5 ou 24.22.3). Renommage du composant SEO pour lever une collision de casse locale, sans changement de rendu.
+- Local après rebase : `pnpm check` OK (frontières, actions, TypeScript) et `pnpm test` OK (130 fichiers, 836 tests) avec Node 24.22.3. `pnpm build` avait compilé et passé TypeScript avant le rebase, puis échoué au prérendu faute de `PAYLOAD_SECRET` local ; aucune base ni clé de production n’a été utilisée.
+- GitHub CLI a été réauthentifié avec son accès OAuth existant au compte `GoodIntentionLabs`. La branche a été publiée et la [PR #158](https://github.com/MyDalil/webapp/pull/158) est ouverte vers `preview`. CI du commit `e9e6ea7` : contrôles, lint et tests unitaires OK ; migrations, restauration dans une base neuve, build et parcours Playwright OK ([run 48807275152](https://github.com/MyDalil/webapp/actions/runs/48807275152)). Aucun parcours sur `preview.mydalil.com` encore exécuté.
+- Prochaine action : après la cadence de mise en ligne quotidienne, fusionner la PR vers `preview`, vérifier les parcours sur le déploiement réel, puis mesurer les heures CU et le transfert Neon. Ne pas descendre Vercel en Hobby : les dépôts privés de l’organisation GitHub ne peuvent y être déployés. Ne pas descendre Neon Production en Free tant que son usage dépasse ses quotas. Production inchangée.
+
 # Reprise — 11 décembre 2026 (tableaux de bord particulier et pro)
 
 - Demande de Rad : « code les deux, push sur preview » (maquettes Main, Mobile, RendezVous, Parametres, ProEspace validées le 11 déc.). Branche `claude/dashboards-compte-pro` (base preview d609a3d), une seule PR vers `preview`, rien vers `main`.

@@ -48,7 +48,7 @@ export async function runTask(name: string, fn: () => Promise<unknown>, opts: { 
   }
 }
 
-/** Dernière exécution réussie d’une tâche (battement de cœur pour /api/sante et la surveillance). */
+/** Dernière exécution réussie d’une tâche (mois déjà écrit par la sauvegarde). */
 export async function lastSuccess(name: string): Promise<{ at: string; result: unknown } | null> {
   const { rows } = await exec(sql`SELECT finished_at, result FROM task_runs WHERE name = ${name} AND status = 'succeeded' ORDER BY finished_at DESC LIMIT 1`)
   return rows[0] ? { at: new Date(String(rows[0].finished_at)).toISOString(), result: rows[0].result } : null
