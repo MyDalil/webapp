@@ -117,7 +117,7 @@ select:not([multiple]):not(.legacy *) { -webkit-appearance: none; appearance: no
 .place-panel-list { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .place-panel-list .place-row:last-child { border-bottom: 0; }
 .place-panel-more { display: inline-block; margin-top: 12px; font-weight: 700; color: var(--green); text-decoration: none; }
-@media (min-width: 900px) {
+@media (min-width: 1121px) {
   .place-panel-list { display: grid; grid-template-columns: 1fr 1fr; }
   .place-panel-list .place-row:nth-child(odd) { border-right: 1px solid var(--line); }
   .place-panel-list .place-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
@@ -309,3 +309,16 @@ html[data-theme="dark"] .legacy .ft-bottom { border-top-color: var(--border); }
 @media (max-width: 560px) { .legacy .ft-grid { gap: 24px 16px; } .legacy .ft-bottom { flex-direction: column; } }
 html[data-theme="dark"] .legacy :is(.ft-mark, .ft-telegram) { color: #05140d; }
 .legacy .ft-telegram:hover { filter: brightness(1.08); }
+
+/* PR #161 (repris le 17 déc. 2026) : annonces d'exemple séparées, carte indisponible sans WebGL2 — règles minimales, sans la refonte de la coque. */
+#app .praticiens-empty h2, #app .classified-examples h2 { font-size: 1.28rem; text-wrap: balance; }
+#app .classified-examples { margin-block: 28px; border-top: 1px solid var(--line); padding-block: 18px; }
+#app .classified-examples p { margin: 8px 0 16px; color: var(--muted); }
+.map-panel:has(.map-unavailable) .map-card { display: none; }
+.leaflet-box.map-unavailable { display: grid; align-content: center; justify-items: center; padding: 16px; text-align: center; background: var(--surface-2, #f4f8f5); color: var(--text); }
+.map-unavailable p { margin-block: 0 8px; }
+@media (min-width: 1121px) {
+  #app .directory-shell:has(.map-unavailable) { grid-template-columns: 260px minmax(0,1fr); }
+  #app .directory-shell:has(.map-unavailable) .map-panel { display: none; }
+  .directory-shell:has(.map-unavailable) .place-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; }
+}

@@ -1,4 +1,4 @@
-import type { Lang } from '@/platform/i18n'
+import { langPath, type Lang } from '@/platform/i18n'
 import { Icon, IconLabel } from '@/platform/ui/Icon'
 import Link from '@/platform/ui/Link'
 import { lazyBg } from '@/platform/ui/lazyBg'
@@ -43,7 +43,9 @@ export function ClassifiedTile({ c }: { c: ClassifiedCard }) {
 export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixedCategory?: string; lang?: Lang }) {
   const cat = fixedCategory ?? q.categorie
   const current = category(cat)
-  const [results, counts] = await Promise.all([searchClassifieds({ ...q, categorie: cat }), classifiedCounts()])
+  const [cards, counts] = await Promise.all([searchClassifieds({ ...q, categorie: cat }), classifiedCounts()])
+  const results = cards.filter((card) => !card.example)
+  const examples = cards.filter((card) => card.example)
   const action = current ? `/annonces/${current.value}` : '/annonces'
   return (
     <div className="praticiens annonces">
@@ -52,7 +54,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
           <p className="eyebrow">Annonces</p>
           <h1>{current ? `${current.label}.` : 'Achetez, vendez, louez, recrutez.'}</h1>
           <p className="auth-lead">{current ? current.lead : 'Immobilier, emploi, véhicules et objets, partout en Algérie. Chaque annonce est contrôlée par l’équipe DALIL avant publication. Les échanges passent par la messagerie DALIL.'}</p>
-          <form className="praticiens-search" action={action}>
+          <form className="praticiens-search" action={langPath(lang ?? 'fr', action)}>
             <label>
               <span>Recherche</span>
               <input name="q" defaultValue={q.q ?? ''} placeholder="Mots-clés" maxLength={80} />
@@ -142,7 +144,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
       <section className="section container">
         <div className="classified-bar">
           <p className="praticiens-count">
-            {results.length} annonce{results.length > 1 ? 's' : ''}
+            {results.length ? `${results.length} annonce${results.length > 1 ? 's' : ''}` : 'Aucune annonce disponible'}
             {current ? ` · ${current.label}` : ''}
             {q.wilaya ? ` · ${WILAYAS.find((w) => String(w.code) === q.wilaya)?.name}` : ''}
           </p>
@@ -159,12 +161,22 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
           </ul>
         ) : (
           <div className="praticiens-empty">
-            <h2>Publiez la première annonce ici.</h2>
+            <h2>Aucun résultat pour cette sélection.</h2>
+            <Link href="/annonces">Voir toutes les annonces</Link>
             <p>Le dépôt est gratuit. DALIL contrôle chaque annonce avant sa mise en ligne.</p>
             <Link className="button primary" href={`/annonces/deposer${current ? `?categorie=${current.value}` : ''}`}>
               Déposer une annonce
             </Link>
           </div>
+        )}
+        {!!examples.length && (
+          <section className="classified-examples">
+            <h2>Exemples d’annonces</h2>
+            <p>Ces exemples illustrent le dépôt. Ils ne sont pas disponibles et ne peuvent pas être contactés.</p>
+            <ul className="classified-grid">
+              {examples.map((c) => <ClassifiedTile key={c.id} c={c} />)}
+            </ul>
+          </section>
         )}
       </section>
       <FaqBlock lang={lang} path={action} />

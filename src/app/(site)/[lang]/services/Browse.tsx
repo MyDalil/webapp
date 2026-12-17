@@ -1,4 +1,4 @@
-import type { Lang } from '@/platform/i18n'
+import { langPath, type Lang } from '@/platform/i18n'
 import { PHOTOS, type PhotoKey } from '@/platform/referentiel/photos'
 import Link from '@/platform/ui/Link'
 import { CATEGORIES, categoryCounts, categoryLabel, searchProviders, type ProviderCard } from '@/modules/services'
@@ -119,8 +119,8 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
         <div className="container">
           <p className="eyebrow">{current ? 'Services' : 'Services à domicile'}</p>
           <h1>{current ? `${current.label}.` : 'Trouvez le bon prestataire, près de chez vous.'}</h1>
-          <p className="auth-lead">Choisissez un professionnel près de chez vous. DALIL contrôle son identité et son statut légal. Réponse sous 24 h.</p>
-          <form className="praticiens-search" action={action}>
+          <p className="auth-lead">Consultez les fiches près de chez vous. Les prestataires qui acceptent les demandes en ligne ont 24 h pour répondre.</p>
+          <form className="praticiens-search" action={langPath(lang ?? 'fr', action)}>
             {!fixedCategory && (
               <label>
                 <span>Service</span>
@@ -242,7 +242,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
         {(!results.some((r) => !r.demo) || nearby.length > 0) && (
           <div className="praticiens-empty">
             <h2>{nearby.length ? 'Professionnels de l’annuaire' : 'Soyez le premier prestataire de cette catégorie.'}</h2>
-            <p>{nearby.length ? 'Appelez directement. La demande en ligne s’ajoute dès qu’un prestataire rejoint DALIL.' : 'Votre fiche, vos prestations et vos disponibilités, visibles dans toute votre wilaya. L’inscription est gratuite.'}</p>
+            <p>{nearby.length ? 'Consultez les coordonnées disponibles sur chaque fiche. Ces adresses ne prennent pas de demandes en ligne.' : 'Votre fiche, vos prestations et vos disponibilités, visibles dans toute votre wilaya. L’inscription est gratuite.'}</p>
             {!!nearby.length && <PlacePanel places={nearby} />}
             <Link className="button primary" href="/espace-pro?espace=services">
               Créer ma fiche de prestataire

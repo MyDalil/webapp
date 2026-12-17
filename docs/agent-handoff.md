@@ -579,3 +579,7 @@
 ## 2026-12-17 — point 21 (CI) et point 38 (crédit IA)
 - Point 21 : la base de test de la CI n'est plus un « service » GitHub (échec immédiat si Docker Hub refuse) ; étape dédiée, même image `postgis/postgis:16-3.4`, 5 essais avec attente croissante, attente de la fin d'initialisation de PostGIS.
 - Point 38 : ancienne équipe `soualjawab1-6994` — crédit IA restant 14,93 $ (expire 1 an après l'achat), prochaine facture 22,28 $ le 25 déc. 2026.
+
+## 2026-12-17 — PR #161 reprise (parcours) sans la refonte de la coque
+- Repris : connexion par code (erreurs de saisie), spécialité recherchée (sante), annonces réelles séparées des exemples, carte et itinéraire lisibles sans WebGL2, raccourci passeport, textes historiques corrigés, libellés traduits des catégories.
+- Laissé de côté (règle 1, refonte visuelle sans validation de Rad) : `public.css`, `tokens.css`, en-tête, cercle d'inscription, assistant déplacé dans l'en-tête. Toujours sur la branche `fix/parcours-lancement-1212`.
