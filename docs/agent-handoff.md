@@ -1,3 +1,13 @@
+# Reprise — 18 décembre 2026, soir (bloc B : base et domaine)
+
+- Pare-feu (prod, 18:44 UTC) : règle « Aspirateur des fiches » — `bingbot` retiré des robots exemptés du défi ; restent `Googlebot|Google-InspectionTool`. Preuve : 688 rendus de fiches non en cache par Bingbot le 18 déc. (06–18 h) ; base de production active 24 h/24 (~900 CU-s par heure, 12–18 h). À rouvrir au lancement (avec IndexNow et le plan du site).
+- Domaine `mydalil.com` déplacé de l’équipe Vercel `soualjawab1-6994` vers Good Intention Labs (`tablenow101`). Vérifié : domaine `verified`, DNS Gandi inchangé ; www.mydalil.com `/`, `/annuaire`, `/api/recherche`, `/robots.txt`, `/indexnow.txt`, `/sitemap.xml` = 200.
+- Projet Neon vide créé : `mydalil-production` (`holy-water-72577601`, organisation Neon de Rad `org-small-recipe-14640079`, Free, Frankfurt, Postgres 18, branche `production`). Aucune donnée encore.
+- Bloqué : copie des données (258 Mo, 134 tables, PostGIS) de `raspy-sound-17577700` vers ce projet. La copie par une machine Vercel Sandbox a été refusée par le contrôle de sécurité de la session (identifiants de production). Voie officielle restante : Rad, console Neon › Import data (Import Data Assistant), source = chaîne directe de la base de prod.
+- Attention avant la bascule : `PAYLOAD_SECRET` n’existe pas en production ; le secret Payload (sessions) et celui des sauvegardes sont dérivés de l’URL de la base. Changer `DALIL_DATABASE_URL` = toutes les sessions fermées (reconnexion) et sauvegardes chiffrées antérieures lisibles seulement avec l’ancienne URL. OAuth, Telegram et liens d’agenda : non touchés (secrets dédiés, ou vide).
+- Avant de passer en Free : vérifier que la base dort (Free = 100 CU-h par projet et par mois, compute coupé au-delà ; à 0,25 CU allumée en continu = ~180 CU-h).
+- Ensuite : `DALIL_DATABASE_URL` (prod) → nouvelle base, redéploiement, vérifications, puis suppression de la base et de l’équipe `soualjawab1-6994`.
+
 # Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
 
 - Branche `vitesse-bloc-d` (base preview 474b4de) : points 22 (migration `20261216_230000_index_annuaire`, ajout seul), 23 (`CARD_SELECT`), 24 (`getPlace` en `cache()`), 25 (photos en lien direct du Blob), 26 (`attachDatabasePool`, `@vercel/functions` 4.0.3).
