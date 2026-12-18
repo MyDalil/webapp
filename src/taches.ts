@@ -14,6 +14,7 @@ import { payload } from '@/platform/http'
 import { rebuildIndex } from '@/platform/search/rebuild'
 import { purgeRateLimits } from '@/platform/security/rateLimit'
 import { dailyBackup } from '@/platform/backup/run'
+import { watchNeonQuota } from '@/platform/ops/neonQuota'
 import { purgeTrash } from '@/platform/trash'
 import { pluginEnabled } from '@/platform/plugins'
 import { aiConfigured } from '@/platform/ai/claude'
@@ -46,6 +47,7 @@ export const TASKS: Record<string, Task> = {
   abonnements: { titre: 'Fins et rappels d’abonnement', run: () => runTask('abonnements', () => expireSubscriptions()) },
   annonces: { titre: 'Clôture des annonces', run: () => runTask('annonces', dailyClassifiedTasks) },
   services: { titre: 'Suivi des missions', run: () => runTask('services', dailyServicesTasks) },
+  'veille-neon': { titre: 'Veille des quotas gratuits Neon (Telegram si palier)', run: () => runTask('veille-neon', () => watchNeonQuota(), { failed: (r) => ((r as { erreurs?: string[] }).erreurs?.length ? `lecture Neon impossible : ${(r as { erreurs: string[] }).erreurs.join(' ; ')}` : null) }) },
   sauvegarde: { titre: 'Sauvegarde de la base', run: () => runTask('sauvegarde', dailyBackup, { failed: (r) => ((r as { ignoree?: string }).ignoree ? `sauvegarde non faite : ${(r as { ignoree: string }).ignoree}` : null) }) },
   'rendez-vous-demo': { titre: 'Ménage des rendez-vous de démonstration', run: () => runTask('rendez-vous-demo', purgeDemoAppointments) },
   'photos-proposees': { titre: 'Ménage des photos proposées', run: () => runTask('photos-proposees', purgeContributionPhotos) },
@@ -80,9 +82,9 @@ export const TASKS: Record<string, Task> = {
   },
 }
 
-export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'sauvegarde', 'chiffres-du-jour'] as const
+export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'sauvegarde', 'veille-neon', 'chiffres-du-jour'] as const
 export const WEEKLY = ['rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
-export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde'] as const
+export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde', 'veille-neon'] as const
 
 /** Exécute des tâches l'une après l'autre ; une panne n'arrête pas les suivantes. */
 export async function runTasks(names: readonly string[]): Promise<{ ok: boolean; echecs: string[]; taches: Record<string, TaskOutcome> }> {
