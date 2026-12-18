@@ -1,7 +1,7 @@
 import 'server-only'
 import { payload } from '@/platform/http'
 import { TEAM, esc, layout, send } from '@/platform/mail'
-import { notifyStaff } from '@/platform/telegram/notify'
+import { notifyStaff, type NotifyButton } from '@/platform/telegram/notify'
 
 /**
  * Alertes de l’équipe (9 déc. 2026, liste validée par Rad) :
@@ -20,9 +20,9 @@ export async function ownerEmails(): Promise<string[]> {
   }
 }
 
-export async function alertTeam(a: { text: string; link?: string; urgent?: { subject: string; title: string; to?: string } }): Promise<void> {
+export async function alertTeam(a: { text: string; link?: string; buttons?: NotifyButton[][]; urgent?: { subject: string; title: string; to?: string } }): Promise<void> {
   const body = a.link ? `${a.text}\n${a.link}` : a.text
-  await notifyStaff(body).catch(() => {})
+  await notifyStaff(body, a.buttons ? { buttons: a.buttons } : undefined).catch(() => {})
   if (!a.urgent) return
   const to = a.urgent.to ? [a.urgent.to] : await ownerEmails()
   const html = layout(esc(a.urgent.title), `<p>${esc(a.text).replace(/\n/g, '<br>')}</p>`, a.link ? { label: 'Ouvrir dans /admin', href: a.link } : undefined)

@@ -6,8 +6,8 @@ import { assessQuota, parseWatch, type QuotaReading, type QuotaReport } from './
 /**
  * Veille des quotas Neon gratuits (18 déc. 2026, décision de Rad : « c'est au bot de surveiller, pas à moi »).
  * Chaque nuit, dans la passe quotidienne : lit la consommation du mois de chaque base suivie (API Neon, une clé
- * limitée à un seul projet par base), puis prévient l'équipe sur Telegram seulement quand un palier est franchi
- * (70 %, 90 %, 100 %, ou dépassement prévu avant la fin du mois). Rien n'est envoyé si tout va bien.
+ * limitée à un seul projet par base). Silence si le mois tient dans le gratuit. Sinon, une seule décision par mois et
+ * par base sur Telegram (coupure prévue ou réelle, date, coût, où agir). Le bot n'a aucun droit sur la facturation.
  * Variable `NEON_WATCH` (sensible, Vercel) : `nom=projet:clé;nom=projet:clé`. Sans elle : tâche ignorée.
  */
 const API = 'https://console.neon.tech/api/v2/projects/'
