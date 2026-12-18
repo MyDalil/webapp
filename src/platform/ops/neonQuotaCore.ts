@@ -5,7 +5,6 @@
  */
 export const FREE_COMPUTE_SECONDS = 100 * 3600
 export const FREE_TRANSFER_BYTES = 5e9
-export const LEVELS = [70, 90, 100] as const
 
 export type WatchTarget = { name: string; projectId: string; key: string }
 export type QuotaReading = { name: string; computeSeconds: number; transferBytes: number; periodStart: string; periodEnd: string }
@@ -26,11 +25,14 @@ export function parseWatch(v: string | undefined): WatchTarget[] {
 
 const pct = (a: number, b: number) => Math.round((a / b) * 100)
 
-/** Palier atteint : le plus haut de 70, 90, 100 franchi par l'usage, ou 100 si la prévision du mois dépasse le quota. */
-function level(usedPct: number, prevuPct: number) {
-  const reached = LEVELS.filter((l) => usedPct >= l).pop() ?? 0
-  return prevuPct >= 100 ? Math.max(reached, 99) : reached
-}
+/**
+ * Décision seulement (18 déc. 2026, Rad : « pas de seuils, des décisions ») : le bot écrit une fois par mois et par base,
+ * quand une coupure est prévue avant la fin du mois ou déjà là. Il donne la date estimée, le coût estimé pour finir le
+ * mois en Launch (0,106 $ par CU-heure, aucun minimum) et où le faire. Il n'a aucun droit sur la facturation.
+ */
+export const LAUNCH_USD_PER_CU_HOUR = 0.106
+
+const fr = (ms: number) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Africa/Algiers' })
 
 export function assessQuota(readings: QuotaReading[], previous: QuotaReport | null, now = new Date()): QuotaReport {
   const bases: QuotaLine[] = []
@@ -44,20 +46,22 @@ export function assessQuota(readings: QuotaReading[], previous: QuotaReport | nu
     const used = Math.max(calculPct, transfertPct)
     // Prévision linéaire, seulement après 3 jours du mois (avant, trop de bruit).
     const elapsed = now.getTime() - start
-    const prevuPct = Number.isFinite(start) && Number.isFinite(end) && elapsed >= 3 * 86400e3 ? Math.round((used * (end - start)) / elapsed) : used
-    const palier = level(used, prevuPct)
+    const known = Number.isFinite(start) && Number.isFinite(end) && elapsed >= 3 * 86400e3
+    const prevuPct = known ? Math.round((used * (end - start)) / elapsed) : used
+    const palier = used >= 100 ? 100 : prevuPct >= 100 ? 99 : 0
     bases.push({ name: r.name, mois, calculPct, transfertPct, prevuPct, palier })
     const before = previous?.bases?.find((b) => b.name === r.name && b.mois === mois)?.palier ?? 0
-    if (palier > before) {
-      const quoi = calculPct >= transfertPct ? `calcul ${calculPct} %` : `transfert ${transfertPct} %`
-      const suite =
-        used >= 100
-          ? 'Base coupée par Neon jusqu’au 1er du mois. Pour la rallumer : Neon › Billing › passer en Launch, puis revenir en gratuit le mois suivant.'
-          : prevuPct >= 100
-            ? `Au rythme actuel : ${prevuPct} % à la fin du mois. Neon coupera la base. Pour l’éviter : passer en Launch pour finir le mois (Neon › Billing).`
-            : 'Rien à faire pour l’instant.'
-      alertes.push(`Base ${r.name} : ${quoi} du gratuit du mois. ${suite}`)
-    }
+    if (palier === 0 || palier <= before) continue
+    const quoi = calculPct >= transfertPct ? 'heures de calcul' : 'transfert de données'
+    const restantCuH = known ? Math.max(0, ((r.computeSeconds / elapsed) * (end - now.getTime())) / 3600) : 0
+    const cout = Math.max(0.5, Math.ceil(restantCuH * LAUNCH_USD_PER_CU_HOUR * 2) / 2)
+    const coupure = known && used > 0 ? fr(start + (elapsed * 100) / used) : 'bientôt'
+    const ou = 'Où : console.neon.tech › Billing › Change plan › Launch, puis retour en Free le 1er.'
+    alertes.push(
+      palier === 100
+        ? `Décision à prendre — base ${r.name} coupée par Neon (${quoi} gratuits du mois épuisés). Pour la rallumer avant le 1er : passer en Launch, environ ${cout} $ jusqu’à la fin du mois. ${ou}`
+        : `Décision à prendre — base ${r.name} : au rythme actuel, Neon la coupera vers le ${coupure} (${quoi} gratuits du mois épuisés). Pour l’éviter : passer en Launch, environ ${cout} $ jusqu’à la fin du mois. Sinon, rien à faire : elle repart le 1er. ${ou}`,
+    )
   }
   return { bases, alertes }
 }
