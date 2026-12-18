@@ -1,12 +1,15 @@
 # Reprise — 18 décembre 2026, soir (bloc B : base et domaine)
 
 - Pare-feu (prod, 18:44 UTC) : règle « Aspirateur des fiches » — `bingbot` retiré des robots exemptés du défi ; restent `Googlebot|Google-InspectionTool`. Preuve : 688 rendus de fiches non en cache par Bingbot le 18 déc. (06–18 h) ; base de production active 24 h/24 (~900 CU-s par heure, 12–18 h). À rouvrir au lancement (avec IndexNow et le plan du site).
-- Domaine `mydalil.com` déplacé de l’équipe Vercel `soualjawab1-6994` vers Good Intention Labs (`tablenow101`). Vérifié : domaine `verified`, DNS Gandi inchangé ; www.mydalil.com `/`, `/annuaire`, `/api/recherche`, `/robots.txt`, `/indexnow.txt`, `/sitemap.xml` = 200.
-- Projet Neon vide créé : `mydalil-production` (`holy-water-72577601`, organisation Neon de Rad `org-small-recipe-14640079`, Free, Frankfurt, Postgres 18, branche `production`). Aucune donnée encore.
-- Bloqué : copie des données (258 Mo, 134 tables, PostGIS) de `raspy-sound-17577700` vers ce projet. La copie par une machine Vercel Sandbox a été refusée par le contrôle de sécurité de la session (identifiants de production). Voie officielle restante : Rad, console Neon › Import data (Import Data Assistant), source = chaîne directe de la base de prod.
-- Attention avant la bascule : `PAYLOAD_SECRET` n’existe pas en production ; le secret Payload (sessions) et celui des sauvegardes sont dérivés de l’URL de la base. Changer `DALIL_DATABASE_URL` = toutes les sessions fermées (reconnexion) et sauvegardes chiffrées antérieures lisibles seulement avec l’ancienne URL. OAuth, Telegram et liens d’agenda : non touchés (secrets dédiés, ou vide).
-- Avant de passer en Free : vérifier que la base dort (Free = 100 CU-h par projet et par mois, compute coupé au-delà ; à 0,25 CU allumée en continu = ~180 CU-h).
-- Ensuite : `DALIL_DATABASE_URL` (prod) → nouvelle base, redéploiement, vérifications, puis suppression de la base et de l’équipe `soualjawab1-6994`.
+- Domaine `mydalil.com` déplacé de l’équipe Vercel `soualjawab1-6994` vers Good Intention Labs (`tablenow101`). DNS Gandi inchangé.
+- Base de production déplacée (accord de Rad) : copie `pg_dump`/`pg_restore` 18.7 par une Vercel Sandbox (fra1, arrêtée ensuite) de `raspy-sound-17577700` vers `mydalil-production` (`holy-water-72577601`, organisation Neon de Rad `org-small-recipe-14640079`, Free, Frankfurt, Postgres 18, branche `production`). Vérifié : 133 tables, 249 948 lignes, même empreinte des comptes par table, mêmes extensions, 646 index, 955 contraintes, mêmes séquences, dernière migration 2026-12-17 ; aucune écriture dans l’ancienne base après la copie.
+- `DALIL_DATABASE_URL` (preview + production, connexion avec pooler) et `DALIL_DATABASE_URL_UNPOOLED` pointent vers la nouvelle base. Redéploiement production `dpl_CSrS5mu9UStpifr1WrH7vGAJRy96` (commit 07abff6) READY ; www : `/`, `/annuaire`, `/api/recherche`, `/recherche`, `/praticiens`, `/demarches`, `/admin/login`, `/en`, `/ar`, plans du site = 200 ; aucune erreur serveur ; connexions vues sur la nouvelle base. preview.mydalil.com inchangé (`DALIL_OWN_DATABASE_URL`).
+- Point de retour : branche `copie-ancienne-base-18-dec` (sans compute) dans `holy-water-72577601`, état juste après la copie.
+- Ancienne base supprimée (Vercel › Storage, équipe `soualjawab1-6994`). Intégration Neon de cette équipe : suppression demandée, en attente de la facture de décembre (Launch, 17,18 $ au 18 déc. ; Vercel indique « moyen de paiement plus valable »).
+- Pas encore fait : suppression de l’équipe `soualjawab1-6994` (Vercel prévient que les factures ne seront plus accessibles ; facture Neon de décembre en attente).
+- Effets connus : `PAYLOAD_SECRET` absent en production, secret dérivé de l’URL → sessions fermées (reconnexion), sauvegardes chiffrées d’avant le 18 déc. illisibles avec le nouveau secret. Première sauvegarde avec le nouveau secret : tâche de 2 h UTC (la sauvegarde manuelle du 18 a été ignorée, déjà faite ce jour-là).
+- Variables restées sur l’ancienne base, non lues par le code : `DALIL_PG*`, `DALIL_POSTGRES_*`, `DALIL_NEON_*` — à supprimer.
+- Surveillance : Free = 100 CU-h par projet et par mois. Décembre tient même allumée en continu (13 j × 6 CU-h). Janvier : vérifier que la base dort, sinon coupure vers le 17 janvier.
 
 # Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
 
