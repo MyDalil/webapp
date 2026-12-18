@@ -20,6 +20,7 @@ import { pluginEnabled } from '@/platform/plugins'
 import { aiConfigured } from '@/platform/ai/claude'
 import { translateMissing, type BackfillReport } from '@/platform/i18n/backfill'
 import { runTask, type TaskOutcome } from '@/platform/tasks/run'
+import { runEach } from '@/platform/tasks/runEach'
 import type { ActionDef } from '@/platform/actions/types'
 
 /**
@@ -86,31 +87,27 @@ export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram',
 export const WEEKLY = ['rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde', 'veille-neon'] as const
 
-/** Exécute des tâches l'une après l'autre ; une panne n'arrête pas les suivantes. */
-export async function runTasks(names: readonly string[]): Promise<{ ok: boolean; echecs: string[]; taches: Record<string, TaskOutcome> }> {
-  const out: Record<string, TaskOutcome> = {}
-  for (const n of names) {
-    if (n === 'canal-telegram' && !pluginEnabled('communication')) continue
-    const t = TASKS[n]
-    if (t) out[n] = await t.run()
-  }
-  const echecs = Object.entries(out).filter(([, o]) => o.status === 'failed').map(([k]) => k)
-  return { ok: echecs.length === 0, echecs, taches: out }
+/** Exécute des tâches : isolées, un échec réessayé une fois (15 s plus tard la nuit). Voir `platform/tasks/runEach.ts`. */
+export function runTasks(names: readonly string[], opts: { retryDelayMs?: number } = {}) {
+  return runEach(
+    names.filter((n) => n !== 'canal-telegram' || pluginEnabled('communication')),
+    (n) => TASKS[n]?.run() ?? null,
+    { retryDelayMs: opts.retryDelayMs ?? 15_000 },
+  )
 }
-
 
 /** À la demande : un administrateur lance une tâche (bouton ou lien signé depuis Telegram, WhatsApp ou une IA). */
 export const taskActions: ActionDef<{ tache: string }>[] = [
   {
     name: 'lancer_tache',
     title: 'Lancer une tâche',
-    description: `Administrateur, après confirmation : lance une tâche à la demande — ${ON_DEMAND.map((n) => `${n} (${TASKS[n].titre})`).join(', ')}.`,
+    description: `Administrateur, après confirmation : lance une tâche — ${ON_DEMAND.map((n) => `${n} (${TASKS[n].titre})`).join(', ')} ; ou relance une tâche de la nuit en échec (${[...DAILY, ...WEEKLY].join(', ')}).`,
     module: 'platform',
     access: 'admin',
     readOnly: false,
-    input: { type: 'object', properties: { tache: { type: 'string', enum: [...ON_DEMAND] } }, required: ['tache'] },
+    input: { type: 'object', properties: { tache: { type: 'string', enum: [...new Set([...ON_DEMAND, ...DAILY, ...WEEKLY])] } }, required: ['tache'] },
     async run(input) {
-      const r = await runTasks([input.tache])
+      const r = await runTasks([input.tache], { retryDelayMs: 0 })
       const o = r.taches[input.tache]
       return { summary: `${TASKS[input.tache]?.titre ?? input.tache} : ${o?.status === 'succeeded' ? 'terminée' : o?.status === 'skipped' ? `ignorée${o.reason ? ` (${o.reason})` : ''}` : `échec${o?.error ? ` — ${o.error}` : ''}`}`, resultat: o?.result ?? null }
     },
