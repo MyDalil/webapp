@@ -9,9 +9,9 @@ import { SITE } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
 import { confirmRef, confirmUrl, pendingRef, readCallback, readConfirmRef, readPendingRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
-import { closeConfirm, holdConfirm, takeConfirm } from '@/platform/confirmations/store'
+import { closeConfirm, decidedConfirm, holdConfirm, takeConfirm } from '@/platform/confirmations/store'
 import { inputSummary } from '@/platform/confirmations/summary'
-import { MIRROR_LABEL, mirrorToOwner } from '@/platform/telegram/notify'
+import { MIRROR_LABEL, mirrorToOwner, notifyStaff } from '@/platform/telegram/notify'
 import { clearPending, currentThread, record, type Thread } from '@/platform/threads/store'
 import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/savoir/store'
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
@@ -573,14 +573,21 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
   if (heldId) {
     const held = await takeConfirm(payload, heldId)
     const def = held ? actions.find((x) => x.name === held.action) : undefined
-    if (!held || !def) return { ok: false, text: 'Demande expirée ou déjà traitée.' }
+    if (!held || !def) {
+      // Décision à deux (18 déc. 2026) : dire qui a déjà tranché et quand.
+      const already = await decidedConfirm(payload, heldId).catch(() => null)
+      return { ok: false, text: already ? `Déjà décidé. ${already}` : 'Demande expirée ou déjà traitée.' }
+    }
+    const stamp = `${principal.name} a confirmé le ${new Date().toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' })}`
     try {
       const result = await deps.runAction(def.name, fitInput(def, { ...held.input, confirmer: true }), ctx())
-      await closeConfirm(payload, heldId, true, formatOutcome(result)).catch(() => null)
+      await closeConfirm(payload, heldId, true, `${stamp} : ${def.title}.\n${formatOutcome(result)}`).catch(() => null)
+      // Les autres propriétaires voient la décision : plus de double clic, plus de doute.
+      await notifyStaff(`✅ ${stamp} : ${def.title}.`, { exceptUserId: principal.userId }).catch(() => null)
       const follow = reportFollowUp(result)
       return done({ ok: true, text: `Fait : ${def.title}.\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
     } catch (e) {
-      await closeConfirm(payload, heldId, false, errText(e)).catch(() => null)
+      await closeConfirm(payload, heldId, false, `${stamp} : ${def.title} — échec (${errText(e)}).`).catch(() => null)
       return { ok: false, text: `Refusé : ${errText(e)}` }
     }
   }
