@@ -97,8 +97,38 @@ export function accentFr(name: string): string {
  */
 export function splitPlaceName(name: string): { name: string; nameEn?: string; nameAr?: string } {
   const parts = name.split(/\s+\|\s+/).map((p) => p.trim()).filter(Boolean)
-  if (parts.length < 2) return { name: accentFr(name) }
+  if (parts.length < 2) return { name: tidyName(accentFr(name)) }
   const arabic = (s: string) => /[؀-ۿ]/.test(s)
   const latin = parts.filter((p) => !arabic(p))
-  return { name: accentFr(latin[0] ?? parts[0]), nameEn: latin[1], nameAr: parts.find(arabic) }
+  return { name: tidyName(accentFr(latin[0] ?? parts[0])), nameEn: latin[1], nameAr: parts.find(arabic) }
+}
+
+const TITLES = /\b(Dr|Docteur|Pr|Professeur|Me|Maître)(\.?\s+)([a-zà-ÿ])/g
+
+/**
+ * Présentation propre d’un nom importé (19 déc. 2026, demande de Rad après l’audit Muse : « dentiste Dr Kobbi »,
+ * « Cabinet … Dr barkat ») : espaces et guillemets en trop retirés, première lettre en majuscule, nom propre en
+ * majuscule après « Dr », « Pr », « Me ». Jamais d’invention : aucun mot ajouté, retiré ou traduit ; un nom déjà
+ * propre ressort identique. Les écritures arabes ne sont pas touchées.
+ */
+export function tidyName(name: string): string {
+  let n = name.replace(/\s+/g, ' ').trim()
+  for (let i = 0; i < 2; i++) n = n.replace(/\s*[-–—,;:]+$/, '').replace(/^["'«»“”]+|["'«»“”]+$/g, '').trim()
+  if (!n) return name.trim()
+  // Nom entièrement en minuscules (« pharmacie cherifi », « eph sougueur ») : majuscule à chaque mot, sigles connus
+  // en capitales, petits mots (de, la, l’…) en minuscules — comme les noms déjà bien écrits.
+  if (!/[A-ZÀ-Þ]/.test(n)) {
+    let first = true
+    n = n.replace(/[a-zà-ÿ0-9]+/g, (w, at: number) => {
+      const prev = n[at - 1]
+      const up = w.toUpperCase()
+      const elided = !first && prev && /['’]/.test(prev)
+      const out = ACRONYMS.has(up) ? up : /\d/.test(w) || elided ? w : !first && (SMALL.has(w) || ((w === 'l' || w === 'd') && n[at + w.length] && /['’]/.test(n[at + w.length]))) && prev !== '-' ? w : w[0].toUpperCase() + w.slice(1)
+      first = false
+      return out
+    })
+  }
+  n = n.replace(TITLES, (_m, t: string, sep: string, c: string) => `${t}${sep}${c.toUpperCase()}`)
+  if (/^[a-zà-ÿ]/.test(n)) n = n[0].toUpperCase() + n.slice(1)
+  return n
 }

@@ -45,7 +45,9 @@ a.login-button, .login-button { height: 32px; border-radius: 999px; padding-inli
 
 /* Recherche du héros : une pilule en verre, flèche ronde. */
 :is(.xp-hero, .header-search-panel) .search-wrap { width: min(580px, 100%); }
-:is(.xp-hero, .header-search-panel) .search-bar { min-height: 56px; grid-template-columns: auto 1fr auto auto; gap: 8px; margin-top: 0; padding: 0 7px 0 18px; border: .5px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(255, 255, 255, .13); color: #fff; box-shadow: 0 12px 40px -18px rgba(0, 0, 0, .5); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); }
+/* Contraste (19 déc. 2026, audit Muse) : verre teinté sombre, texte lisible sur toute photo (WCAG AA). */
+:is(.xp-hero, .header-search-panel) .search-bar input::placeholder { color: rgba(255, 255, 255, .82); }
+:is(.xp-hero, .header-search-panel) .search-bar { min-height: 56px; grid-template-columns: auto 1fr auto auto; gap: 8px; margin-top: 0; padding: 0 7px 0 18px; border: .5px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(8, 20, 15, .46); color: #fff; box-shadow: 0 12px 40px -18px rgba(0, 0, 0, .5); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); }
 :is(.xp-hero, .header-search-panel) .search-bar:focus-within { border-color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .18); }
 :is(.xp-hero, .header-search-panel) .search-bar > span { color: rgba(255, 255, 255, .8); }
 :is(.xp-hero, .header-search-panel) .search-bar input { min-width: 0; color: #fff; font-size: 1rem; }

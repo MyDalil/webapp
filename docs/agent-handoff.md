@@ -1,3 +1,12 @@
+# Reprise — 19 décembre 2026 (fiches propres, audit Muse)
+
+- Demande de Rad : « corrige tout ce qu’on s’est dit » (audit public Muse + constats du 19 déc.). Branche `claude/fiches-propres` (base preview 0776e17).
+- Code : recherche (tous les mots d’abord, démarche avant adresses, une pastille par métier, « pharmacie de garde »), noms (`tidyName`), adresses (`cleanAddress`), doublons proches (brouillon, restaurable), compteurs réels des wilayas, vitrine des wilayas, « Fiche gérée par l’établissement ». Détails : `annuaire/DECISIONS.md`, `recherche/DECISIONS.md`.
+- Migrations de données : `20261219_100000_noms_adresses_propres`, `20261219_101000_doublons_proches` (différées, `pnpm migrate:data`).
+- Vérifié en local : `pnpm check` OK ; Vitest annuaire, recherche, référentiel, search (23 fichiers) OK ; simulation des noms sur 1 728 noms réels de la base preview. Non vérifié en local : build, Playwright (CI).
+- Déjà corrigé sur preview, en attente de `main` : filtre de spécialité de /praticiens et bouton « Voir la fiche » sans numéro (#171).
+- Attend Rad : maquette des médecins à confirmer ; mentions légales (identité de l’éditeur) ; 3 327 mosquées « nom à compléter » (Saïd).
+
 # Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
 
 - Branche `vitesse-bloc-d` (base preview 474b4de) : points 22 (migration `20261216_230000_index_annuaire`, ajout seul), 23 (`CARD_SELECT`), 24 (`getPlace` en `cache()`), 25 (photos en lien direct du Blob), 26 (`attachDatabasePool`, `@vercel/functions` 4.0.3).

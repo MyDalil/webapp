@@ -120,3 +120,12 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 ## 12 décembre 2026 — Parcours de lancement
 
 En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résultats. Le lien d’itinéraire du repli nécessite un point exact. Localiser les commandes principales et conserver la langue des liens.
+
+## 2026-12-19 — Fiches propres (demande de Rad après l’audit Muse)
+- **Noms** : `tidyName` (`platform/referentiel/accents.ts`, testé) dans `splitPlaceName` — première lettre et nom après « Dr / Pr / Me » en majuscule ; nom tout en minuscules mis en forme mot à mot (sigles connus en capitales, petits mots en minuscules) ; espaces et guillemets en trop retirés. Rien d’inventé. Migration `20261219_100000_noms_adresses_propres` (fiches, versions, index de recherche ; slug inchangé).
+- **Adresses** : `cleanAddress` (testé) — « anywhere », pays seul, nom de la ville ou de la wilaya → vide ; appliqué au crochet `prepare` et par la même migration.
+- **Doublons** : seulement même nom + même ville à moins de 150 m (62 fiches sur preview). Le même nom loin (« Pharmacie », « Dentiste ») n’est pas un doublon. La fiche la plus complète reste et reçoit les coordonnées manquantes ; l’autre passe en brouillon avec motif, restaurable (`20261219_101000_doublons_proches`, `down`).
+- **Compteurs** : `getPlaceCounts` en une requête, avec `wilayaCategory` ; la page d’une wilaya affiche le même total que l’accueil (avant : 600, taille de la liste chargée).
+- **Vitrine des wilayas** : lieu des secteurs `VISIT_SECTORS` seulement (jamais une administration) ; toutes les wilayas qui ont des lieux (avant : 53 sur 69) ; sans photo, fond vert DALIL (`.city-tile-img.is-plain`).
+- **Fiche** : « Fiche gérée par l’établissement » quand elle est revendiquée.
+- **Non traité, décision de Rad ou Saïd** : 3 327 mosquées « nom à compléter » (import voulu en octobre, Vie musulmane = Saïd).

@@ -147,23 +147,28 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
 }
 
 /** Nombre de fiches publiées par secteur et par catégorie (une seule requête), pour les compteurs de l’accueil. */
-export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number> }> => {
-  const out = { total: 0, favorite: 0, sector: {} as Record<string, number>, category: {} as Record<string, number>, wilaya: {} as Record<string, number> }
+/**
+ * Compteurs réels (une seule requête groupée). `wilayaCategory` : nombre exact par wilaya et catégorie — la page d’une
+ * wilaya affiche le même total que l’accueil (19 déc. 2026, audit Muse : « Alger 9 063 lieux » à l’accueil, « 600 » sur sa page).
+ */
+export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number>; wilayaCategory: Record<string, Record<string, number>> }> => {
+  const out = { total: 0, favorite: 0, sector: {} as Record<string, number>, category: {} as Record<string, number>, wilaya: {} as Record<string, number>, wilayaCategory: {} as Record<string, Record<string, number>> }
   try {
     const payload = await client()
     const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(sql`SELECT sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY sector, category`)
+    const { rows } = await db.execute(sql`SELECT wilaya, sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya, sector, category`)
     for (const r of rows) {
       const n = Number(r.n)
       out.total += n
       out.favorite += Number(r.fav)
       out.sector[String(r.sector)] = (out.sector[String(r.sector)] ?? 0) + n
       out.category[String(r.category)] = (out.category[String(r.category)] ?? 0) + n
-    }
-    const byW = await db.execute(sql`SELECT wilaya, COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya`)
-    for (const r of byW.rows) {
       const name = wilayaName(r.wilaya as string)
-      if (name) out.wilaya[name] = Number(r.n)
+      if (name) {
+        out.wilaya[name] = (out.wilaya[name] ?? 0) + n
+        const byCat = (out.wilayaCategory[name] ??= {})
+        byCat[String(r.category)] = (byCat[String(r.category)] ?? 0) + n
+      }
     }
   } catch {
     /* compteurs à zéro : l’accueil reste affichable */
@@ -199,6 +204,9 @@ export async function getPublishedPlace(slug: string, lang?: 'fr' | 'en' | 'ar',
 export const wilayaSlug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 export const wilayaBySlug = (slug: string) => WILAYAS.find((w) => wilayaSlug(w.name) === slug) ?? null
 
+/** Secteurs « à visiter » : seuls ceux-là servent de vitrine d’une wilaya. */
+export const VISIT_SECTORS = ['culture-nature-loisirs', 'hebergement-sejours', 'restaurants-gastronomie', 'mosquees-priere', 'bien-etre-sport']
+
 export type CityTile = { code: string; name: string; slug: string; cover: string; credit: string | null; count: number; highlight: string }
 
 /** Vitrine : meilleures fiches illustrées et wilayas qui ont des lieux à montrer. */
@@ -208,9 +216,15 @@ export async function getShowcase(): Promise<{ top: PlaceCard[]; cities: CityTil
   const byWilaya = new Map<string, PlaceCard[]>()
   for (const p of illustrated) if (p.wilaya) byWilaya.set(p.wilaya, [...(byWilaya.get(p.wilaya) ?? []), p])
   const counts = await getPlaceCounts()
-  const cities = [...byWilaya.entries()]
-    .map(([name, list]) => ({ code: '', name, slug: wilayaSlug(name), cover: list[0].cover, credit: list[0].credit, count: counts.wilaya[name] ?? list.length, highlight: list[0].name }))
-    .sort((a, b) => b.count - a.count)
+  // Vitrine d’une wilaya (19 déc. 2026, audit Muse : « Béchar → Sonelgaz », « Skikda → BMPJ ») : un lieu à visiter,
+  // jamais une administration. Toutes les wilayas qui ont des lieux, pas seulement celles qui ont une photo (53 sur 69).
+  const showcase = (list: PlaceCard[]) => list.find((p) => VISIT_SECTORS.includes(p.sector)) ?? null
+  const cities = WILAYAS.filter((w) => counts.wilaya[w.name])
+    .map((w) => {
+      const best = showcase(byWilaya.get(w.name) ?? [])
+      return { code: String(w.code), name: w.name, slug: wilayaSlug(w.name), cover: best?.cover ?? '', credit: best?.credit ?? null, count: counts.wilaya[w.name], highlight: best?.name ?? '' }
+    })
+    .sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)) || b.count - a.count)
   return { top: illustrated.slice(0, 14), cities, total: counts.total || all.length }
 }
 
