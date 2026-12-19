@@ -99,7 +99,11 @@ async function matchOf(payload: Payload, tsq: string, phrase: string, filters: R
   return Number(r.rows[0]?.n ?? 0) >= FUZZY_MIN ? exact : FUZZY
 }
 
-export async function querySearch(payload: Payload, q: string, opts: { wilaya?: string | null; types?: SearchType[]; limit?: number; offset?: number; near?: { lat: number; lng: number } | null; city?: string | null } = {}): Promise<SearchHit[]> {
+/**
+ * `anyWords: false` : tous les mots doivent correspondre, jamais de repli « un des mots » (19 déc. 2026, audit Muse :
+ * « renouveler mon passeport » ramenait les « Énergies renouvelables » par le seul mot « renouvel »).
+ */
+export async function querySearch(payload: Payload, q: string, opts: { wilaya?: string | null; types?: SearchType[]; limit?: number; offset?: number; near?: { lat: number; lng: number } | null; city?: string | null; anyWords?: boolean } = {}): Promise<SearchHit[]> {
   const words = searchWords(q)
   if (!words.length) return []
   const phrase = words.join(' ')
@@ -141,7 +145,7 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
     return select(tsq, await matchOf(payload, tsq, phrase, filters))
   }
   let rows = await run(all)
-  if (!rows.length && words.length > 1) rows = await run(some)
+  if (!rows.length && words.length > 1 && opts.anyWords !== false) rows = await run(some)
   return rows.filter((r) => isPublicSearchHref(r.url)).map((r) => ({
     type: r.type as SearchType,
     id: String(r.id),
@@ -162,7 +166,7 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
  * Nombre exact de correspondances (mêmes règles que `querySearch`, sans limite) : un total réel, jamais la taille
  * d’une liste tronquée (audit A10).
  */
-export async function countSearch(payload: Payload, q: string, opts: { wilaya?: string | null; types?: SearchType[] } = {}): Promise<number> {
+export async function countSearch(payload: Payload, q: string, opts: { wilaya?: string | null; types?: SearchType[]; anyWords?: boolean } = {}): Promise<number> {
   const words = searchWords(q)
   if (!words.length) return 0
   const phrase = words.join(' ')
@@ -181,7 +185,7 @@ export async function countSearch(payload: Payload, q: string, opts: { wilaya?: 
     )
   }
   const n = await run(words.map((w) => `${w}:*`).join(' & '))
-  return n || words.length < 2 ? n : run(words.map((w) => `${w}:*`).join(' | '))
+  return n || words.length < 2 || opts.anyWords === false ? n : run(words.map((w) => `${w}:*`).join(' | '))
 }
 
 /**

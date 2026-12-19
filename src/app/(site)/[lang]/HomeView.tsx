@@ -260,11 +260,11 @@ export async function HomeView({ lang }: { lang: Lang }) {
               data-reveal
               style={{ ['--i' as string]: i % 6 }}
             >
-              <div className="city-tile-img" {...lazyBg(tilePhoto(c.cover))} />
+              <div className={c.cover ? 'city-tile-img' : 'city-tile-img is-plain'} {...lazyBg(c.cover ? tilePhoto(c.cover) : null)} />
               <div className="city-tile-body">
                 <h3>{c.name}</h3>
                 <p>
-                  {count(c.count, lang, { fr: ['lieu', 'lieux'], en: ['place', 'places'], ar: ['مكان واحد', 'مكانان', 'أماكن', 'مكانًا'] })} · {c.highlight}
+                  {count(c.count, lang, { fr: ['lieu', 'lieux'], en: ['place', 'places'], ar: ['مكان واحد', 'مكانان', 'أماكن', 'مكانًا'] })}{c.highlight ? ` · ${c.highlight}` : ''}
                 </p>
               </div>
             </Link>

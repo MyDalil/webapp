@@ -51,3 +51,9 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 - 2026-12-10 — la recherche publique ne propose que des destinations publiques déclarées ; la navigation privée garde ses raccourcis et les contrôles d’accès restent au serveur.
 
 - 2026-12-16 — Recherche plus courte (plan point 28). `querySearch` : sans décalage, la liste exacte sert de pré-comptage (une requête au lieu de deux). `searchEverything` : homonymes et total lancés en parallèle des groupes. Résultats identiques (mêmes règles FUZZY_MIN). Raison : 20–40 requêtes par recherche, base réveillée plus longtemps.
+
+## 2026-12-19 — Recherche : tous les mots d’abord (audit Muse)
+- **Constat** : « renouveler mon passeport » → « Annonces » puis « Ministère des Énergies renouvelables ». Cause : chaque groupe repliait seul sur « un des mots » (`renouvel:*`).
+- **Décision** : `querySearch(..., { anyWords: false })` dans tous les groupes ; repli « un des mots » seulement si aucun groupe ne trouve rien (recherche complète et suggestions). Une démarche qui répond mieux passe avant les adresses.
+- **Un métier, une entrée** : `oneEntryPerTrade` — « Dentistes » (annuaire) et « Chirurgien-dentiste » (Santé) → une seule pastille, celle de la Santé (sa page liste aussi l’annuaire). Idem Hijama.
+- **Intention** : une catégorie de l’annuaire dont tous les mots sont dans la demande passe avant un service trouvé par un seul mot (« pharmacie de garde » → Pharmacies, plus « Garde d’enfants ») ; `intent.test.ts`.

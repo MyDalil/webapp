@@ -38,3 +38,29 @@ describe('tidyCase : sigles gardés (constat du 19 nov. 2026)', async () => {
     expect(tidyCase('STADE DU 5 JUILLET')).toBe('Stade du 5 Juillet')
   })
 })
+
+describe('tidyName (19 déc. 2026, audit Muse)', async () => {
+  const { tidyName } = await import('./accents')
+  it('met la première lettre et le nom après « Dr » en majuscule', () => {
+    expect(tidyName('dentiste Dr Kobbi née Ider')).toBe('Dentiste Dr Kobbi née Ider')
+    expect(tidyName('Cabinet de Dentisterie Esthétique Dr barkat')).toBe('Cabinet de Dentisterie Esthétique Dr Barkat')
+    expect(tidyName('  "Pharmacie  El Amel" -')).toBe('Pharmacie El Amel')
+  })
+  it('laisse un nom propre ou arabe identique', () => {
+    expect(tidyName('Dr KHADIR. T Dentiste')).toBe('Dr KHADIR. T Dentiste')
+    expect(tidyName('Chafai Benmehania Dentistry')).toBe('Chafai Benmehania Dentistry')
+    expect(tidyName('صيدلية الأمل')).toBe('صيدلية الأمل')
+    expect(tidyName('el Mouradia')).toBe('El Mouradia')
+  })
+})
+
+describe('tidyName : nom tout en minuscules', async () => {
+  const { tidyName } = await import('./accents')
+  it('majuscule à chaque mot, sigles et petits mots respectés', () => {
+    expect(tidyName('pharmacie cherifi')).toBe('Pharmacie Cherifi')
+    expect(tidyName('eph sougueur guermit')).toBe('EPH Sougueur Guermit')
+    expect(tidyName('clinique de oued edhous')).toBe('Clinique de Oued Edhous')
+    expect(tidyName('vêtement d’hommes')).toBe('Vêtement d’hommes')
+    expect(tidyName('lycée 1 novembre')).toBe('Lycée 1 Novembre')
+  })
+})

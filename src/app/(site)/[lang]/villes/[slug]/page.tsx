@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
-import { getShowcase, getWilayaPlaces, wilayaBySlug, type PlaceCard } from '@/modules/annuaire'
+import { VISIT_SECTORS, getPlaceCounts, getShowcase, getWilayaPlaces, wilayaBySlug, type PlaceCard } from '@/modules/annuaire'
 import { PlacePanel } from '@/modules/annuaire/ui'
 import { categoryPath } from '@/platform/referentiel/slug'
 import { SECTORS } from '@/platform/referentiel/catalog'
@@ -24,9 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function City({ params }: Props) {
   const w = wilayaBySlug((await params).slug)
   if (!w) notFound()
-  const places = await getWilayaPlaces(w.name)
+  const [places, counts] = await Promise.all([getWilayaPlaces(w.name), getPlaceCounts()])
   if (!places.length) notFound()
-  const hero = places[0]
+  // Totaux réels de la wilaya (même chiffre que l’accueil), pas la taille de la liste chargée (600 au plus).
+  const total = counts.wilaya[w.name] ?? places.length
+  const inCategory = (c: string, shown: number) => counts.wilayaCategory[w.name]?.[c] ?? shown
+  const hero = places.find((p) => VISIT_SECTORS.includes(p.sector) && p.cover && !p.cover.includes('/images/lieu')) ?? places[0]
   const groups = new Map<string, PlaceCard[]>()
   for (const p of places) groups.set(p.category, [...(groups.get(p.category) ?? []), p])
   return (
@@ -41,7 +44,7 @@ async function City({ params }: Props) {
           <p className="eyebrow inverse">Wilaya {String(w.code).padStart(2, '0')}</p>
           <h1>{w.name}</h1>
           <p className="xp-lead">
-            {places.length} lieu{places.length > 1 ? 'x' : ''} à découvrir, classés selon la règle DALIL.
+            {total.toLocaleString('fr-FR')} lieu{total > 1 ? 'x' : ''} à découvrir, classés selon la règle DALIL.
           </p>
         </div>
         {hero.credit && <small className="xp-credit">{hero.credit}</small>}
@@ -53,12 +56,12 @@ async function City({ params }: Props) {
               <div>
                 <h2>{category}</h2>
                 <p>
-                  {list.length} lieu{list.length > 1 ? 'x' : ''}
+                  {inCategory(category, list.length).toLocaleString('fr-FR')} lieu{inCategory(category, list.length) > 1 ? 'x' : ''}
                 </p>
               </div>
             </div>
           </div>
-          <PlacePanel places={list.slice(0, 8)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: list.length > 8 ? `Les ${list.length} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
+          <PlacePanel places={list.slice(0, 8)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? `Les ${inCategory(category, list.length).toLocaleString('fr-FR')} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
         </section>
       ))}
     </div>
