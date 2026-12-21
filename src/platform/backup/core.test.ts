@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { confirmRef, readConfirmRef } from '@/platform/telegram/callback'
-import { BACKUP_MAX_AGE_HOURS, backupFile, isSlot, openFile, slots, type Query } from './core'
+import { BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, slots, type Query } from './core'
 
 /** Base factice : une table « places » (2 lignes) et une table technique jamais sauvegardée. */
 const fake: Query = async (text) => {
@@ -46,4 +46,14 @@ describe('sauvegarde v3', () => {
     expect(confirmRef('effacer_vieilles_sauvegardes', {})).toBe('x')
     expect(readConfirmRef('x')).toEqual({ name: 'effacer_vieilles_sauvegardes', input: { confirmer: true } })
   })
+})
+
+describe('backupNeeded (21 déc. 2026 : pas de relecture sans changement)', () => {
+  const now = new Date('2026-12-21T02:00:00Z')
+  const base = { empreinte: 'a', precedente: 'a', derniereComplete: '2026-12-19T02:00:00Z', moisEcrit: '2026-12', moisCourant: '2026-12', now }
+  it('saute quand rien n’a changé', () => expect(backupNeeded(base).utile).toBe(false))
+  it('sauvegarde quand le contenu change', () => expect(backupNeeded({ ...base, empreinte: 'b' })).toEqual({ utile: true, raison: 'contenu modifié' }))
+  it('fait une copie complète chaque semaine même sans changement', () => expect(backupNeeded({ ...base, derniereComplete: '2026-12-14T02:00:00Z' }).raison).toBe('copie de la semaine'))
+  it('fait la copie du mois', () => expect(backupNeeded({ ...base, moisCourant: '2027-01' }).raison).toBe('copie du mois'))
+  it('sauvegarde la première fois', () => expect(backupNeeded({ ...base, precedente: null }).utile).toBe(true))
 })

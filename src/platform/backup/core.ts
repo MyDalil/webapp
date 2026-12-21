@@ -10,7 +10,42 @@ import { gunzipSync, gzipSync } from 'zlib'
 export type Query = (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 
 /** Tables techniques recréées seules : jamais sauvegardées. */
-const SKIP = new Set(['rate_limits', 'payload_locked_documents', 'payload_locked_documents_rels', 'payload_preferences', 'payload_preferences_rels', 'dalil_deferred_data'])
+// search_index (21 déc. 2026) : index de recherche recalculable (tâche « index-recherche »), 44 Mo sur 101 : hors sauvegarde.
+const SKIP = new Set(['rate_limits', 'payload_locked_documents', 'payload_locked_documents_rels', 'payload_preferences', 'payload_preferences_rels', 'dalil_deferred_data', 'search_index'])
+
+/**
+ * Journaux techniques (21 déc. 2026) : ils changent chaque nuit sans changer le contenu du site. Ils restent dans la
+ * sauvegarde, mais ne comptent pas pour décider si une nouvelle sauvegarde est utile.
+ */
+export const JOURNAL = new Set(['task_runs', 'metrics_daily', 'audit_log', 'error_logs', 'ai_usage', 'email_deliveries', 'search_misses', 'visitor_sessions', 'users_sessions', 'members_sessions', 'bot_sessions', 'payload_kv', 'confirmations'])
+
+/**
+ * Empreinte du contenu, calculée DANS la base (21 déc. 2026, demande de Rad : « pas de relecture quand rien ne change ») :
+ * pour chaque table de contenu, nombre de lignes et dernière modification (`updated_at` si la colonne existe). Seuls
+ * 32 caractères sortent de la base : aucun transfert payant. Ajout, modification et suppression changent l’empreinte.
+ */
+export async function contentFingerprint(q: Query): Promise<string> {
+  const names = (await tables(q)).filter((t) => !JOURNAL.has(t))
+  const { rows: withDate } = await q(`SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'updated_at'`)
+  const dated = new Set(withDate.map((r) => String(r.table_name)))
+  const parts = names.map((t) => `SELECT '${t}' AS t, count(*)::text || ':' || ${dated.has(t) ? `COALESCE(max(updated_at)::text, '')` : `''`} AS v FROM "${t}"`)
+  if (!parts.length) return ''
+  const { rows } = await q(`SELECT md5(string_agg(t || '=' || v, ',' ORDER BY t)) AS h FROM (${parts.join(' UNION ALL ')}) x`)
+  return String(rows[0]?.h ?? '')
+}
+
+/** Jours au plus sans sauvegarde complète, même si rien ne change (filet : une copie neuve chaque semaine). */
+export const FULL_EVERY_DAYS = 7
+
+/** Décide si la sauvegarde de cette nuit est utile (testé). */
+export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; now?: Date }): { utile: boolean; raison: string } {
+  const now = p.now ?? new Date()
+  if (!p.precedente || !p.derniereComplete) return { utile: true, raison: 'première sauvegarde suivie' }
+  if (p.moisEcrit !== p.moisCourant) return { utile: true, raison: 'copie du mois' }
+  if (now.getTime() - Date.parse(p.derniereComplete) >= FULL_EVERY_DAYS * 864e5 - 3 * 3600e3) return { utile: true, raison: 'copie de la semaine' }
+  if (p.empreinte !== p.precedente) return { utile: true, raison: 'contenu modifié' }
+  return { utile: false, raison: 'rien n’a changé depuis la dernière sauvegarde' }
+}
 
 const key = (secret: string) => createHash('sha256').update(`sauvegarde:${secret}`).digest()
 
