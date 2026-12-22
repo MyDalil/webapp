@@ -149,6 +149,21 @@ export function openFile(secret: string, file: Buffer): Bundle {
   return b
 }
 
+/**
+ * Contrôle de relecture : le fichier déposé s’ouvre avec la clé du moment et contient chaque table, ligne pour ligne.
+ * Une sauvegarde qui ne se relit pas est un échec (alerte), jamais une réussite.
+ */
+export function checkFile(secret: string, file: Buffer, expected: Record<string, number>): { tables: number; lignes: number } {
+  const b = openFile(secret, file)
+  let lignes = 0
+  for (const [t, n] of Object.entries(expected)) {
+    const got = b.tables[t]?.length ?? 0
+    if (got !== n) throw new Error(`Sauvegarde relue incomplète : table ${t}, ${got} lignes sur ${n}.`)
+    lignes += got
+  }
+  return { tables: Object.keys(expected).length, lignes }
+}
+
 /** Vide puis remplit les tables, contraintes différées, séquences recalées. `rowsOf` donne les lignes d’une table. */
 async function load(q: Query, names: string[], rowsOf: (t: string) => Record<string, unknown>[]) {
   await q('BEGIN')

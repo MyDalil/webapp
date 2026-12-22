@@ -4,7 +4,7 @@ import { payload } from '@/platform/http'
 import { lastSuccess } from '@/platform/tasks/run'
 import { confirmRef, signCallback } from '@/platform/telegram/callback'
 import { notifyStaff } from '@/platform/telegram/notify'
-import { backupFile, backupNeeded, backupSecret, contentFingerprint, isSlot, keyId, slots, type Query } from './core'
+import { backupFile, backupNeeded, checkFile, backupSecret, contentFingerprint, isSlot, keyId, slots, type Query } from './core'
 
 
 type Client = { query: Query; release: () => void }
@@ -49,6 +49,10 @@ export async function dailyBackup() {
   }
   const monthly = previous?.moisEcrit !== s.moisCourant
   const blob = await put(s.jour, out.file, OPTIONS)
+  // Relue depuis le stockage (sans cache), avec la clé du moment : la preuve qu’elle est restaurable (22 déc. 2026).
+  const back = await fetch(`${blob.url}?relecture=${Date.now()}`, { cache: 'no-store' })
+  if (!back.ok) throw new Error(`Sauvegarde déposée mais illisible (HTTP ${back.status}).`)
+  const relue = checkFile(backupSecret(), Buffer.from(await back.arrayBuffer()), out.bundle.counts)
   let pending = 0
   if (monthly) {
     await put(s.mois, out.file, OPTIONS)
@@ -70,6 +74,7 @@ export async function dailyBackup() {
     tables: Object.keys(out.bundle.counts).length,
     lignes: Object.values(out.bundle.counts).reduce((a, b) => a + b, 0),
     octets: out.file.length,
+    relue,
     aEffacer: pending,
     empreinte,
     derniereComplete: new Date().toISOString(),
