@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { confirmRef, readConfirmRef } from '@/platform/telegram/callback'
-import { BACKUP_EVERY_DAYS, BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, slots, type Query } from './core'
+import { BACKUP_EVERY_DAYS, BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, restoreFile, slots, type Query } from './core'
 
 /** Base factice : une table « places » (2 lignes) et une table technique jamais sauvegardée. */
 const fake: Query = async (text) => {
@@ -22,6 +22,23 @@ describe('sauvegarde v3', () => {
     const broken = Buffer.from(file)
     broken[broken.length - 1] ^= 1
     expect(() => openFile('secret', broken)).toThrow(/abîmé/)
+  })
+
+  it('restauration : les anciens imports en attente sont effacés, dans la même transaction', async () => {
+    const { file } = await backupFile(fake, 'secret')
+    const run = async (table: string | null) => {
+      const calls: string[] = []
+      await restoreFile(async (text, params) => {
+        calls.push(text)
+        return text.includes('to_regclass') ? { rows: [{ t: table }] } : fake(text, params)
+      }, 'secret', file)
+      return calls
+    }
+    const calls = await run('dalil_deferred_data')
+    expect(calls.indexOf('DELETE FROM dalil_deferred_data')).toBeGreaterThan(calls.findIndex((c) => c.startsWith('INSERT INTO "places"')))
+    expect(calls.at(-1)).toBe('COMMIT')
+    expect(calls.at(-2)).toBe('DELETE FROM dalil_deferred_data')
+    expect(await run(null)).not.toContain('DELETE FROM dalil_deferred_data')
   })
 
   it('cases fixes : 7 semaines, 3 mois en rotation', () => {

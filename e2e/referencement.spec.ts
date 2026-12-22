@@ -64,3 +64,12 @@ test.describe('Référencement', () => {
     }
   })
 })
+
+test('l’ancienne adresse d’un doublon mène à la fiche gardée, dans la langue de la page', async ({ request }) => {
+  for (const prefix of ['', '/ar']) {
+    const r = await request.get(`${prefix}/adresses/el-kantara-q116206944`, { maxRedirects: 0 })
+    expect(r.status()).toBe(308)
+    expect(new URL(r.headers().location, 'https://www.mydalil.com').pathname).toBe(`${prefix}/adresses/el-kantara`)
+  }
+  expect((await request.get('/adresses/fiche-qui-n-existe-pas', { maxRedirects: 0 })).status()).toBe(404)
+})
