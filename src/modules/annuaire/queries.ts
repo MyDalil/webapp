@@ -211,11 +211,12 @@ export async function keptPlaceSlug(slug: string): Promise<string | null> {
   let current = slug
   while (seen.size < 5 && !seen.has(current)) {
     seen.add(current)
-    const { docs } = await payload.find({ collection: 'places', where: { slug: { equals: current } }, select: { slug: true, sourceNotes: true, _status: true }, depth: 0, limit: 1, overrideAccess: true })
+    const { docs } = await payload.find({ collection: 'places', where: { slug: { equals: current } }, select: { slug: true, name: true, source: { notes: true }, _status: true }, depth: 0, limit: 1, overrideAccess: true })
     const doc = docs[0]
     if (!doc) return null
     if (doc._status === 'published') return current === slug ? null : current
-    const next = keptSlug(doc.sourceNotes)
+    // Mosquée « nom à compléter » : rien ne prouve que c’est le même lieu, donc pas de redirection.
+    const next = /nom à compléter/.test(doc.name) ? null : keptSlug(doc.source?.notes)
     if (!next) return null
     current = next
   }
