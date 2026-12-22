@@ -84,7 +84,7 @@ export function WeekendExplorer({ events, places }: { events: EventCard[]; place
           <label>
             Budget
             <select value={f.budget ?? ''} onChange={(e) => set({ budget: e.target.value as WeekendFilters['budget'] })}>
-              <option value="">Tous les budgets</option>
+              <option value="">Tous</option>
               <option value="free">Gratuit</option>
               <option value="1000">Jusqu’à 1 000 DA</option>
               <option value="3000">Jusqu’à 3 000 DA</option>
@@ -93,7 +93,7 @@ export function WeekendExplorer({ events, places }: { events: EventCard[]; place
           <label>
             Type d’activité
             <select value={f.type ?? ''} onChange={(e) => set({ type: e.target.value })}>
-              <option value="">Toutes les activités</option>
+              <option value="">Toutes</option>
               {EVENT_TYPES.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}

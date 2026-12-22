@@ -174,7 +174,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
             <label>
               <span>Prestataire</span>
               <select name="genre" defaultValue={q.genre ?? ''}>
-                <option value="">Femme ou homme</option>
+                <option value="">Indifférent</option>
                 <option value="femme">Une femme</option>
                 <option value="homme">Un homme</option>
               </select>
