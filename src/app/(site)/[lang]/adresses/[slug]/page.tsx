@@ -86,7 +86,7 @@ export default async function PlacePage({ params }: Props) {
   // Fond provisoire de la couverture (aperçu flou ThumbHash) : visible le temps du chargement, recouvert par la photo.
   const photos = galleryOf(p).map((ph, k) => (k === 0 ? { ...ph, placeholder: thumbHashDataUrl(ph.thumbhash) } : ph))
   // Sans photo du lieu : photo d’illustration de la catégorie, sinon de la ville (créditées comme illustration), sinon visuel neutre.
-  const catPic = categoryPhoto(p.category)
+  const catPic = categoryPhoto(p.category, p.name)
   const cityPic = knownCityPhoto(p.city)
   const gallery = photos.length
     ? photos

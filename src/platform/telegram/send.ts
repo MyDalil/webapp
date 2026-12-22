@@ -5,7 +5,6 @@ import { createHmac } from 'crypto'
  * Destinataires : champ « Identifiant Telegram » des comptes de l’équipe dans /admin (source unique).
  * Sans jeton ou sans identifiant : « non configuré », jamais d’erreur.
  */
-export type SendResult = 'envoyé' | 'non configuré' | 'échec'
 
 export const botToken = () => process.env.TELEGRAM_BOT_TOKEN?.trim() || null
 
@@ -42,8 +41,3 @@ export async function telegramApi<T = unknown>(method: string, body: Record<stri
   }
 }
 
-export async function sendText(chatId: string, text: string): Promise<SendResult> {
-  if (!botToken()) return 'non configuré'
-  const r = await telegramApi('sendMessage', { chat_id: chatId, text: text.slice(0, 4000), disable_web_page_preview: true })
-  return r.ok ? 'envoyé' : 'échec'
-}

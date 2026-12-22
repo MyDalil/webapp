@@ -84,7 +84,7 @@ export function toCard(p: Place): PlaceCard {
     place: p.place ?? '',
     status: p.verification ?? 'spotted',
     // Vignette : la vraie photo du lieu, sinon la photo d’illustration de sa catégorie, sinon pictogramme — jamais la photo de la ville.
-    photo: mediaUrl(p.photos?.[0], 'thumb') ?? (external(p)[0] ? sized(external(p)[0].url, 960, external(p)[0].width) : (categoryPhoto(p.category)?.src.replace('w=1600', 'w=480') ?? '')),
+    photo: mediaUrl(p.photos?.[0], 'thumb') ?? (external(p)[0] ? sized(external(p)[0].url, 960, external(p)[0].width) : (categoryPhoto(p.category, p.name)?.src.replace('w=1600', 'w=480') ?? '')),
     cover: coverOf(p),
     credit: coverCredit(p)?.text ?? null,
     score: p.score ?? 0,

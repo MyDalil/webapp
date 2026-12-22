@@ -1,11 +1,8 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { Legacy } from '@/modules/contenus/ui'
 
-export const metadata: Metadata = {
-  title: 'Label DALIL Excellence',
-  description: 'Le label indépendant qui distingue l’excellence : une décision documentée, qui ne s’achète pas.',
-}
+export const generateMetadata = pageMetadata('/label')
 
 const PILLARS = [
   ['01', 'Qualité de service', 'Accueil, rapidité, constance et considération.'],

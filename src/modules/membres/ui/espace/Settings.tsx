@@ -145,7 +145,7 @@ export function Settings({ base, proches: initialProches, newsletter }: { base: 
     ok()
   }
   const saveInterest = async () => {
-    await json('/api/test-session', 'POST', { action: 'profile', profile: { territory: '', interest } })
+    await json('/api/profil', 'POST', { action: 'profile', profile: { territory: '', interest } })
     setEditInterest(false)
     ok()
   }

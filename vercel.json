@@ -13,11 +13,7 @@
     "deploymentEnabled": {
       "**": false,
       "main": true,
-      "preview": true,
-      "import-data": false,
-      "import-facts": false,
-      "import-images": false,
-      "donnees-osm-postgis": false
+      "preview": true
     }
   }
 }

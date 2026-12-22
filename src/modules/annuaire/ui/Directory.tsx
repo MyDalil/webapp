@@ -19,6 +19,9 @@ const DirectoryMap = dynamic(() => import('./DirectoryMap').then((m) => m.Direct
 type Sector = { slug: string; title: string; categories: string[] }
 
 /** Annuaire au format de la maquette : filtres, résultats, carte. Données : collection « Adresses » (Neon). */
+/** Valeurs DALIL en tête (espace de prière, sans alcool, non-mixité), puis l’ordre alphabétique. */
+const FIRST_CRITERIA = ['Espace de prière', 'Sans alcool', 'Espace femmes', 'Horaires hommes / femmes', 'Piscine non mixte']
+
 export function Directory({ places: initial, total: initialTotal, sectors, initialSector = '', lockSector = false, initialCategory = '', initialWilaya = '' }: { places: PlaceCard[]; total?: number; sectors: Sector[]; initialSector?: string; lockSector?: boolean; initialCategory?: string; initialWilaya?: string }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
   const lang = useLang()
@@ -128,9 +131,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
     return order === 'recent' ? [...list].sort((a, b) => b.updated.localeCompare(a.updated)) : list
   }, [scoped, q, category, theme, city, status, order, language, favorite, criteria])
 
-  // Valeurs DALIL en tête (espace de prière, sans alcool, non-mixité), puis l’ordre alphabétique.
-  const FIRST = ['Espace de prière', 'Sans alcool', 'Espace femmes', 'Horaires hommes / femmes', 'Piscine non mixte']
-  const checkable = useMemo(() => verifiedCriteria(scoped).sort((a, b) => (FIRST.includes(b) ? 1 : 0) - (FIRST.includes(a) ? 1 : 0)), [scoped])
+  const checkable = useMemo(() => verifiedCriteria(scoped).sort((a, b) => (FIRST_CRITERIA.includes(b) ? 1 : 0) - (FIRST_CRITERIA.includes(a) ? 1 : 0)), [scoped])
 
   return (
     <section className="directory-shell container">

@@ -1,13 +1,10 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { searchPlaces } from '@/modules/annuaire'
 import { Directory } from '@/modules/annuaire/ui'
 
-export const metadata: Metadata = {
-  title: 'Annuaire & Adresses',
-  description: 'Des lieux utiles et des professionnels présentés avec des critères lisibles, secteur par secteur.',
-}
+export const generateMetadata = pageMetadata('/annuaire')
 
 /** Rafraîchi à chaque enregistrement dans /admin ; filet de sécurité toutes les 5 minutes. */
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)

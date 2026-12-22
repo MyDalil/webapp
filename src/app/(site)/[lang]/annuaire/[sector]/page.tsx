@@ -1,5 +1,6 @@
 import { isLang, sectorTitle } from '@/platform/i18n'
 import type { Metadata } from 'next'
+import { ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { SECTORS } from '@/platform/referentiel/catalog'
@@ -17,7 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { sector, lang: raw } = await params
   const lang = isLang(raw) ? raw : 'fr'
   const s = SECTORS.find((x) => x.slug === sector)
-  return s ? { title: sectorTitle(s.title, lang), description: lang === 'fr' ? s.description : sectorTitle(s.title, lang) } : {}
+  if (!s) return {}
+  const title = sectorTitle(s.title, lang)
+  const description = { fr: s.description, en: `${title} in Algeria: addresses, contact details and verification status, wilaya by wilaya.`, ar: `${title} في الجزائر: العناوين ومعلومات الاتصال وحالة التحقق، ولاية بولاية.` }[lang]
+  return ficheMetadata({ lang, path: `/annuaire/${s.slug}`, title, description, image: '/og.png' })
 }
 
 async function SectorPage({ params }: Props) {

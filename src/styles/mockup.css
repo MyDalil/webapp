@@ -118,7 +118,7 @@ html[data-theme="dark"] .button.primary, html[data-theme="dark"] .login-button {
 .text-button { border: 0; background: transparent; color: var(--green); font-weight: 650; cursor: pointer; }
 
 .hero { position: relative; min-height: 620px; display: flex; align-items: flex-end; overflow: hidden; background: #315c72; }
-.hero-photo, .photo, .split-photo, .place-cover, .place-thumb { background-image: url('/mockup/algeria-locations.png'); background-repeat: no-repeat; background-size: 200% 200%; }
+.hero-photo, .photo, .split-photo, .place-cover, .place-thumb { background-image: url('/mockup/algeria-locations.webp'); background-repeat: no-repeat; background-size: 200% 200%; }
 .hero-photo { position: absolute; inset: 0; background-position: 0 0; background-size: cover; transform: scale(1.02); }
 .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 22, 15, .82) 0%, rgba(5, 22, 15, .44) 48%, rgba(5, 22, 15, .05) 100%), linear-gradient(0deg, rgba(4, 14, 10, .6), transparent 45%); }
 .hero-content { position: relative; z-index: 2; padding-bottom: 64px; color: #fff; }
@@ -540,7 +540,7 @@ body[data-route="admin"] .assistant-dock, body[data-route="operations"] .assista
   .header-actions { gap: 1px; }
   .icon-button { width: 38px; height: 38px; }
   .hero { min-height: 610px; }
-  .hero-photo { background-image: url('/mockup/algeria-locations.png'); background-size: cover; background-position: 23% 0; }
+  .hero-photo { background-image: url('/mockup/algeria-locations.webp'); background-size: cover; background-position: 23% 0; }
   .hero-shade { background: linear-gradient(0deg, rgba(4,16,10,.9), rgba(4,16,10,.12) 78%); }
   .hero-content { padding-bottom: 46px; }
   .hero-content h1 { max-width: 95%; font-size: 3.15rem; }

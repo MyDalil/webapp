@@ -54,7 +54,5 @@ export type Home = {
   near: Place[]
   today: string
 }
-export type ListPage = { page: 'rdv' | 'dem' | 'ann'; items: Item[] }
 /** Mes listes : `favs` = identifiants des favoris rangés dans la liste. */
 export type FavList = { id: number; name: string; favs: number[] }
-export type FavPage = { favs: Fav[]; lists: FavList[] }

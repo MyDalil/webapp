@@ -10,7 +10,6 @@ export const langOf = (path: string): Lang =>
   path === '/ar' || path.startsWith('/ar/') ? 'ar' : path === '/en' || path.startsWith('/en/') ? 'en' : 'fr'
 export const LANGS_ALL: Lang[] = ['fr', 'en', 'ar']
 export const isLang = (x: unknown): x is Lang => x === 'fr' || x === 'en' || x === 'ar'
-export const isRtl = (l: Lang) => l === 'ar'
 export const homeHref = (l: Lang) => (l === 'fr' ? '/' : `/${l}`)
 
 /** Chemin sans préfixe de langue (/en/annuaire, /fr/annuaire → /annuaire). */

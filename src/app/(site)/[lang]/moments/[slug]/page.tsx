@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
@@ -18,7 +19,7 @@ const langOf = (l: string) => (l === 'en' || l === 'ar' ? l : 'fr')
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params
   const m = await momentBySlug(slug, langOf(lang)).catch(() => null)
-  return m ? { title: m.title, description: m.summary ?? undefined } : {}
+  return m ? ficheMetadata({ lang: asLang(lang), path: `/moments/${slug}`, title: m.title, description: m.summary ?? undefined, image: '/og.png' }) : {}
 }
 
 /** Page saisonnière (gabarit des guides) : contenu saisi par l’équipe dans /admin, rien de pré-rempli. */

@@ -114,10 +114,13 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
   const shown = open && text.trim().length >= 2 ? items : []
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
     if (!shown.length) return
-    if (e.key === 'ArrowDown') (e.preventDefault(), setActive((i) => (i + 1) % shown.length))
-    else if (e.key === 'ArrowUp') (e.preventDefault(), setActive((i) => (i <= 0 ? shown.length - 1 : i - 1)))
-    else if (e.key === 'Escape') setOpen(false)
-    else if (e.key === 'Enter' && active >= 0) (e.preventDefault(), router.push(shown[active].url))
+    if (e.key === 'Escape') return setOpen(false)
+    if (e.key === 'Enter' && active < 0) return
+    if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return
+    e.preventDefault()
+    if (e.key === 'ArrowDown') setActive((i) => (i + 1) % shown.length)
+    else if (e.key === 'ArrowUp') setActive((i) => (i <= 0 ? shown.length - 1 : i - 1))
+    else router.push(shown[active].url)
   }
 
   function submit(e: FormEvent) {

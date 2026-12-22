@@ -1,13 +1,10 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
 import { Legacy } from '@/modules/contenus/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-export const metadata: Metadata = {
-  title: 'S’installer & Vivre en Algérie',
-  description: 'Des parcours concrets selon votre situation, votre ville et vos priorités : logement, école, santé, transport, vie quotidienne.',
-}
+export const generateMetadata = pageMetadata('/installation')
 
 const JOURNEYS: [string, string, string, string][] = [
   ['home', 'Logement', 'Trouver, louer ou acheter avec des repères fiables.', '/guides/logement'],

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { VISIT_SECTORS, getPlaceCounts, getShowcase, getWilayaPlaces, wilayaBySlug, type PlaceCard } from '@/modules/annuaire'
@@ -9,7 +10,7 @@ import { withSectionGate } from '@/platform/ui/SectionGate'
 
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string; lang: string }> }
 
 export async function generateStaticParams() {
   const { cities } = await getShowcase()
@@ -17,8 +18,17 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const w = wilayaBySlug((await params).slug)
-  return w ? { title: `${w.name} — que voir, que faire`, description: `Les lieux à découvrir dans la wilaya de ${w.name}, avec leurs sources et leur statut de vérification.` } : {}
+  const { slug, lang } = await params
+  const w = wilayaBySlug(slug)
+  if (!w) return {}
+  const L = asLang(lang)
+  const de = /^[AEIOUYÀÂÉÈÊÎÔÛ]/i.test(w.name) ? 'd’' : 'de '
+  const text = {
+    fr: { title: `${w.name} — que voir, que faire`, description: `Les lieux à découvrir dans la wilaya ${de}${w.name}, avec leurs sources et leur statut de vérification.` },
+    en: { title: `${w.name} — what to see and do`, description: `Places to discover in the wilaya of ${w.name}, with their sources and verification status.` },
+    ar: { title: `${w.name} — ماذا ترى وماذا تفعل`, description: `أماكن للاكتشاف في ولاية ${w.name}، مع مصادرها وحالة التحقق منها.` },
+  }[L]
+  return ficheMetadata({ lang: L, path: `/villes/${slug}`, ...text, image: '/og.png' })
 }
 
 async function City({ params }: Props) {

@@ -26,7 +26,7 @@ export function MySpace({ initial }: { initial: SpaceView }) {
     const fd = new FormData(e.currentTarget)
     const next = { territory: String(fd.get('territory') ?? ''), interest: String(fd.get('interest') ?? '') }
     setBusy(true)
-    const r = await fetch('/api/test-session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'profile', profile: next }) })
+    const r = await fetch('/api/profil', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'profile', profile: next }) })
     setBusy(false)
     if (!r.ok) return setMsg('Enregistrement impossible, réessayez.')
     setProfile(next)

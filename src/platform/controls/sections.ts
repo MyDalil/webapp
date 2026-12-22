@@ -62,8 +62,10 @@ function rubricsOfPath(path: string): Rubric[] {
   for (const r of RUBRICS)
     for (const m of r.match)
       if (path === m || path.startsWith(m + '/')) {
-        if (m.length > best) (best = m.length), (owners = [r])
-        else if (m.length === best && !owners.includes(r)) owners.push(r)
+        if (m.length > best) {
+          best = m.length
+          owners = [r]
+        } else if (m.length === best && !owners.includes(r)) owners.push(r)
       }
   return owners
 }

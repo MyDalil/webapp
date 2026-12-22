@@ -1,9 +1,9 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import { getPlaces, getUpcomingEvents } from '@/modules/annuaire'
 import { WeekendExplorer } from '@/modules/annuaire/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-export const metadata: Metadata = { title: 'Que faire ce week-end ?', description: 'Événements, sorties et lieux à visiter ce week-end en Algérie, par wilaya, avec des informations datées et sourcées.' }
+export const generateMetadata = pageMetadata('/que-faire-ce-week-end')
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 
 async function Weekend() {

@@ -7,7 +7,7 @@ Les comptes publics (particulier, espace pro activable) et l’espace personnel 
 
 ## Contenu du module
 - `session.ts` : espace personnel du membre connecté, stocké dans le champ `space` du compte (écrit seulement par le serveur). Plus de profil test : sans compte, l’interface ouvre la fenêtre de connexion. `visitor-sessions` ne reçoit plus rien (anciennes données du prototype).
-- Routes `/api/test-session`, `/api/me`, `/api/favorites`, `/api/collections`, `/api/checklist`, `/api/diagnostics`.
+- Routes `/api/profil`, `/api/me`, `/api/favorites`, `/api/collections`, `/api/checklist`, `/api/diagnostics`.
 - `Members.ts` : comptes publics (auth Payload, email vérifié, mot de passe oublié). Inscription uniquement via `/api/compte` ; `kind` = particulier ou pro (l’espace pro s’active sur le même compte).
 - `otp.ts` / `otpCore.ts` + route `/api/members/otp` (`send`, `verify`, `complete`) : connexion et inscription par code email, seule entrée publique (`AuthPanel`).
 - Routes `/api/members/login` et `/api/members/forgot-password` (anciennes, gardées pour la compatibilité) remplacent celles de Payload pour ajouter la limitation par IP (le verrouillage par compte de Payload reste actif).
