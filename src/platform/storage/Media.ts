@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import sharp from 'sharp'
 import { thumbHashOf } from './thumbhash'
 import { needsAlt } from './altRules'
-import { anyone, isAdmin, isStaff, isStaffUser } from '@/platform/access'
+import { isAdmin, isStaff, isStaffUser } from '@/platform/access'
 
 /** Empreinte SHA-256 du fichier reçu, avant tout traitement : repère les doublons. */
 export const sha256 = (b: Buffer | Uint8Array) => createHash('sha256').update(b).digest('hex')

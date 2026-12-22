@@ -40,21 +40,19 @@ export function icsCalendar(events: CalEvent[], name = 'DALIL — rendez-vous'):
   return `${lines.map(fold).join('\r\n')}\r\n`
 }
 
-const secret = () => process.env.PAYLOAD_SECRET ?? ''
-
 /** Jeton secret du lien d’abonnement d’un praticien (stable, sans stockage). */
-export const agendaToken = (practitionerId: number | string) => createHmac('sha256', `agenda:${secret()}`).update(String(practitionerId)).digest('base64url').slice(0, 32)
+export const agendaToken = (secret: string, practitionerId: number | string) => createHmac('sha256', `agenda:${secret}`).update(String(practitionerId)).digest('base64url').slice(0, 32)
 
-export function validAgendaToken(practitionerId: number | string, token: string) {
-  if (!secret()) return false
-  const a = Buffer.from(agendaToken(practitionerId))
+export function validAgendaToken(secret: string, practitionerId: number | string, token: string) {
+  if (!secret) return false
+  const a = Buffer.from(agendaToken(secret, practitionerId))
   const b = Buffer.from(token)
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
 /** Liens d’abonnement prêts à l’emploi pour les trois agendas courants. */
-export function agendaLinks(site: string, practitionerId: number | string) {
-  const feed = `${site}/api/agenda/${practitionerId}/${agendaToken(practitionerId)}.ics`
+export function agendaLinks(secret: string, site: string, practitionerId: number | string) {
+  const feed = `${site}/api/agenda/${practitionerId}/${agendaToken(secret, practitionerId)}.ics`
   const webcal = feed.replace(/^https?:/, 'webcal:')
   return {
     feed,

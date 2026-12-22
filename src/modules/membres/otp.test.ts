@@ -5,7 +5,9 @@ const db = { members: [] as string[], users: [] as string[] }
 const created: unknown[] = []
 let accepted = true
 const sent: { to: string; subject: string; html: string }[] = []
+const SECRET = 'secret-de-test-assez-long-0123456789'
 const fakePayload = {
+  secret: SECRET,
   count: async ({ collection, where }: { collection: 'members' | 'users'; where: { email: { equals: string } } }) => ({
     totalDocs: db[collection].filter((e) => e === where.email.equals).length,
   }),
@@ -34,7 +36,6 @@ vi.mock('@/platform/mail', () => ({
   },
 }))
 vi.mock('@/platform/security/rateLimit', () => ({ hit: async () => 0 }))
-process.env.PAYLOAD_SECRET = 'secret-de-test-assez-long-0123456789'
 
 const { sendCode, completeSignup } = await import('./otp')
 const { makeTicket } = await import('./otpCore')
@@ -69,7 +70,7 @@ describe('connexion par code : adresse d’un compte de l’équipe', () => {
   })
 
   it('inscription refusée pour une adresse de l’équipe : aucun compte public créé', async () => {
-    const ticket = makeTicket(process.env.PAYLOAD_SECRET!, TEAM)
+    const ticket = makeTicket(SECRET, TEAM)
     const r = await completeSignup({ ticket, firstName: 'A', lastName: 'B', phone: '+213 555 00 00 00', terms: true })
     expect(r.status).toBe(409)
     expect(String(r.body.error)).toContain('/admin/login')
@@ -89,7 +90,7 @@ it('n’annonce aucun code si la messagerie refuse la demande', async () => {
 it('une inscription terminée ne peut pas rouvrir une session avec le même ticket', async () => {
   const email = 'qa-pro@example.test'
   db.members.push(email)
-  const ticket = makeTicket(process.env.PAYLOAD_SECRET!, email)
+  const ticket = makeTicket(SECRET, email)
   const result = await completeSignup({ ticket, firstName: 'Test', lastName: 'Dalil', phone: '+213 555 00 00 00', terms: true })
   expect(result.status).toBe(409)
   expect(result.cookie).toBeUndefined()

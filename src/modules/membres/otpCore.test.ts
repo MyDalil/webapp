@@ -27,6 +27,11 @@ describe('code de connexion par email', () => {
     expect(checkTicket(S, makeTicket(S, 'a@b.dz', 0))).toBeNull()
     expect(checkTicket('autre', makeTicket(S, 'a@b.dz'))).toBeNull()
   })
+  it('sans secret : rien n’est signé ni accepté', () => {
+    expect(() => makeChallenge('', 'a@b.dz', '123456')).toThrow(/Secret absent/)
+    expect(() => checkChallenge('', makeChallenge(S, 'a@b.dz', '123456'), '123456')).toThrow(/Secret absent/)
+    expect(() => checkTicket('', makeTicket(S, 'a@b.dz'))).toThrow(/Secret absent/)
+  })
   it('codes à 6 chiffres', () => {
     for (let i = 0; i < 50; i++) expect(newCode()).toMatch(/^\d{6}$/)
   })

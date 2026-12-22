@@ -257,7 +257,7 @@ export async function loadPro(member: Member, wanted?: string | null, lang: Lang
       planCard('premium', [L('Tout le Pro'), L('Assistant Premium')]),
     ],
     free,
-    agenda: c === 'practitioners' ? myAgendaLinks(doc as never) : null,
+    agenda: c === 'practitioners' ? await myAgendaLinks(doc as never) : null,
     wilayas: WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     activities: ACTIVITIES.map((a) => ({ value: a.value, label: tr(a.label) })),
     activityGroups: CATEGORIES.map((g) => ({ label: tr(g.label), items: g.activities.map(([v, l]) => [v, tr(l)] as [string, string]) })),
