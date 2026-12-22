@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { SECTORS } from '@/platform/referentiel/catalog'
-import { searchPlaces } from '@/modules/annuaire'
+import { listCard, searchPlaces } from '@/modules/annuaire'
 import { Directory } from '@/modules/annuaire/ui'
 
 export const generateMetadata = pageMetadata('/annuaire')
@@ -18,7 +18,7 @@ export default async function AnnuairePage() {
         <h1>Trouvez une adresse qui vous correspond.</h1>
         <p>Des lieux utiles et des professionnels présentés avec des critères lisibles. Choisissez un secteur ou recherchez directement.</p>
       </section>
-      <Directory places={places} total={total} sectors={SECTORS.map(({ slug, title, categories }) => ({ slug, title, categories }))} />
+      <Directory places={places.map(listCard)} total={total} sectors={SECTORS.map(({ slug, title, categories }) => ({ slug, title, categories }))} />
       {/* Cartes secteurs du prototype (même balisage), générées depuis le catalogue pour rester synchronisées. */}
       <div className="legacy">
         <section className="shell discovery-grid">

@@ -77,3 +77,13 @@ describe('nettoyage des fiches', () => {
     }
   })
 })
+
+describe('noms arabes dans une phrase française', () => {
+  it('exploitant connu : nom officiel ; inconnu : phrase retirée', () => {
+    expect(plainIntro('Station-service à Saoula (wilaya d’Alger). Géré par نفطال. Informations issues d’OpenStreetMap.', 'Saoula', 'Saoula')).toBe('Station-service à Saoula (wilaya d’Alger). Géré par Naftal. Informations issues d’OpenStreetMap.')
+    expect(plainIntro('Café à Oran (wilaya d’Oran). Géré par محمد. Informations issues d’OpenStreetMap.', 'Oran', 'Oran')).toBe('Café à Oran (wilaya d’Oran). Informations issues d’OpenStreetMap.')
+  })
+  it('localité du Sud', () => {
+    expect(cityName('برج باجي مختار', 50, {}, [], new Map())).toBe('Bordj Badji Mokhtar')
+  })
+})

@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeOperationHook, CollectionConfig } from 'payload'
+import type { Access, CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeOperationHook, CollectionConfig } from 'payload'
 import { after } from 'next/server'
 import sharp from 'sharp'
 import { thumbHashOf } from './thumbhash'
@@ -52,6 +52,13 @@ const autoAlt: CollectionAfterChangeHook = ({ doc, operation, req }) => {
 }
 
 /** Formats produits en WebP (sharp branché dans payload.config). Les anciens noms `thumb` et `cover` sont gardés. */
+/**
+ * Lecture : le site affiche toute photo utilisée par une page (API interne, fichier lui-même) ; la liste publique
+ * `/api/media` ne montre que les photos contrôlées (22 déc. 2026 : une photo « À contrôler » y était visible).
+ */
+export const readMedia: Access = ({ req, isReadingStaticFile }) =>
+  req.payloadAPI !== 'REST' || isReadingStaticFile || isStaffUser(req.user) ? true : { moderation: { equals: 'ok' } }
+
 const webp = (quality: number) => ({ format: 'webp' as const, options: { quality } })
 
 /**
@@ -63,7 +70,7 @@ export const Media: CollectionConfig = {
   labels: { singular: 'Photo', plural: 'Photos' },
   admin: { group: 'Annuaire', useAsTitle: 'alt', defaultColumns: ['filename', 'alt', 'moderation', 'uploadedBy', 'updatedAt'] },
   hooks: { beforeOperation: [hashIncoming], beforeChange: [setHash, setThumbHash], afterChange: [autoAlt] },
-  access: { read: anyone, create: isStaff, update: isStaff, delete: isAdmin },
+  access: { read: readMedia, create: isStaff, update: isStaff, delete: isAdmin },
   upload: {
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
     // Original plafonné à 2560 px (photos de téléphone), tailles en WebP.

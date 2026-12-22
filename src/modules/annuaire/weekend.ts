@@ -92,6 +92,21 @@ export const PLACE_TYPES: Record<string, readonly string[]> = {
   gastronomie: ['Restaurants', 'Cafés', 'Glaciers'],
   religieux: ['Mosquées'],
 }
+/**
+ * Ce que la page envoie au téléphone : les 8 meilleurs lieux de chaque catégorie dans chaque wilaya. C’est exactement ce que
+ * les filtres peuvent montrer (8 lieux au plus), au lieu des 1 500 fiches du vivier (914 Ko, constat du 22 déc. 2026).
+ */
+export function weekendPool<P extends WeekendPlace>(places: P[]): P[] {
+  const wanted = new Set(Object.values(PLACE_TYPES).flat())
+  const seen = new Map<string, number>()
+  return places.filter((p) => {
+    if (!wanted.has(p.category)) return false
+    const key = `${p.wilaya ?? ''}|${p.category}`
+    const n = seen.get(key) ?? 0
+    seen.set(key, n + 1)
+    return n < 8
+  })
+}
 const DEFAULT_PLACES = [...new Set([...PLACE_TYPES.famille, ...PLACE_TYPES.nature, ...PLACE_TYPES.culture])]
 
 export function selectWeekend<E extends WeekendEvent, P extends WeekendPlace>({ events, places, filters: f, now }: { events: E[]; places: P[]; filters: WeekendFilters; now: Date }) {

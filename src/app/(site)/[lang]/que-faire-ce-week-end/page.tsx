@@ -1,5 +1,5 @@
 import { pageMetadata } from '@/platform/seo/pages'
-import { getPlaces, getUpcomingEvents } from '@/modules/annuaire'
+import { getPlaces, getUpcomingEvents, weekendPool } from '@/modules/annuaire'
 import { WeekendExplorer } from '@/modules/annuaire/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
@@ -8,6 +8,7 @@ export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà 
 
 async function Weekend() {
   const [events, places] = await Promise.all([getUpcomingEvents(), getPlaces()])
+  const visits = weekendPool(places.filter((p) => p.cover && !p.cover.startsWith('/mockup'))).map(({ slug, name, category, city, wilaya, photo, credit }) => ({ slug, name, category, city, wilaya, photo, credit }))
   return (
     <div className="praticiens">
       <section className="praticiens-hero">
@@ -18,7 +19,7 @@ async function Weekend() {
         </div>
       </section>
       <section className="section container">
-        <WeekendExplorer events={events} places={places.filter((p) => p.cover && !p.cover.startsWith('/mockup'))} />
+        <WeekendExplorer events={events} places={visits} />
       </section>
     </div>
   )

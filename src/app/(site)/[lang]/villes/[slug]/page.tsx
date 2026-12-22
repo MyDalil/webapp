@@ -42,6 +42,9 @@ async function City({ params }: Props) {
   const hero = places.find((p) => VISIT_SECTORS.includes(p.sector) && p.cover && !p.cover.includes('/images/lieu')) ?? places[0]
   const groups = new Map<string, PlaceCard[]>()
   for (const p of places) groups.set(p.category, [...(groups.get(p.category) ?? []), p])
+  // Les lieux à visiter d’abord (8 par catégorie), puis les services utiles (4) : la suite est derrière « voir tout ».
+  const visit = (list: PlaceCard[]) => VISIT_SECTORS.includes(list[0].sector)
+  const ordered = [...groups.entries()].sort((a, b) => Number(visit(b[1])) - Number(visit(a[1])))
   return (
     <div className="xp">
       <section className="xp-hero xp-hero-city">
@@ -59,7 +62,7 @@ async function City({ params }: Props) {
         </div>
         {hero.credit && <small className="xp-credit">{hero.credit}</small>}
       </section>
-      {[...groups.entries()].map(([category, list]) => (
+      {ordered.map(([category, list]) => (
         <section key={category} className="section">
           <div className="container">
             <div className="section-head" data-reveal>
@@ -71,7 +74,7 @@ async function City({ params }: Props) {
               </div>
             </div>
           </div>
-          <PlacePanel places={list.slice(0, 8)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? `Les ${inCategory(category, list.length).toLocaleString('fr-FR')} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
+          <PlacePanel places={list.slice(0, visit(list) ? 8 : 4)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? `Les ${inCategory(category, list.length).toLocaleString('fr-FR')} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
         </section>
       ))}
     </div>

@@ -30,7 +30,8 @@ function dates(e: EventCard) {
 const price = (e: EventCard) => (e.free ? 'Gratuit' : e.priceMin != null ? `À partir de ${money(e.priceMin)}` : 'Tarif à confirmer')
 
 /** « Que faire ce week-end ? » : sélection et filtres (wilaya de l’en-tête par défaut). */
-export function WeekendExplorer({ events, places }: { events: EventCard[]; places: PlaceCard[] }) {
+type VisitCard = Pick<PlaceCard, 'slug' | 'name' | 'category' | 'city' | 'wilaya' | 'photo' | 'credit'>
+export function WeekendExplorer({ events, places }: { events: EventCard[]; places: VisitCard[] }) {
   const chosen = useWilaya()
   const [f, setF] = useState<WeekendFilters>({ when: 'weekend' })
   const [now, setNow] = useState<Date | null>(null)

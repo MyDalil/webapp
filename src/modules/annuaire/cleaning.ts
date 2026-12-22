@@ -10,6 +10,18 @@ const arabicKey = (s: string) => s.trim().replace(/^(?:بلدية|دائرة|م�
 const isArabic = (s: string) => /[ء-ي]/.test(s)
 const km = (aLat: number, aLng: number, bLat: number, bLng: number) => 111.32 * Math.hypot(aLat - bLat, Math.cos((aLat * Math.PI) / 180) * (aLng - bLng))
 
+/** Localités du Sud que la source écrit en arabe et que la liste des communes ne relie pas (nouvelles wilayas, camps). */
+const REMOTE: Record<string, string> = {
+  'برج باجي مختار': 'Bordj Badji Mokhtar',
+  'تيمياوين': 'Timiaouine',
+  'تين ظواتين': 'Tin Zaouatine',
+  'سيلت': 'Silet',
+  'عين صالح': 'In Salah',
+  'عين غار': 'In Ghar',
+  'مخيم أوسرد': 'Camp d’Aousserd',
+  'مخيم السمارة': 'Camp de Smara',
+}
+
 /** Ce qui n’est pas un nom de ville : code de wilaya, « wilaya de … », adresse ou cité à la place de la ville. */
 const notACity = (s: string) => /^\d+$/.test(s) || /^wilaya\b/i.test(s) || /^\d+\s/.test(s) || /\d{3,}/.test(s)
 
@@ -25,6 +37,8 @@ export function cityName(raw: string, wilaya: number, at: { lat?: number | null;
   const find = (s: string) => (isArabic(s) ? local.find((c) => c.ar && arabicKey(c.ar) === arabicKey(s)) : local.find((c) => latinKey(c.name) === latinKey(s)))?.name
   const shouting = city === city.toUpperCase() && /[A-Z]{2}/.test(city)
   const odd = isArabic(city) || notACity(city) || city.includes(',')
+  const remote = REMOTE[city]
+  if (remote) return remote
   if (!shouting && !odd) return known.get(`${wilaya}|${latinKey(city)}`) ?? city
   const parts = city.split(/[,;]|\s-\s/).map((p) => p.trim()).filter(Boolean)
   for (const p of parts) {
@@ -104,12 +118,46 @@ export function plainName(name: string): string {
   return n.length >= 2 ? n : name
 }
 
+/** Exploitants que la source écrit en arabe : leur nom officiel en français. */
+const OPERATORS: Record<string, string> = {
+  'نفطال': 'Naftal',
+  'الشركة الوطنية للنقل بالسكك الحديدية': 'la SNTF',
+  'المديرية العامة للأمن الوطني': 'la Sûreté nationale (DGSN)',
+  'الدرك الوطني الجزائري': 'la Gendarmerie nationale',
+  'الحماية المدنية الجزائرية': 'la Protection civile',
+  'مؤسسة تسيير مصالح مطارات الجزائر': 'l’EGSA Alger',
+  'مؤسسة تسيير مصالح مطارات وهران': 'l’EGSA Oran',
+  'بريد الجزائر': 'Algérie Poste',
+  'Algérie Poste بريد الجزائر': 'Algérie Poste',
+  'اتصالات الجزائر': 'Algérie Télécom',
+  'بنك الفلاحة والتنمية الريفية': 'la BADR',
+  'بنك التنمية المحلية': 'la BDL',
+  'بنك الجزائر الخارجي': 'la BEA',
+  'بنك الجزائر': 'la Banque d’Algérie',
+  'بنك البركة الجزائري': 'la Banque Al Baraka',
+  'بنك الخليج الجزائر': 'Gulf Bank Algeria (AGB)',
+  'بي إن بي باريبا': 'BNP Paribas',
+  'سوسيتيه جنرال': 'Société Générale',
+  'مؤسسة النقل الحضري وشبه الحضري لمدينة الجزائر': 'l’ETUSA',
+  'شركة استغلال الترامواي': 'la SETRAM',
+  'سوقرال': 'la SOGRAL',
+  'الصندوق الوطني للضمان الاجتماعي لغير الأجراء': 'la CASNOS',
+  'الصندوق الوطني للتأمينات الاجتماعية للعمال الأجراء': 'la CNAS',
+  'الصندوق الوطني للتقاعد': 'la CNR',
+  'الشركة الوطنية للكهرباء والغاز': 'Sonelgaz',
+  'الخطوط الجوية الجزائرية': 'Air Algérie',
+  'وزارة التربية الوطنية': 'le ministère de l’Éducation nationale',
+  'وزارة الصحة': 'le ministère de la Santé',
+}
+
 /** Phrase d’introduction : nouvelle ville, et « dans la wilaya d’Alger » plutôt que « de Alger ». */
 export function plainIntro(intro: string, oldCity: string, newCity: string): string {
   const moved = oldCity !== newCity ? intro.replaceAll(` à ${oldCity}`, ` à ${newCity}`) : intro
   // Ville restée en arabe dans la phrase alors que la fiche l’écrit en lettres latines : même nom que la fiche.
   const latin = isArabic(newCity) ? moved : moved.replace(/ à (?=[^(,.]*[ء-ي])[^(,.]+?(?= \(wilaya|, dans la wilaya)/, ` à ${newCity}`)
-  return latin.replace(/\bwilaya de (?=[AEIOUYÀÂÉÈÊÎÔÛ])/g, 'wilaya d’')
+  // Exploitant en arabe dans une phrase française : nom officiel en français s’il est connu, sinon la phrase est retirée.
+  const operator = latin.replace(/ ?Géré par ([^.]*[ء-ي][^.]*)\./g, (_m, who: string) => (OPERATORS[who.trim()] ? ` Géré par ${OPERATORS[who.trim()]}.` : ''))
+  return operator.replace(/\bwilaya de (?=[AEIOUYÀÂÉÈÊÎÔÛ])/g, 'wilaya d’')
 }
 
 export type Reclass = { sector: string; category: string; intro: string }

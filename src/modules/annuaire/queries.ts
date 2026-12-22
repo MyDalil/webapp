@@ -62,6 +62,13 @@ export type PlaceCard = {
   verified: string[]
 }
 
+/**
+ * Carte de liste : ce que lisent la liste, ses filtres et la carte, rien de plus. Une page d’annuaire envoie 400 cartes au
+ * téléphone ; couverture, crédit et score n’y sont jamais affichés (22 déc. 2026).
+ */
+export type ListCard = Omit<PlaceCard, 'cover' | 'credit' | 'score'>
+export const listCard = ({ cover: _cover, credit: _credit, score: _score, ...card }: PlaceCard): ListCard => card
+
 export const sectorTitle = (slug: string) => SECTORS.find((s) => s.slug === slug)?.title ?? slug
 export const wilayaName = (code?: string | null) => (code ? (WILAYAS.find((w) => String(w.code) === code)?.name ?? null) : null)
 

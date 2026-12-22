@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
 import { PlaceRow } from './PlaceRow'
-import type { PlaceCard } from '../queries'
+import type { ListCard } from '../queries'
 import { LANGUAGES } from '@/platform/referentiel/languages'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { useWilaya } from '@/platform/shell/wilaya'
@@ -18,11 +18,13 @@ const DirectoryMap = dynamic(() => import('./DirectoryMap').then((m) => m.Direct
 
 type Sector = { slug: string; title: string; categories: string[] }
 
-/** Annuaire au format de la maquette : filtres, résultats, carte. Données : collection « Adresses » (Neon). */
 /** Valeurs DALIL en tête (espace de prière, sans alcool, non-mixité), puis l’ordre alphabétique. */
 const FIRST_CRITERIA = ['Espace de prière', 'Sans alcool', 'Espace femmes', 'Horaires hommes / femmes', 'Piscine non mixte']
+/** Lignes montrées d’abord, puis à chaque « Voir plus » : la page reste légère sur un téléphone ; la carte montre tout. */
+const STEP = 60
 
-export function Directory({ places: initial, total: initialTotal, sectors, initialSector = '', lockSector = false, initialCategory = '', initialWilaya = '' }: { places: PlaceCard[]; total?: number; sectors: Sector[]; initialSector?: string; lockSector?: boolean; initialCategory?: string; initialWilaya?: string }) {
+/** Annuaire au format de la maquette : filtres, résultats, carte. Données : collection « Adresses » (Neon). */
+export function Directory({ places: initial, total: initialTotal, sectors, initialSector = '', lockSector = false, initialCategory = '', initialWilaya = '' }: { places: ListCard[]; total?: number; sectors: Sector[]; initialSector?: string; lockSector?: boolean; initialCategory?: string; initialWilaya?: string }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
   const lang = useLang()
   const t = (fr: string, en: string, ar: string) => ({ fr, en, ar })[lang]
@@ -41,6 +43,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
   const [theme, setTheme] = useState<'nature' | ''>('')
   const [favorite, setFavorite] = useState(false)
   const [criteria, setCriteria] = useState<string[]>([])
+  const [shown, setShown] = useState(STEP)
   const chosen = useWilaya()
   // Carte : toujours visible sur grand écran ; sur mobile et tablette, plein écran à la demande (zoom aux doigts).
   const [wide, setWide] = useState(false)
@@ -100,7 +103,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
         const res = await fetch(`/api/annuaire?${p}`, { signal: ctrl.signal })
         if (!res.ok) setFailed(true)
         else {
-          const data = (await res.json()) as { places: PlaceCard[]; total: number }
+          const data = (await res.json()) as { places: ListCard[]; total: number }
           if (ctrl.signal.aborted) return
           setPlaces(data.places)
           setTotal(data.total)
@@ -130,6 +133,13 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
     const list = filterPlaces(scoped, { q, category, theme, city, status, language, favorite, criteria })
     return order === 'recent' ? [...list].sort((a, b) => b.updated.localeCompare(a.updated)) : list
   }, [scoped, q, category, theme, city, status, order, language, favorite, criteria])
+
+  // Un autre filtre : on repart du début de la liste.
+  const [listed, setListed] = useState(results)
+  if (listed !== results) {
+    setListed(results)
+    setShown(STEP)
+  }
 
   const checkable = useMemo(() => verifiedCriteria(scoped).sort((a, b) => (FIRST_CRITERIA.includes(b) ? 1 : 0) - (FIRST_CRITERIA.includes(a) ? 1 : 0)), [scoped])
 
@@ -286,7 +296,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
         </div>
         <div className="place-list">
           {results.length ? (
-            results.map((p) => (
+            results.slice(0, shown).map((p) => (
               <PlaceRow key={p.slug} p={{ ...p, category: categoryLabel(p.category, lang), sectorTitle: lockSector ? null : sectorTitle(p.sectorTitle, lang) }} />
             ))
           ) : (
@@ -317,6 +327,11 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
                 </div>
               )}
             </div>
+          )}
+          {results.length > shown && (
+            <button type="button" className="button outline wide place-more" onClick={() => setShown((n) => n + STEP)}>
+              {t('Voir plus d’adresses', 'Show more places', 'عرض المزيد من العناوين')}
+            </button>
           )}
         </div>
       </div>
