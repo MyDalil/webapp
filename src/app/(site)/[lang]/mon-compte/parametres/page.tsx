@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { L } from '@/platform/shell/dashboard/textCore'
 import { Suspense } from 'react'
@@ -12,7 +13,7 @@ export const generateMetadata = ({ params }: P): Promise<Metadata> => dashMeta(p
 export const dynamic = 'force-dynamic'
 
 /** Paramètres du compte particulier (maquette Parametres). */
-export default async function Page({ params }: P) {
+async function Page({ params }: P) {
   const lang = await pageLang(params)
   const m = await currentMember()
   if (!m) redirect(inLang(lang, '/connexion/particulier?next=/mon-compte/parametres'))
@@ -28,3 +29,5 @@ export default async function Page({ params }: P) {
     </EspaceShell>
   )
 }
+
+export default withLang(Page)

@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { pageMetadata } from '@/platform/seo/pages'
 import { isLang } from '@/platform/i18n'
@@ -13,7 +14,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { ...m, title: { absolute: String(m.title) } }
 }
 
-export default async function Home({ params }: Props) {
+async function Home({ params }: Props) {
   const { lang } = await params
   return <HomeView lang={isLang(lang) ? lang : 'fr'} />
 }
+
+export default withLang(Home)

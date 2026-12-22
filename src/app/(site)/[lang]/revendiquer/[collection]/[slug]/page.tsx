@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from '@/platform/ui/Link'
@@ -12,7 +13,8 @@ export const dynamic = 'force-dynamic'
 type Props = { params: Promise<{ lang: string; collection: string; slug: string }> }
 
 /** « Vous êtes ce professionnel ? » → revendication sur justificatif (gratuite, sans effet sur la vérification). */
-export default async function Revendiquer({ params }: Props) {
+async function Revendiquer({ params }: Props) {
+  const tx = serverTx()
   const { lang: l, collection, slug } = await params
   const lang = isLang(l) ? l : 'fr'
   if (!isClaimTarget(collection)) notFound()
@@ -26,7 +28,9 @@ export default async function Revendiquer({ params }: Props) {
       <p className="muted-line">
         <Link href={target.path}>{t('Voir la fiche complète', lang)}</Link>
       </p>
-      {target.owner != null ? <p className="auth-msg error">Cette fiche est déjà rattachée à un compte professionnel.</p> : <ClaimForm collection={collection} slug={slug} loggedIn={Boolean(m?._verified)} />}
+      {target.owner != null ? <p className="auth-msg error">{tx('Cette fiche est déjà rattachée à un compte professionnel.')}</p> : <ClaimForm collection={collection} slug={slug} loggedIn={Boolean(m?._verified)} />}
     </section>
   )
 }
+
+export default withLang(Revendiquer)

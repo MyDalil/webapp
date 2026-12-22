@@ -1,3 +1,5 @@
+import { LOCALE } from '@/platform/shell/dashboard/textCore'
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -41,7 +43,7 @@ function demarcheLd(L: Lang, slug: string, o: { title: string; description: stri
 
 /** Couleurs des pictogrammes des points clés (même palette que les catégories). */
 const KEY_TONES = ['ciel', 'sable', 'violet', 'vert']
-const dateFr = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const dateFr = (d: string) => new Date(d).toLocaleDateString(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Renvois numérotés vers la liste des sources, en bas de page. */
 function Refs({ d, ids }: { d: Demarche; ids: string[] }) {
@@ -61,12 +63,13 @@ function Refs({ d, ids }: { d: Demarche; ids: string[] }) {
 }
 
 function Facts({ d, items, ordered = false }: { d: Demarche; items: GuideFact[]; ordered?: boolean }) {
+  const tx = serverTx()
   const List = ordered ? 'ol' : 'ul'
   return (
     <List className={ordered ? 'ac-steps' : 'ac-facts'}>
       {items.map((f) => (
         <li key={f.text}>
-          {f.text} <Refs d={d} ids={f.src} />
+          {tx(f.text)} <Refs d={d} ids={f.src} />
         </li>
       ))}
     </List>
@@ -75,6 +78,7 @@ function Facts({ d, items, ordered = false }: { d: Demarche; items: GuideFact[];
 
 /** Fiche d’une démarche (maquette validée par Rad) : visuel, points clés, deux options, guide gratuit sourcé. */
 async function DemarchePage({ params }: Props) {
+  const tx = serverTx()
   const { slug, lang } = await params
   const L = asLang(lang)
   const d = demarcheBySlug(slug)
@@ -103,19 +107,19 @@ async function DemarchePage({ params }: Props) {
           checked: d.checked,
         })}
       />
-      <XpHero compact photo={d.image} credit={d.credit} eyebrow={`Démarche · ${d.where}`} title={d.title} lead={d.lead} back={{ href: '/demarches', label: 'Toutes les démarches' }}>
-        <p className="ac-badge is-light">Dernière vérification : {dateFr(d.checked)}</p>
+      <XpHero compact photo={d.image} credit={d.credit} eyebrow={tx('Démarche · {where}', { where: d.where })} title={d.title} lead={d.lead} back={{ href: '/demarches', label: 'Toutes les démarches' }}>
+        <p className="ac-badge is-light">{tx('Dernière vérification :')}{' '}{dateFr(d.checked)}</p>
       </XpHero>
       <div className="container xp-narrow xp-body">
-      <section className="sr-group" aria-label="Points clés">
-        <h2>Points clés</h2>
+      <section className="sr-group" aria-label={tx('Points clés')}>
+        <h2>{tx('Points clés')}</h2>
         <ul className="dm-keys swipe">
           {d.keyPoints.map((k, i) => (
             <li key={k.label}>
               <span className={`dm-key-icon is-${KEY_TONES[i % KEY_TONES.length]}`}>
                 <Icon name={k.icon} />
               </span>
-              <small>{k.label}</small>
+              <small>{tx(k.label)}</small>
               <b>
                 {k.value} <Refs d={d} ids={k.src} />
               </b>
@@ -128,14 +132,14 @@ async function DemarchePage({ params }: Props) {
         <div className="dm-pricebar">
           <p className={pack.priceEur || pack.priceDa ? undefined : 'is-tbd'}>
             <b>{pack.price.main}</b>
-            <small>{pack.perPerson ? 'par personne' : 'par dossier'} · accompagnement</small>
+            <small>{pack.perPerson ? tx('par personne') : tx('par dossier')}{' '}{tx('· accompagnement')}</small>
           </p>
           {open ? (
-            <Link href={`/accompagnement/${pack.slug}`} className="sr-pill is-primary" aria-label="Pack Accompagnement Premium : réserver">
-              Réserver
+            <Link href={`/accompagnement/${pack.slug}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : réserver')}>
+              {tx('Réserver')}
             </Link>
           ) : (
-            <SoonButton label="Réserver" />
+            <SoonButton label={tx('Réserver')} />
           )}
         </div>
       )}
@@ -143,18 +147,18 @@ async function DemarchePage({ params }: Props) {
       <div id="guide" className="dm-guide">
         {d.sections.map((s) => (
           <section key={s.title} className="sr-group" aria-label={s.title}>
-            <h2>{s.title}</h2>
+            <h2>{tx(s.title)}</h2>
             <Facts d={d} items={s.facts} />
           </section>
         ))}
-        <section className="sr-group" aria-label="Étape par étape">
-          <h2>Étape par étape</h2>
+        <section className="sr-group" aria-label={tx('Étape par étape')}>
+          <h2>{tx('Étape par étape')}</h2>
           <Facts d={d} items={d.steps} ordered />
         </section>
       </div>
 
-      <section className="sr-group" aria-label="Liens officiels">
-        <h2>Liens officiels</h2>
+      <section className="sr-group" aria-label={tx('Liens officiels')}>
+        <h2>{tx('Liens officiels')}</h2>
         <ul className="sr-list">
           {d.official.map((o) => {
             const s = d.sources.find((x) => x.id === o.src)!
@@ -165,7 +169,7 @@ async function DemarchePage({ params }: Props) {
                     <Icon name="check" />
                   </span>
                   <span className="sr-text">
-                    <b>{o.label}</b>
+                    <b>{tx(o.label)}</b>
                     <small className="sr-site">{new URL(s.url).hostname} ↗</small>
                   </span>
                   <span />
@@ -177,8 +181,8 @@ async function DemarchePage({ params }: Props) {
         </ul>
       </section>
 
-      <section className="sr-group" aria-label="Questions fréquentes">
-        <h2>Questions fréquentes</h2>
+      <section className="sr-group" aria-label={tx('Questions fréquentes')}>
+        <h2>{tx('Questions fréquentes')}</h2>
         <div className="ac-faq">
           {d.faq.map((f) => (
             <details key={f.q}>

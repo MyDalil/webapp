@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState } from 'react'
 import { sendMetric } from '@/platform/metrics/beacon'
 
@@ -11,6 +12,7 @@ export type GalleryPhoto = { url: string; alt: string; credit?: string | null; h
  * vignettes, glissement au doigt ; le crédit de la photo affichée reste toujours lisible sous l’image.
  */
 export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title: string }) {
+  const tx = useTx()
   const [i, setI] = useState(0)
   const start = useRef<number | null>(null)
   // Vue par photo (une fois par photo affichée et par page) : statistiques du professionnel.
@@ -24,7 +26,7 @@ export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title:
   if (!photos.length)
     return (
       <figure className="pg">
-        <div className="pg-main is-empty" role="img" aria-label={`${title} : pas encore de photo`} />
+        <div className="pg-main is-empty" role="img" aria-label={tx('{title} : pas encore de photo', { title })} />
       </figure>
     )
   const n = photos.length
@@ -47,12 +49,12 @@ export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title:
         <img src={p.url} alt={p.alt || title} />
         {n > 1 && (
           <>
-            <button type="button" className="pg-arrow is-prev" aria-label="Photo précédente" onClick={() => go(-1)}>
+            <button type="button" className="pg-arrow is-prev" aria-label={tx('Photo précédente')} onClick={() => go(-1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
                 <path d="m15 6-6 6 6 6" />
               </svg>
             </button>
-            <button type="button" className="pg-arrow is-next" aria-label="Photo suivante" onClick={() => go(1)}>
+            <button type="button" className="pg-arrow is-next" aria-label={tx('Photo suivante')} onClick={() => go(1)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>
@@ -65,9 +67,9 @@ export function PhotoGallery({ photos, title }: { photos: GalleryPhoto[]; title:
       </div>
       <figcaption className="pg-foot">
         {n > 1 && (
-          <span className="pg-thumbs" role="group" aria-label="Photos">
+          <span className="pg-thumbs" role="group" aria-label={tx('Photos')}>
             {photos.slice(0, 8).map((x, k) => (
-              <button key={x.url} type="button" aria-label={`Photo ${k + 1} sur ${n}`} aria-pressed={k === i} style={{ backgroundImage: `url(${x.url})` }} onClick={() => setI(k)} />
+              <button key={x.url} type="button" aria-label={tx('Photo {v0} sur {n}', { v0: k + 1, n })} aria-pressed={k === i} style={{ backgroundImage: `url(${x.url})` }} onClick={() => setI(k)} />
             ))}
           </span>
         )}

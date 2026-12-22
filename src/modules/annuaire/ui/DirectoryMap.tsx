@@ -49,21 +49,22 @@ const applyLabels = (m: MLMap, lang: MapLang) => {
   for (const l of m.getStyle().layers)
     if (l.type === 'symbol' && /name/.test(JSON.stringify(l.layout?.['text-field'] ?? '')) && l.source !== 'places') m.setLayoutProperty(l.id, 'text-field', LABELS[lang] as maplibregl.ExpressionSpecification)
 }
+const MAP_ARIA: Record<MapLang, { box: string; one: string }> = { fr: { box: 'Langue de la carte', one: 'Carte en' }, en: { box: 'Map language', one: 'Map in' }, ar: { box: 'لغة الخريطة', one: 'الخريطة بـ' } }
 /** Choix de la langue de la carte : FR · ع · EN, mémorisé pour les autres cartes du site. */
 class LangControl implements maplibregl.IControl {
   private box?: HTMLDivElement
-  constructor(private get: () => MapLang, private set: (l: MapLang) => void) {}
+  constructor(private get: () => MapLang, private set: (l: MapLang) => void, private page: MapLang) {}
   onAdd() {
     const box = document.createElement('div')
     box.className = 'maplibregl-ctrl maplibregl-ctrl-group map-lang'
     box.setAttribute('role', 'group')
-    box.setAttribute('aria-label', 'Langue de la carte')
+    box.setAttribute('aria-label', MAP_ARIA[this.page].box)
     for (const [code, label, name] of [['fr', 'FR', 'Français'], ['ar', 'ع', 'العربية'], ['en', 'EN', 'English']] as const) {
       const b = document.createElement('button')
       b.type = 'button'
       b.textContent = label
       b.title = name
-      b.setAttribute('aria-label', `Carte en ${name}`)
+      b.setAttribute('aria-label', `${MAP_ARIA[this.page].one} ${name}`)
       b.setAttribute('aria-pressed', String(this.get() === code))
       b.onclick = () => {
         this.set(code)
@@ -197,6 +198,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
           } catch {}
           applyLabels(m, l)
         },
+        locale,
       ),
       'top-right',
     )

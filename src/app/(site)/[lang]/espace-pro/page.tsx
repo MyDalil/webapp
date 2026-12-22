@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { L } from '@/platform/shell/dashboard/textCore'
 import Link from '@/platform/ui/Link'
@@ -22,7 +23,7 @@ const SPACES = {
   praticien: { label: 'Praticien de santé', lead: 'Agenda de rendez-vous en ligne, au cabinet ou en visio.' },
 } as const
 
-export default async function ProPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ espace?: string; fiche?: string }> }) {
+async function ProPage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ espace?: string; fiche?: string }> }) {
   const { lang: l } = await params
   const lang = isLang(l) ? l : 'fr'
   const m = await currentMember()
@@ -87,3 +88,5 @@ export default async function ProPage({ params, searchParams }: { params: Promis
     </section>
   )
 }
+
+export default withLang(ProPage)

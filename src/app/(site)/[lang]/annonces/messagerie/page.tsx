@@ -1,3 +1,5 @@
+import { BackArrow } from '@/platform/ui/text'
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { redirect } from 'next/navigation'
@@ -11,7 +13,8 @@ export const metadata: Metadata = { title: 'Messagerie des annonces', robots: { 
 type Props = { searchParams: Promise<{ annonce?: string; contact?: string }> }
 
 /** Conversation côté annonceur : une annonce + la personne qui a écrit. */
-export default async function Messagerie({ searchParams }: Props) {
+async function Messagerie({ searchParams }: Props) {
+  const tx = serverTx()
   const q = await searchParams
   const next = `/annonces/messagerie?annonce=${q.annonce ?? ''}&contact=${q.contact ?? ''}`
   const me = await currentMember()
@@ -24,11 +27,13 @@ export default async function Messagerie({ searchParams }: Props) {
   return (
     <section className="auth-page container account-page">
       <Link className="back-link" href="/mon-compte#annonces">
-        ← Mes annonces
+        <BackArrow /> {tx('Mes annonces')}
       </Link>
-      <p className="eyebrow">Annonce</p>
-      <h1>{c.title}</h1>
+      <p className="eyebrow">{tx('Annonce')}</p>
+      <h1>{tx(c.title)}</h1>
       <ClassifiedChat id={c.id} contact={buyer.id} other={`${buyer.firstName} ${(buyer.lastName ?? '').charAt(0).toUpperCase()}.`} signedIn loginHref="/connexion/particulier" closed={c.status !== 'published'} />
     </section>
   )
 }
+
+export default withLang(Messagerie)

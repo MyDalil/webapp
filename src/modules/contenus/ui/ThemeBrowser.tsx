@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useMemo, useState } from 'react'
 import Link from '@/platform/ui/Link'
 import { MicButton } from '@/platform/ui/MicButton'
@@ -14,6 +15,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 /** Démarches d’un thème groupées par sujet (3 visibles par sujet), filtres situation, en ligne et texte. */
 type T = { key: string; title: string; sub: string; match: string; photo: string; tone: string }
 export function ThemeBrowser({ items, topics, label, fallback }: { items: BrowserItem[]; topics: T[]; label: string; fallback: { photo: string; tone: string } }) {
+  const tx = useTx()
   const [aud, setAud] = useState<Aud>('')
   const [online, setOnline] = useState(false)
   const [q, setQ] = useState('')
@@ -51,10 +53,10 @@ export function ThemeBrowser({ items, topics, label, fallback }: { items: Browse
   return (
     <div className="tb">
       <div className="tb-bar">
-        <div className="tb-seg" role="group" aria-label="Votre situation">
+        <div className="tb-seg" role="group" aria-label={tx('Votre situation')}>
           {AUD.map(([k, l]) => (
             <button key={k || 'all'} type="button" aria-pressed={aud === k} onClick={() => pickAud(k)}>
-              {l}
+              {tx(l)}
             </button>
           ))}
         </div>
@@ -62,19 +64,19 @@ export function ThemeBrowser({ items, topics, label, fallback }: { items: Browse
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m5 12 5 5L20 7" />
           </svg>
-          En ligne seulement
+          {tx('En ligne seulement')}
         </button>
         <label className="tb-search">
-          <span className="sr-only">Chercher dans {label}</span>
+          <span className="sr-only">{tx('Chercher dans')}{' '}{tx(label)}</span>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Chercher dans ${label.toLowerCase()}…`} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Chercher dans {v}…', { v: label.toLowerCase() })} />
           <MicButton />
         </label>
       </div>
-      {!groups.length && <p className="sr-note">Aucune démarche avec ces filtres. Essayez « Toutes les situations ».</p>}
+      {!groups.length && <p className="sr-note">{tx('Aucune démarche avec ces filtres. Essayez « Toutes les situations ».')}</p>}
       <div className="tb-grid">
         {groups.map(([key, g]) => {
           const all = open[key]
@@ -83,8 +85,8 @@ export function ThemeBrowser({ items, topics, label, fallback }: { items: Browse
               <header>
                 <span className="tb-photo" {...lazyBg(g.photo)} aria-hidden="true" />
                 <span>
-                  <h2>{g.title}</h2>
-                  <p>{g.sub}</p>
+                  <h2>{tx(g.title)}</h2>
+                  <p>{tx(g.sub)}</p>
                 </span>
               </header>
               <ul>
@@ -95,17 +97,17 @@ export function ThemeBrowser({ items, topics, label, fallback }: { items: Browse
                         <svg viewBox="0 0 24 24">{i.online ? <path d="m5 12 5 5L20 7" /> : <path d="M14 3H6v18h12V7l-4-4ZM14 3v4h4M9 13h6M9 17h6" />}</svg>
                       </span>
                       <span className="tb-text">
-                        <b>{i.title}</b>
-                        {i.online ? <small className="is-online">En ligne</small> : i.where && i.where.length <= 48 ? <small>{i.where}</small> : null}
+                        <b>{tx(i.title)}</b>
+                        {i.online ? <small className="is-online">{tx('En ligne')}</small> : i.where && i.where.length <= 48 ? <small>{i.where}</small> : null}
                       </span>
                     </Link>
                     {i.online && i.onlineUrl ? (
                       <a className="tb-cta is-online" href={i.onlineUrl} target="_blank" rel="noopener noreferrer">
-                        Faire en ligne ↗
+                        {tx('Faire en ligne ↗')}
                       </a>
                     ) : (
                       <Link className="tb-cta" href={`/demarches/${i.slug}`}>
-                        Voir la fiche ›
+                        {tx('Voir la fiche ›')}
                       </Link>
                     )}
                   </li>
@@ -113,7 +115,7 @@ export function ThemeBrowser({ items, topics, label, fallback }: { items: Browse
               </ul>
               {g.list.length > 3 && (
                 <button type="button" className="tb-more" onClick={() => setOpen({ ...open, [key]: !all })} aria-expanded={Boolean(all)}>
-                  {all ? 'Réduire' : 'Tout le sujet ›'}
+                  {all ? tx('Réduire') : tx('Tout le sujet ›')}
                 </button>
               )}
             </article>

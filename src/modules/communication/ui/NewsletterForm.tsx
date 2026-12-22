@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useState, type FormEvent } from 'react'
 import { proofHeaders } from '@/platform/security/proofClient'
 import type { Lang } from '@/platform/i18n'
@@ -24,9 +25,10 @@ export function NewsletterForm({
   note?: string
   successMessage?: string
 }) {
+  const tx = useTx()
   const u = UI[lang]
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
-  const [msg, setMsg] = useState(note || 'Aucun spam. Désinscription immédiate.')
+  const [msg, setMsg] = useState(note || tx('Aucun spam. Désinscription immédiate.'))
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -41,7 +43,7 @@ export function NewsletterForm({
         body: JSON.stringify({ email: fd.get('email'), website: fd.get('website'), source }),
       })
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error ?? 'Inscription impossible.')
+      if (!r.ok) throw new Error(j.error ?? tx('Inscription impossible.'))
       setState('success')
       setMsg(lang === 'fr' ? successMessage : SUCCESS[lang])
       form.reset()
@@ -53,7 +55,7 @@ export function NewsletterForm({
 
   return (
     <form className="newsletter" onSubmit={onSubmit} aria-busy={state === 'loading'}>
-      {title && <strong>{title}</strong>}
+      {title && <strong>{tx(title)}</strong>}
       <label>
         <span className="sr-only">{u.email}</span>
         <input type="email" name="email" required placeholder={u.placeholder} dir="ltr" />

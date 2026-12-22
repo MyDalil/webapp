@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { LANGUAGES } from '@/platform/referentiel/languages'
@@ -58,6 +59,7 @@ async function save(body: unknown) {
 
 /** Espace prestataire : demandes reçues, disponibilités, prestations et tarifs, zone, fiche et vérifications. */
 export function ProviderSpace({ wilayas }: { wilayas: Wilaya[] }) {
+  const tx = useTx()
   const [data, setData] = useState<{ provider: P | null; missions: MissionView[]; documents: Doc[] } | null>(null)
   const [tab, setTab] = useState<'demandes' | 'dispo' | 'prestations' | 'zone' | 'fiche'>('demandes')
   const [msg, setMsg] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
@@ -68,7 +70,7 @@ export function ProviderSpace({ wilayas }: { wilayas: Wilaya[] }) {
   useEffect(() => {
     load()
   }, [])
-  if (!data) return <p className="muted-line">Chargement…</p>
+  if (!data) return <p className="muted-line">{tx('Chargement…')}</p>
   const pr = data.provider
 
   const onSave = async (body: unknown) => {
@@ -82,9 +84,9 @@ export function ProviderSpace({ wilayas }: { wilayas: Wilaya[] }) {
   if (!pr)
     return (
       <section className="account-block">
-        <h2>Devenir prestataire sur DALIL</h2>
-        <p>Votre fiche est publiée après vérification de votre identité et de votre statut légal (carte d’auto-entrepreneur ou registre de commerce). Pour la garde d’enfants, l’aide à domicile et les cours, un extrait de casier judiciaire de moins de 3 mois est aussi demandé. La vérification ne dépend d’aucun abonnement.</p>
-        {msg && <p className={`auth-msg ${msg.type}`}>{msg.text}</p>}
+        <h2>{tx('Devenir prestataire sur DALIL')}</h2>
+        <p>{tx('Votre fiche est publiée après vérification de votre identité et de votre statut légal (carte d’auto-entrepreneur ou registre de commerce). Pour la garde d’enfants, l’aide à domicile et les cours, un extrait de casier judiciaire de moins de 3 mois est aussi demandé. La vérification ne dépend d’aucun abonnement.')}</p>
+        {msg && <p className={`auth-msg ${msg.type}`}>{tx(msg.text)}</p>}
         <CreateForm wilayas={wilayas} onSubmit={onSave} />
       </section>
     )
@@ -95,11 +97,11 @@ export function ProviderSpace({ wilayas }: { wilayas: Wilaya[] }) {
   return (
     <>
       <div className={`pro-status pro-${pr.status}`}>
-        <b>Votre fiche</b>
+        <b>{tx('Votre fiche')}</b>
         <span>{STATUS[pr.status ?? 'pending']}</span>
         {pr.status === 'published' && pr.slug && (
           <Link href={`/prestataires/${pr.slug}`} className="auth-link">
-            Voir ma page publique
+            {tx('Voir ma page publique')}
           </Link>
         )}
       </div>
@@ -115,24 +117,24 @@ export function ProviderSpace({ wilayas }: { wilayas: Wilaya[] }) {
           ] as const
         ).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-            {l}
+            {tx(l)}
           </button>
         ))}
       </div>
-      {msg && <p className={`auth-msg ${msg.type}`}>{msg.text}</p>}
+      {msg && <p className={`auth-msg ${msg.type}`}>{tx(msg.text)}</p>}
       {tab === 'demandes' && (
         <>
           <section className="account-block">
-            <h2>À accepter ou décliner</h2>
-            <MissionList items={pending} empty="Aucune demande en attente." />
+            <h2>{tx('À accepter ou décliner')}</h2>
+            <MissionList items={pending} empty={tx('Aucune demande en attente.')} />
           </section>
           <section className="account-block">
-            <h2>Missions à venir</h2>
-            <MissionList items={upcoming} empty="Aucune mission acceptée." />
+            <h2>{tx('Missions à venir')}</h2>
+            <MissionList items={upcoming} empty={tx('Aucune mission acceptée.')} />
           </section>
           {!!past.length && (
             <section className="account-block">
-              <h2>Historique</h2>
+              <h2>{tx('Historique')}</h2>
               <MissionList items={past} />
             </section>
           )}
@@ -156,6 +158,7 @@ const when = (iso: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric',
 
 /** Vérifications : état de chaque contrôle et envoi des pièces (visibles par l’équipe seulement, supprimées après vérification). */
 function Checks({ pr, documents, onDone }: { pr: P; documents: Doc[]; onDone: (text: string, ok: boolean) => void }) {
+  const tx = useTx()
   const [busy, setBusy] = useState<string | null>(null)
   const sensitive = isSensitive(pr.activities ?? [])
   const items: [string, string, boolean][] = [
@@ -172,11 +175,11 @@ function Checks({ pr, documents, onDone }: { pr: P; documents: Doc[]; onDone: (t
     const r = await fetch('/api/pro/prestataire/pieces', { method: 'POST', body })
     const d = await r.json().catch(() => ({}))
     setBusy(null)
-    onDone(r.ok ? 'Pièce reçue : l’équipe la vérifie, puis la supprime.' : (d.error ?? 'Envoi impossible.'), r.ok)
+    onDone(r.ok ? tx('Pièce reçue : l’équipe la vérifie, puis la supprime.') : (d.error ?? tx('Envoi impossible.')), r.ok)
   }
   return (
     <section className="account-block pro-verify">
-      <h2>Vérifications</h2>
+      <h2>{tx('Vérifications')}</h2>
       <ul className="pro-checks">
         {items.map(([k, l, ok]) => (
           <li key={k} className={ok ? 'is-ok' : ''}>
@@ -192,14 +195,14 @@ function Checks({ pr, documents, onDone }: { pr: P; documents: Doc[]; onDone: (t
             <label key={k} className="doc-upload">
               <span>
                 <b>{DOC_LABELS[k]}</b>
-                <small>{sent ? `Reçue le ${when(sent.at)}, en cours de vérification. Vous pouvez la remplacer.` : 'Photo nette ou PDF, 4 Mo maximum.'}</small>
+                <small>{sent ? tx('Reçue le {at}, en cours de vérification. Vous pouvez la remplacer.', { at: when(sent.at) }) : tx('Photo nette ou PDF, 4 Mo maximum.')}</small>
               </span>
-              <span className="button outline">{busy === k ? 'Envoi…' : sent ? 'Remplacer' : 'Envoyer'}</span>
+              <span className="button outline">{busy === k ? tx('Envoi…') : sent ? tx('Remplacer') : tx('Envoyer')}</span>
               <input type="file" accept="image/*,application/pdf" hidden disabled={busy !== null} onChange={(e) => send(k, e.target.files?.[0])} />
             </label>
           )
         })}
-      <p className="muted-line">Vos pièces restent dans la base DALIL, visibles uniquement par l’équipe, et sont supprimées dès la vérification faite (30 jours au plus).</p>
+      <p className="muted-line">{tx('Vos pièces restent dans la base DALIL, visibles uniquement par l’équipe, et sont supprimées dès la vérification faite (30 jours au plus).')}</p>
     </section>
   )
 }
@@ -207,6 +210,7 @@ function Checks({ pr, documents, onDone }: { pr: P; documents: Doc[]; onDone: (t
 const photoOf = (p: P) => (p.photo && typeof p.photo === 'object' ? (p.photo.sizes?.thumb?.url ?? p.photo.url ?? null) : null)
 
 function PhotoForm({ pr, onDone }: { pr: P; onDone: (text: string, ok: boolean) => void }) {
+  const tx = useTx()
   const [busy, setBusy] = useState(false)
   const send = async (file?: File) => {
     if (!file) return
@@ -216,7 +220,7 @@ function PhotoForm({ pr, onDone }: { pr: P; onDone: (text: string, ok: boolean) 
     const r = await fetch('/api/pro/prestataire/photo', { method: 'POST', body })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    onDone(r.ok ? 'Photo mise en ligne.' : (d.error ?? 'Envoi impossible.'), r.ok)
+    onDone(r.ok ? tx('Photo mise en ligne.') : (d.error ?? tx('Envoi impossible.')), r.ok)
   }
   const url = photoOf(pr)
   return (
@@ -225,10 +229,10 @@ function PhotoForm({ pr, onDone }: { pr: P; onDone: (text: string, ok: boolean) 
         {!url && (pr.displayName ?? '?').charAt(0)}
       </div>
       <div>
-        <h2>Photo de profil</h2>
-        <p className="muted-line">Une photo de vous, de face et bien éclairée. Elle est en ligne tout de suite ; l’équipe la contrôle ensuite.</p>
+        <h2>{tx('Photo de profil')}</h2>
+        <p className="muted-line">{tx('Une photo de vous, de face et bien éclairée. Elle est en ligne tout de suite ; l’équipe la contrôle ensuite.')}</p>
         <label className="button outline">
-          {busy ? 'Envoi…' : url ? 'Changer de photo' : 'Ajouter ma photo'}
+          {busy ? tx('Envoi…') : url ? tx('Changer de photo') : tx('Ajouter ma photo')}
           <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => send(e.target.files?.[0])} />
         </label>
       </div>
@@ -236,52 +240,57 @@ function PhotoForm({ pr, onDone }: { pr: P; onDone: (text: string, ok: boolean) 
   )
 }
 
-const ActivitySelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Activité" required>
-    <option value="">Activité…</option>
+const ActivitySelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
+  const tx = useTx()
+  return (
+  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tx('Activité')} required>
+    <option value="">{tx('Activité…')}</option>
     {CATEGORIES.map((c) => (
       <optgroup key={c.value} label={c.label}>
         {c.activities.map(([v, l]) => (
           <option key={v} value={v}>
-            {l}
+            {tx(l)}
           </option>
         ))}
       </optgroup>
     ))}
   </select>
 )
+}
 
 function OffersEditor({ rows, setRows }: { rows: OfferRow[]; setRows: (r: OfferRow[]) => void }) {
+  const tx = useTx()
   const set = (i: number, patch: Partial<OfferRow>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)))
   return (
     <>
       {rows.map((r, i) => (
         <div key={i} className="hours-row offer-row">
           <ActivitySelect value={r.activity} onChange={(v) => set(i, { activity: v })} />
-          <select value={r.pricing} onChange={(e) => set(i, { pricing: e.target.value as OfferRow['pricing'] })} aria-label="Type de tarif">
-            <option value="hour">À l’heure</option>
-            <option value="flat">Forfait</option>
+          <select value={r.pricing} onChange={(e) => set(i, { pricing: e.target.value as OfferRow['pricing'] })} aria-label={tx('Type de tarif')}>
+            <option value="hour">{tx('À l’heure')}</option>
+            <option value="flat">{tx('Forfait')}</option>
           </select>
-          <input type="number" min={0} step={50} value={r.price ?? ''} onChange={(e) => set(i, { price: e.target.value === '' ? null : Number(e.target.value) })} placeholder={r.pricing === 'hour' ? 'DA / heure' : 'DA le forfait'} aria-label="Prix en dinars" />
+          <input type="number" min={0} step={50} value={r.price ?? ''} onChange={(e) => set(i, { price: e.target.value === '' ? null : Number(e.target.value) })} placeholder={r.pricing === 'hour' ? tx('DA / heure') : tx('DA le forfait')} aria-label={tx('Prix en dinars')} />
           {r.pricing === 'flat' && (
             <>
-              <input value={r.unit ?? ''} onChange={(e) => set(i, { unit: e.target.value })} placeholder="la séance, par meuble…" aria-label="Unité du forfait" />
-              <input type="number" min={0.5} max={12} step={0.5} value={r.hours ?? 2} onChange={(e) => set(i, { hours: Number(e.target.value) })} aria-label="Durée indicative en heures" title="Durée indicative (h)" />
+              <input value={r.unit ?? ''} onChange={(e) => set(i, { unit: e.target.value })} placeholder={tx('la séance, par meuble…')} aria-label={tx('Unité du forfait')} />
+              <input type="number" min={0.5} max={12} step={0.5} value={r.hours ?? 2} onChange={(e) => set(i, { hours: Number(e.target.value) })} aria-label={tx('Durée indicative en heures')} title={tx('Durée indicative (h)')} />
             </>
           )}
           <button type="button" className="auth-link" onClick={() => setRows(rows.filter((_, k) => k !== i))}>
-            Retirer
+            {tx('Retirer')}
           </button>
         </div>
       ))}
       <button type="button" className="button outline" onClick={() => setRows([...rows, { activity: '', pricing: 'hour', price: null }])}>
-        + Ajouter une prestation
+        {tx('+ Ajouter une prestation')}
       </button>
     </>
   )
 }
 
 function CreateForm({ wilayas, onSubmit }: { wilayas: Wilaya[]; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const [rows, setRows] = useState<OfferRow[]>([{ activity: '', pricing: 'hour', price: null }])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -304,45 +313,45 @@ function CreateForm({ wilayas, onSubmit }: { wilayas: Wilaya[]; onSubmit: (b: un
     <form className="auth-form pro-form" onSubmit={submit}>
       <div className="auth-row">
         <label>
-          Nom affiché
-          <input name="displayName" required maxLength={60} placeholder="Karim B." />
-          <small>Prénom et initiale du nom.</small>
+          {tx('Nom affiché')}
+          <input name="displayName" required maxLength={60} placeholder={tx('Karim B.')} />
+          <small>{tx('Prénom et initiale du nom.')}</small>
         </label>
         <label>
-          Vous êtes
+          {tx('Vous êtes')}
           <select name="gender" required defaultValue="">
             <option value="" disabled>
-              Choisir…
+              {tx('Choisir…')}
             </option>
             {GENDERS.map((g) => (
               <option key={g.value} value={g.value}>
-                {g.label}
+                {tx(g.label)}
               </option>
             ))}
           </select>
-          <small>Vérifié avec votre pièce d’identité.</small>
+          <small>{tx('Vérifié avec votre pièce d’identité.')}</small>
         </label>
       </div>
       <div className="auth-row">
         <label>
-          Statut légal
+          {tx('Statut légal')}
           <select name="legalForm" required defaultValue="">
             <option value="" disabled>
-              Choisir…
+              {tx('Choisir…')}
             </option>
-            <option value="auto-entrepreneur">Auto-entrepreneur (carte ANAE)</option>
-            <option value="registre-commerce">Registre de commerce</option>
+            <option value="auto-entrepreneur">{tx('Auto-entrepreneur (carte ANAE)')}</option>
+            <option value="registre-commerce">{tx('Registre de commerce')}</option>
           </select>
         </label>
         <label>
-          Numéro
+          {tx('Numéro')}
           <input name="legalNumber" required maxLength={40} />
         </label>
         <label>
-          Wilaya
+          {tx('Wilaya')}
           <select name="wilaya" required defaultValue="">
             <option value="" disabled>
-              Choisir…
+              {tx('Choisir…')}
             </option>
             {wilayas.map((w) => (
               <option key={w.code} value={String(w.code)}>
@@ -353,41 +362,42 @@ function CreateForm({ wilayas, onSubmit }: { wilayas: Wilaya[]; onSubmit: (b: un
         </label>
       </div>
       <fieldset>
-        <legend>Prestations et tarifs</legend>
+        <legend>{tx('Prestations et tarifs')}</legend>
         <OffersEditor rows={rows} setRows={setRows} />
       </fieldset>
       <fieldset>
-        <legend>Langues parlées</legend>
+        <legend>{tx('Langues parlées')}</legend>
         <div className="check-grid">
           {LANGUAGES.map((l) => (
             <label key={l.value} className="auth-check">
               <input type="checkbox" name="languages" value={l.value} />
-              <span>{l.label}</span>
+              <span>{tx(l.label)}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <label>
-        Clientèle
+        {tx('Clientèle')}
         <select name="clientele" defaultValue="all">
           {CLIENTELE.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {tx(c.label)}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Présentation
-        <SmartText multiline sentence name="bio" maxLength={1500} rows={4} placeholder="Votre expérience, votre façon de travailler, votre matériel…" />
+        {tx('Présentation')}
+        <SmartText multiline sentence name="bio" maxLength={1500} rows={4} placeholder={tx('Votre expérience, votre façon de travailler, votre matériel…')} />
       </label>
-      <p className="muted-line">Disponibilités préremplies (samedi–mercredi, 9 h–13 h et 14 h–18 h) : ajustez-les ensuite. Zone : toute la wilaya, à préciser par commune ensuite.</p>
-      <button className="button primary auth-submit">Envoyer ma fiche pour vérification</button>
+      <p className="muted-line">{tx('Disponibilités préremplies (samedi–mercredi, 9 h–13 h et 14 h–18 h) : ajustez-les ensuite. Zone : toute la wilaya, à préciser par commune ensuite.')}</p>
+      <button className="button primary auth-submit">{tx('Envoyer ma fiche pour vérification')}</button>
     </form>
   )
 }
 
 function ProfileForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
@@ -396,64 +406,65 @@ function ProfileForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }
   return (
     <form className="auth-form pro-form" onSubmit={submit}>
       <p className="muted-line">
-        {pr.displayName} · {GENDERS.find((g) => g.value === pr.gender)?.label} — nom et genre modifiables par l’équipe DALIL. <Link href="/proposer">Demander une modification</Link>
+        {pr.displayName} · {tx(GENDERS.find((g) => g.value === pr.gender)?.label ?? '')}{' '}{tx('— nom et genre modifiables par l’équipe DALIL.')}{' '}<Link href="/proposer">{tx('Demander une modification')}</Link>
       </p>
       <label>
-        Présentation
+        {tx('Présentation')}
         <SmartText multiline sentence name="bio" defaultValue={pr.bio ?? ''} maxLength={1500} rows={4} />
       </label>
       <div className="auth-row">
         <label>
-          Années d’expérience
+          {tx('Années d’expérience')}
           <input name="experienceYears" type="number" min={0} max={70} defaultValue={pr.experienceYears ?? ''} />
         </label>
         <label>
-          Paiements acceptés
-          <input name="payment" defaultValue={pr.payment ?? ''} placeholder="Espèces, BaridiMob, CIB/Edahabia" />
+          {tx('Paiements acceptés')}
+          <input name="payment" defaultValue={pr.payment ?? ''} placeholder={tx('Espèces, BaridiMob, CIB/Edahabia')} />
         </label>
         <label>
-          Clientèle
+          {tx('Clientèle')}
           <select name="clientele" defaultValue={pr.clientele ?? 'all'}>
             {CLIENTELE.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {tx(c.label)}
               </option>
             ))}
           </select>
         </label>
       </div>
       <fieldset>
-        <legend>Langues parlées</legend>
+        <legend>{tx('Langues parlées')}</legend>
         <div className="check-grid">
           {LANGUAGES.map((l) => (
             <label key={l.value} className="auth-check">
               <input type="checkbox" name="languages" value={l.value} defaultChecked={(pr.languages ?? []).includes(l.value)} />
-              <span>{l.label}</span>
+              <span>{tx(l.label)}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <div className="auth-row">
         <label>
-          Statut légal
+          {tx('Statut légal')}
           <select name="legalForm" defaultValue={pr.legalForm ?? ''}>
-            <option value="auto-entrepreneur">Auto-entrepreneur (carte ANAE)</option>
-            <option value="registre-commerce">Registre de commerce</option>
+            <option value="auto-entrepreneur">{tx('Auto-entrepreneur (carte ANAE)')}</option>
+            <option value="registre-commerce">{tx('Registre de commerce')}</option>
           </select>
         </label>
         <label>
-          Numéro
+          {tx('Numéro')}
           <input name="legalNumber" defaultValue={pr.legalNumber ?? ''} maxLength={40} />
-          <small>Le modifier relance la vérification.</small>
+          <small>{tx('Le modifier relance la vérification.')}</small>
         </label>
       </div>
-      <p className="booking-note">DALIL n’encaisse rien : vos clients vous paient directement.</p>
-      <button className="button primary auth-submit">Enregistrer</button>
+      <p className="booking-note">{tx('DALIL n’encaisse rien : vos clients vous paient directement.')}</p>
+      <button className="button primary auth-submit">{tx('Enregistrer')}</button>
     </form>
   )
 }
 
 function OffersForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const [rows, setRows] = useState<OfferRow[]>((pr.offers ?? []).map((o) => ({ activity: o.activity, pricing: o.pricing ?? 'hour', price: o.price ?? null, unit: o.unit ?? null, hours: o.hours ?? 2 })))
   const sensitiveAdded = isSensitive(rows.map((r) => r.activity)) && !pr.backgroundCheckedAt
   return (
@@ -464,16 +475,17 @@ function OffersForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void })
         onSubmit({ offers: rows.filter((r) => r.activity) })
       }}
     >
-      <h2>Prestations et tarifs</h2>
-      <p className="muted-line">À l’heure ou au forfait, selon l’activité. Le prix final se confirme avec le client dans la messagerie.</p>
+      <h2>{tx('Prestations et tarifs')}</h2>
+      <p className="muted-line">{tx('À l’heure ou au forfait, selon l’activité. Le prix final se confirme avec le client dans la messagerie.')}</p>
       <OffersEditor rows={rows} setRows={setRows} />
-      {sensitiveAdded && <p className="auth-msg error">Garde d’enfants, aide à domicile et cours : un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois sera demandé avant publication.</p>}
-      <button className="button primary auth-submit">Enregistrer mes prestations</button>
+      {sensitiveAdded && <p className="auth-msg error">{tx('Garde d’enfants, aide à domicile et cours : un extrait de casier judiciaire (bulletin n° 3) de moins de 3 mois sera demandé avant publication.')}</p>}
+      <button className="button primary auth-submit">{tx('Enregistrer mes prestations')}</button>
     </form>
   )
 }
 
 function ZoneForm({ pr, wilayas, onSubmit }: { pr: P; wilayas: Wilaya[]; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const [wilaya, setWilaya] = useState(pr.wilaya ?? '')
   const [list, setList] = useState<{ id: string; name: string }[] | null>(null)
   const [whole, setWhole] = useState(Boolean(pr.wholeWilaya))
@@ -507,10 +519,10 @@ function ZoneForm({ pr, wilayas, onSubmit }: { pr: P; wilayas: Wilaya[]; onSubmi
         onSubmit({ wilaya, wholeWilaya: whole, baseCommune: base || null, communes: whole ? [] : [...picked] })
       }}
     >
-      <h2>Zone d’intervention</h2>
+      <h2>{tx('Zone d’intervention')}</h2>
       <div className="auth-row">
         <label>
-          Wilaya
+          {tx('Wilaya')}
           <select
             value={wilaya}
             onChange={(e) => {
@@ -527,9 +539,9 @@ function ZoneForm({ pr, wilayas, onSubmit }: { pr: P; wilayas: Wilaya[]; onSubmi
           </select>
         </label>
         <label>
-          Commune de base
+          {tx('Commune de base')}
           <select value={base} onChange={(e) => setBase(e.target.value)}>
-            <option value="">Choisir…</option>
+            <option value="">{tx('Choisir…')}</option>
             {(list ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -540,20 +552,20 @@ function ZoneForm({ pr, wilayas, onSubmit }: { pr: P; wilayas: Wilaya[]; onSubmi
       </div>
       <label className="auth-check">
         <input type="checkbox" checked={whole} disabled={noCommunes} onChange={(e) => setWhole(e.target.checked)} />
-        <span>J’interviens dans toute la wilaya</span>
+        <span>{tx('J’interviens dans toute la wilaya')}</span>
       </label>
-      {noCommunes && <p className="booking-note">La liste officielle des communes de cette wilaya n’est pas encore publiée. Votre zone couvre toute la wilaya.</p>}
+      {noCommunes && <p className="booking-note">{tx('La liste officielle des communes de cette wilaya n’est pas encore publiée. Votre zone couvre toute la wilaya.')}</p>}
       {!whole &&
         (list === null ? (
-          <p className="muted-line">Chargement des communes…</p>
+          <p className="muted-line">{tx('Chargement des communes…')}</p>
         ) : !list.length ? (
-          <p className="muted-line">La liste des communes de cette wilaya arrive bientôt : cochez « toute la wilaya » en attendant.</p>
+          <p className="muted-line">{tx('La liste des communes de cette wilaya arrive bientôt : cochez « toute la wilaya » en attendant.')}</p>
         ) : (
           <fieldset>
             <legend>
-              Communes desservies ({picked.size}/{list.length})
+              {tx('Communes desservies (')}{picked.size}/{list.length})
             </legend>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une commune" aria-label="Rechercher une commune" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Rechercher une commune')} aria-label={tx('Rechercher une commune')} />
             <div className="check-grid commune-grid">
               {shown.map((c) => (
                 <label key={c.id} className="auth-check">
@@ -564,13 +576,14 @@ function ZoneForm({ pr, wilayas, onSubmit }: { pr: P; wilayas: Wilaya[]; onSubmi
             </div>
           </fieldset>
         ))}
-      <p className="muted-line">Bientôt : un rayon en kilomètres autour de votre commune de base, calculé par DALIL.</p>
-      <button className="button primary auth-submit">Enregistrer ma zone</button>
+      <p className="muted-line">{tx('Bientôt : un rayon en kilomètres autour de votre commune de base, calculé par DALIL.')}</p>
+      <button className="button primary auth-submit">{tx('Enregistrer ma zone')}</button>
     </form>
   )
 }
 
 function HoursForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const [weekly, setWeekly] = useState<Rule[]>((pr.weekly ?? []).map((r) => ({ day: String(r.day), start: r.start, end: r.end })))
   const [closures, setClosures] = useState<Closure[]>((pr.closures ?? []).map((c) => ({ from: String(c.from).slice(0, 10), to: String(c.to).slice(0, 10), note: c.note })))
   const set = (i: number, patch: Partial<Rule>) => setWeekly(weekly.map((r, k) => (k === i ? { ...r, ...patch } : r)))
@@ -581,56 +594,56 @@ function HoursForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) 
   }
   return (
     <form className="auth-form pro-form" onSubmit={submit}>
-      <h2>Disponibilités</h2>
-      <p className="muted-line">En heure d’Alger. Les clients choisissent une heure de début dans ces plages ; une mission acceptée bloque le temps prévu.</p>
+      <h2>{tx('Disponibilités')}</h2>
+      <p className="muted-line">{tx('En heure d’Alger. Les clients choisissent une heure de début dans ces plages ; une mission acceptée bloque le temps prévu.')}</p>
       {weekly.map((r, i) => (
         <div key={i} className="hours-row">
-          <select value={r.day} onChange={(e) => set(i, { day: e.target.value })} aria-label="Jour">
+          <select value={r.day} onChange={(e) => set(i, { day: e.target.value })} aria-label={tx('Jour')}>
             {DAYS.map((d, k) => (
               <option key={d} value={String(k)}>
                 {d}
               </option>
             ))}
           </select>
-          <input type="time" value={r.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="Début" required />
-          <input type="time" value={r.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="Fin" required />
+          <input type="time" value={r.start} onChange={(e) => set(i, { start: e.target.value })} aria-label={tx('Début')} required />
+          <input type="time" value={r.end} onChange={(e) => set(i, { end: e.target.value })} aria-label={tx('Fin')} required />
           <button type="button" className="auth-link" onClick={() => setWeekly(weekly.filter((_, k) => k !== i))}>
-            Retirer
+            {tx('Retirer')}
           </button>
         </div>
       ))}
       <button type="button" className="button outline" onClick={() => setWeekly([...weekly, { day: '6', start: '09:00', end: '13:00' }])}>
-        + Ajouter une plage
+        {tx('+ Ajouter une plage')}
       </button>
       <div className="auth-row">
         <label>
-          Délai minimum avant une mission (h)
+          {tx('Délai minimum avant une mission (h)')}
           <input name="minNoticeHours" type="number" min={0} defaultValue={pr.minNoticeHours ?? 12} />
         </label>
         <label>
-          Demandes ouvertes sur (jours)
+          {tx('Demandes ouvertes sur (jours)')}
           <input name="horizonDays" type="number" min={1} max={365} defaultValue={pr.horizonDays ?? 60} />
         </label>
         <label>
-          Annulation gratuite jusqu’à (h avant)
+          {tx('Annulation gratuite jusqu’à (h avant)')}
           <input name="cancelNoticeHours" type="number" min={0} defaultValue={pr.cancelNoticeHours ?? 24} />
         </label>
       </div>
-      <h2>Absences et congés</h2>
+      <h2>{tx('Absences et congés')}</h2>
       {closures.map((c, i) => (
         <div key={i} className="hours-row">
-          <input type="date" value={c.from} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, from: e.target.value } : x)))} aria-label="Du" required />
-          <input type="date" value={c.to} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, to: e.target.value } : x)))} aria-label="Au" required />
-          <input value={c.note ?? ''} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)))} placeholder="Motif (privé)" aria-label="Motif" />
+          <input type="date" value={c.from} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, from: e.target.value } : x)))} aria-label={tx('Du')} required />
+          <input type="date" value={c.to} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, to: e.target.value } : x)))} aria-label={tx('Au')} required />
+          <input value={c.note ?? ''} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)))} placeholder={tx('Motif (privé)')} aria-label={tx('Motif')} />
           <button type="button" className="auth-link" onClick={() => setClosures(closures.filter((_, k) => k !== i))}>
-            Retirer
+            {tx('Retirer')}
           </button>
         </div>
       ))}
       <button type="button" className="button outline" onClick={() => setClosures([...closures, { from: '', to: '' }])}>
-        + Ajouter une absence
+        {tx('+ Ajouter une absence')}
       </button>
-      <button className="button primary auth-submit">Enregistrer mes disponibilités</button>
+      <button className="button primary auth-submit">{tx('Enregistrer mes disponibilités')}</button>
     </form>
   )
 }

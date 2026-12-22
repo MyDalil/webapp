@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { tilePhoto } from '@/platform/referentiel/photos'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import Link from '@/platform/ui/Link'
@@ -34,6 +35,7 @@ const DOORS: { key: EntryKey; href: string; title: string; line?: string }[] = [
 ]
 
 export function HomeEntries({ stats, lang = 'fr' }: { stats: EntryPhotos; lang?: Lang }) {
+  const tx = useTx()
   return (
     <Carousel label={{ fr: 'Les rubriques de DALIL', en: 'DALIL sections', ar: 'أقسام دليل' }[lang]} variant="tiles">
       {DOORS.map((d, i) => {
@@ -52,7 +54,7 @@ export function HomeEntries({ stats, lang = 'fr' }: { stats: EntryPhotos; lang?:
                 {...lazyBg(tilePhoto(s.photo?.src))}
               />
               <div className="city-tile-body">
-                <h3>{title}</h3>
+                <h3>{tx(title)}</h3>
                 <p>
                   {line ??
                     [s.count ? fiches(s.count, lang) : null, s.example].filter(Boolean).join(' · ')}

@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import { getPage, textOf, type Node } from './content'
 import type { PhotoKey } from '@/platform/referentiel/photos'
 
@@ -39,7 +40,9 @@ export async function guideView(slug: string): Promise<GuideView | null> {
         return [{ title: textOf(a[3]).replace(/\s*↗$/, ''), url: String(a[2].href), publisher: publisher || '', date: consulted?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null }]
       })
     : []
-  return { slug, label, title, lead, disclosure, steps, sources }
+  // Traduits ici : la page ne reçoit que des textes dans sa langue (titres de sources officielles compris).
+  const tx = serverTx()
+  return { slug, label: tx(label), title: tx(title), lead: tx(lead), disclosure: tx(disclosure), steps: steps.map((t) => tx(t)), sources: sources.map((x) => ({ ...x, title: tx(x.title), publisher: tx(x.publisher) })) }
 }
 
 /** Visuel de chaque guide : photo réelle seulement quand elle montre le sujet, sinon pictogramme sur dégradé. */

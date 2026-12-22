@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { currentMember } from '@/modules/membres'
 import { ActivityForm, proText as t } from '@/modules/pros/ui'
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: 'Inscrire mon activité', robots: { i
 export const dynamic = 'force-dynamic'
 
 /** « Inscrire mon activité » : formulaire unique (santé, services à domicile, autre établissement). Aussi « Passer en compte Pro ». */
-export default async function Inscrire({ params }: { params: Promise<{ lang: string }> }) {
+async function Inscrire({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: l } = await params
   const lang = isLang(l) ? l : 'fr'
   const m = await currentMember()
@@ -22,3 +23,5 @@ export default async function Inscrire({ params }: { params: Promise<{ lang: str
     </section>
   )
 }
+
+export default withLang(Inscrire)

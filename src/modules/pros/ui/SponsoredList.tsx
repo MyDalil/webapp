@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import type { Where } from 'payload'
 import Link from '@/platform/ui/Link'
 import { sponsoredItems } from '../sponsoring'
@@ -21,6 +22,7 @@ function Label({ lang }: { lang?: 'fr' | 'en' | 'ar' }) {
 }
 
 export async function SponsoredList({ collection, wilaya, where, lang }: { collection: SponsorTarget; wilaya?: string | number | null; where?: Where; lang?: 'fr' | 'en' | 'ar' }) {
+  const tx = serverTx()
   const items = await sponsoredItems(collection, { wilaya, where })
   if (!items.length) return null
   const label = lang ? sponsoredLabel(lang) : `${SPONSORED_LABEL.fr} · ${SPONSORED_LABEL.en} · ${SPONSORED_LABEL.ar}`
@@ -30,8 +32,8 @@ export async function SponsoredList({ collection, wilaya, where, lang }: { colle
         <li key={`${it.collection}:${it.id}`}>
           <Link href={it.url} className="sr-row" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto auto' }}>
             <span className="sr-text">
-              <b>{it.title}</b>
-              {it.subtitle && <small>{it.subtitle}</small>}
+              <b>{tx(it.title)}</b>
+              {it.subtitle && <small>{tx(it.subtitle)}</small>}
             </span>
             <Label lang={lang} />
             <span className="sr-chev" aria-hidden="true">›</span>

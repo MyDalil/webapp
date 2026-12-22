@@ -1,3 +1,4 @@
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { categoryLabel, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
@@ -68,14 +69,15 @@ export function CategoryTiles({ sector, categories, active, wilaya, counts, lang
 const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')
 
 export function CategoryGrid({ items, all }: { items: { sector: string; category: string; n?: number }[]; all?: { href: string; n?: number } }) {
+  const tx = serverTx()
   return (
-    <nav className="cat-chips" aria-label="Catégories">
+    <nav className="cat-chips" aria-label={tx('Catégories')}>
       {items.map(({ sector, category, n }, i) => (
         <Link key={`${sector}-${category}`} className="cat-chip" href={categoryPath(sector, category)} style={{ ['--rc' as string]: TONES[i % TONES.length] }}>
           <span className="cat-chip-ico" aria-hidden="true">
             <Icon name={ICON[category] ?? SECTOR_ICON[sector] ?? 'pin'} />
           </span>
-          {LABEL[category] ?? category}
+          {pageLang() === 'fr' ? (LABEL[category] ?? category) : categoryLabel(category, pageLang())}
           {n != null && <small>{thousands(n)}</small>}
         </Link>
       ))}
@@ -84,7 +86,7 @@ export function CategoryGrid({ items, all }: { items: { sector: string; category
           <span className="cat-chip-ico" aria-hidden="true">
             <Icon name="arrow" />
           </span>
-          Tout voir
+          {tx('Tout voir')}
           {all.n != null && <small>{thousands(all.n)}</small>}
         </Link>
       )}

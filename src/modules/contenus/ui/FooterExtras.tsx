@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { langPath, type Lang } from '@/platform/i18n'
 import { useLang, usePath } from '@/platform/ui/lang'
 
@@ -7,6 +8,7 @@ const LANGS: [Lang, string][] = [['fr', 'Français'], ['en', 'English'], ['ar', 
 
 /** Langues du pied de page : la même page dans l’autre langue (jamais l’accueil). */
 export function FooterLanguages() {
+  const tx = useTx()
   const lang = useLang()
   const path = usePath()
   return (
@@ -15,7 +17,7 @@ export function FooterLanguages() {
         <span key={code}>
           {i > 0 && ' · '}
           <a href={langPath(code, path)} hrefLang={code} lang={code} aria-current={code === lang ? 'true' : undefined}>
-            {label}
+            {tx(label)}
           </a>
         </span>
       ))}

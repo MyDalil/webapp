@@ -40,3 +40,9 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 
 Corriger à l’affichage les formulations historiques du formulaire professionnel et de la newsletter. Aucune réécriture en base. À préserver lors de la prochaine édition des contenus.
 - 2026-12-22 — démarches sans étapes ni pièces (36) : 16 complétées depuis les pages actuelles du ministère de l’Intérieur (`officiel/data/etapes-20261222.json`, source datée sur chaque fiche) ; les 20 autres affichent un bouton vers la page officielle, jamais une liste inventée. Légalisation : trois fiches de la même démarche réunies en une, anciennes adresses redirigées.
+
+## 2026-12-22 — Site public en anglais et en arabe (demande de Rad : « finis tous ces points »)
+- Pages, listes, filtres, guides, 87 démarches (étapes et pièces comprises), consulats : traduits dans le code, sans appel d’IA ni coût. Restent tels quels : noms propres, adresses, titres et auteurs des photos, sources officielles, annonces des utilisateurs.
+- `/conditions` (ancienne page du prototype) redirige vers `/conditions-utilisation`.
+- « 7 900 personnes » retiré de `/rejoindre` : aucun chiffre public sans source.
+- Plan du site : les pages générales y figurent dans les trois langues.

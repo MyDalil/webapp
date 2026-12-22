@@ -4,6 +4,7 @@ import { CATEGORIES as CLASSIFIED_CATEGORIES, getClassifiedSitemap } from '@/mod
 import { ROUTES, currentMoments } from '@/modules/contenus'
 import { getPractitionerSitemap } from '@/modules/sante'
 import { CATEGORIES as SERVICE_CATEGORIES, getProviderSitemap } from '@/modules/services'
+import { langPath, stripLang, type Lang } from '@/platform/i18n'
 import { SITE } from '@/platform/site'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { categoryPath } from '@/platform/referentiel/slug'
@@ -26,6 +27,9 @@ const EXCLUDED = new Set(['/recherche', '/professionnels/espace', '/feedback'])
 /** Pages dédiées hors du contenu du prototype. */
 const DEDICATED = ['/annonces', '/services', '/praticiens', '/que-faire-ce-week-end', '/vie-musulmane']
 
+/** Pages traduites (22 déc. 2026) : les pages générales figurent au plan dans les trois langues. */
+const LANGS: Lang[] = ['fr', 'en', 'ar']
+
 const url = (path: string, lastmod?: string): SitemapUrl => ({ loc: `${SITE}${path === '/' ? '' : path}`, lastmod })
 
 /** Noms des fichiers du plan : pages, puis adresses par tranches. */
@@ -44,7 +48,7 @@ export async function sitemapUrls(file: string): Promise<SitemapUrl[] | null> {
   const off = await offSet()
   const list = await sitemapAll(file)
   if (!list || !off.size) return list
-  return list.filter((u) => !offKeyForPath(u.loc.slice(SITE.length) || '/', off) && !(u.place && offKeyForPlace(u.place.sector, u.place.category, off))).map(({ place: _place, ...u }) => u)
+  return list.filter((u) => !offKeyForPath(stripLang(u.loc.slice(SITE.length) || '/'), off) && !(u.place && offKeyForPlace(u.place.sector, u.place.category, off))).map(({ place: _place, ...u }) => u)
 }
 
 async function sitemapAll(file: string): Promise<(SitemapUrl & { place?: { sector: string | null; category: string | null } })[] | null> {
@@ -60,7 +64,7 @@ async function sitemapAll(file: string): Promise<(SitemapUrl & { place?: { secto
     // Pages saisonnières : seulement les moments publiés et en cours, en français comme le reste du plan (aucun → aucune ligne).
     const moments = (await currentMoments()).filter((m) => !m.lang || m.lang === 'fr')
     const momentUrls = [...new Map(moments.map((m) => [m.slug, url(`/moments/${m.slug}`, m.updatedAt)])).values()]
-    return [...[...new Set([...content, ...DEDICATED, ...sectors, ...cities, ...services, ...classifieds])].map((p) => url(p)), ...momentUrls]
+    return [...[...new Set([...content, ...DEDICATED, ...sectors, ...cities, ...services, ...classifieds])].flatMap((p) => LANGS.map((l) => url(langPath(l, p)))), ...momentUrls]
   }
   // Pages « catégorie » (toutes : jamais vides) et « catégorie × wilaya » (seulement avec au moins une adresse).
   if (file === 'categories') {

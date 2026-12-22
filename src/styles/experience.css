@@ -28,7 +28,7 @@
 .slideshow-dots button[aria-selected="true"] { width: 26px; background: #fff; }
 .slideshow-dots .slideshow-pause { width: auto; height: auto; background: none; color: #fff; font-size: .7rem; padding: 4px 6px; opacity: .8; }
 .slideshow-credit, .xp-credit { color: rgba(255, 255, 255, .7); font-size: .68rem; }
-.xp-credit { position: absolute; right: 16px; bottom: 10px; z-index: 1; }
+.xp-credit { position: absolute; inset-inline: 16px; bottom: 10px; z-index: 1; text-align: end; }
 
 /* ——— Carrousels ——— */
 .carousel { position: relative; }

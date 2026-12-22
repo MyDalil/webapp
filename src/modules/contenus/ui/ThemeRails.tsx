@@ -1,9 +1,11 @@
+import { serverTx } from '@/platform/i18n/site'
 import type { ReactNode } from 'react'
 import Link from '@/platform/ui/Link'
 import type { Theme } from '../officiel/themes'
 
 /** Thèmes des démarches sur deux lignes qui défilent à l’horizontale, sous la barre de recherche. */
 export function ThemeRails({ themes, lead }: { themes: Theme[]; lead?: ReactNode }) {
+  const tx = serverTx()
   const chip = (t: Theme) => (
     <Link key={t.key} href={`/demarches/theme/${t.key}`} className="theme-chip" style={{ ['--tc' as string]: t.tone }}>
       <span className="theme-chip-ico" aria-hidden="true">
@@ -11,11 +13,11 @@ export function ThemeRails({ themes, lead }: { themes: Theme[]; lead?: ReactNode
           <path d={t.d} />
         </svg>
       </span>
-      {t.label}
+      {tx(t.label)}
     </Link>
   )
   return (
-    <nav className="theme-rails" aria-label="Thèmes des démarches">
+    <nav className="theme-rails" aria-label={tx('Thèmes des démarches')}>
       <div className="theme-rail">
         {lead}
         {themes.filter((t) => t.row === 1).map(chip)}

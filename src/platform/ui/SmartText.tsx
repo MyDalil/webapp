@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { getAccount } from './memberHint'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icon'
@@ -42,6 +43,7 @@ async function cleanup(text: string, mode: 'dictation' | 'improve', sentence: bo
  * modifiable ; ✦ reformule à la demande, sans omettre d’idée, et s’annule d’un geste. Rien n’est envoyé sans la personne.
  */
 export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p, ref) {
+  const tx = useTx()
   const controlled = p.value !== undefined
   const [inner, setInner] = useState(p.defaultValue ?? '')
   const val = controlled ? (p.value as string) : inner
@@ -149,7 +151,7 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
             <select
               className="smart-lang"
               value={lang}
-              aria-label="Langue de la dictée"
+              aria-label={tx('Langue de la dictée')}
               disabled={listening}
               onChange={(e) => {
                 const l = e.target.value as DictationLang
@@ -159,11 +161,11 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
             >
               {DICTATION_LANGS.map((l) => (
                 <option key={l.value} value={l.value}>
-                  {l.label}
+                  {tx(l.label)}
                 </option>
               ))}
             </select>
-            <button type="button" className={`smart-btn smart-mic ${listening ? 'on' : ''}`} aria-pressed={listening} aria-label={listening ? 'Arrêter la dictée' : 'Dicter'} title={listening ? 'Arrêter' : 'Dicter'} onClick={toggleMic} disabled={busy}>
+            <button type="button" className={`smart-btn smart-mic ${listening ? 'on' : ''}`} aria-pressed={listening} aria-label={listening ? tx('Arrêter la dictée') : tx('Dicter')} title={listening ? tx('Arrêter') : tx('Dicter')} onClick={toggleMic} disabled={busy}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9" y="3" width="6" height="12" rx="3" />
                 <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />
@@ -172,14 +174,14 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
           </>
         )}
         {member && p.improve !== false && (
-          <button type="button" className="smart-btn smart-improve" aria-label="Améliorer le texte" title="Améliorer le texte" onClick={improve} disabled={busy || listening || !val.trim()}>
+          <button type="button" className="smart-btn smart-improve" aria-label={tx('Améliorer le texte')} title={tx('Améliorer le texte')} onClick={improve} disabled={busy || listening || !val.trim()}>
             <Icon name="pen" />
           </button>
         )}
       </div>
       {(busy || notice || undo !== null) && (
         <p className="smart-status" role="status">
-          {busy ? 'DALIL met votre texte au propre…' : notice}
+          {busy ? tx('DALIL met votre texte au propre…') : notice}
           {undo !== null && !busy && (
             <button
               type="button"
@@ -189,7 +191,7 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
                 setUndo(null)
               }}
             >
-              Annuler l’amélioration
+              {tx('Annuler l’amélioration')}
             </button>
           )}
         </p>

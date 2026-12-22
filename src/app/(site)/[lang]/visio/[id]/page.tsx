@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from '@/platform/ui/Link'
@@ -15,7 +16,8 @@ const MESSAGES = {
   disabled: 'La visio n’est pas disponible pour le moment. Contactez le cabinet.',
 } as const
 
-export default async function VisioPage({ params }: { params: Promise<{ id: string }> }) {
+async function VisioPage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = serverTx()
   const { id } = await params
   const m = await currentMember()
   if (!m) redirect(`/connexion/particulier?next=${encodeURIComponent(`/visio/${id}`)}`)
@@ -28,24 +30,25 @@ export default async function VisioPage({ params }: { params: Promise<{ id: stri
   )
   return (
     <section className="auth-page container account-page">
-      <p className="eyebrow">Consultation en visio</p>
+      <p className="eyebrow">{tx('Consultation en visio')}</p>
       {access.state === 'early' ? (
         <>
-          <h1>{access.title}</h1>
+          <h1>{tx(access.title)}</h1>
           <p>
-            La salle ouvre le {algiersLongDate(new Date(access.opensAt).toISOString())} à {algiersTime(new Date(access.opensAt).toISOString())} (heure d’Alger), 15 minutes avant
-            le rendez-vous. Revenez sur ce lien à ce moment-là.
+            {tx('La salle ouvre le')}{' '}{algiersLongDate(new Date(access.opensAt).toISOString())} à {algiersTime(new Date(access.opensAt).toISOString())}{' '}{tx('(heure d’Alger), 15 minutes avant le rendez-vous. Revenez sur ce lien à ce moment-là.')}
           </p>
-          <p className="muted-line">Avant la consultation : autorisez la caméra et le micro dans votre navigateur. Aucune application à installer.</p>
+          <p className="muted-line">{tx('Avant la consultation : autorisez la caméra et le micro dans votre navigateur. Aucune application à installer.')}</p>
         </>
       ) : (
         <h1>{MESSAGES[access.state]}</h1>
       )}
       <p>
         <Link className="button outline" href={back}>
-          Retour à mes rendez-vous
+          {tx('Retour à mes rendez-vous')}
         </Link>
       </p>
     </section>
   )
 }
+
+export default withLang(VisioPage)

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useRef, useState } from 'react'
 import { useLang } from '@/platform/ui/lang'
 
@@ -20,6 +21,7 @@ const T: Record<string, Record<L, string>> = {
 
 /** Assistant d’une fiche Premium : bouton « Poser une question », une question (300 caractères), une réponse. Aucune mémoire. */
 export function AskBox({ target }: { target: { collection: 'places' | 'practitioners' | 'providers'; id: string | number } }) {
+  const tx = useTx()
   const lang = useLang() as L
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
@@ -70,7 +72,7 @@ export function AskBox({ target }: { target: { collection: 'places' | 'practitio
             {busy ? T.wait[lang] : T.ask[lang]}
           </button>
           <p className="form-status" aria-live="polite">
-            {answer}
+            {tx(answer)}
           </p>
         </form>
       </dialog>

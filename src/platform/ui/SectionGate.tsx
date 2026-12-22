@@ -2,6 +2,7 @@ import 'server-only'
 import type { ReactNode } from 'react'
 import { sectionGate } from '@/platform/controls/offSections'
 import type { Lang3 } from '@/platform/controls/sections'
+import { setPageLang } from '@/platform/i18n/site'
 import { ComingSoon } from './ComingSoon'
 
 const lang3 = (x: unknown): Lang3 => (x === 'en' || x === 'ar' ? x : 'fr')
@@ -14,6 +15,7 @@ export function withSectionGate<P>(Page: (props: P) => ReactNode | Promise<React
   return async function SectionGated(props: P & { params: Promise<Record<string, string>> }) {
     const params = await props.params
     const lang = lang3(params.lang)
+    setPageLang(lang)
     const message = await sectionGate(pathOf(params), lang)
     if (message) return <ComingSoon lang={lang} message={message} />
     return Page(props)

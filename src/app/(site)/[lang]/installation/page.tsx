@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
@@ -23,35 +24,36 @@ const STEPS: [string, string, string, string][] = [
 ]
 
 function InstallationPage() {
+  const tx = serverTx()
   return (
     <>
       <section className="split-hero container">
         <div>
-          <p className="eyebrow">S’installer &amp; Vivre</p>
-          <h1>Avancez, étape par étape.</h1>
-          <p>Des parcours concrets selon votre situation, votre ville et vos priorités.</p>
+          <p className="eyebrow">{tx('S’installer & Vivre')}</p>
+          <h1>{tx('Avancez, étape par étape.')}</h1>
+          <p>{tx('Des parcours concrets selon votre situation, votre ville et vos priorités.')}</p>
           <div className="button-row">
             <Link className="button primary" href="/diagnostic">
-              Construire mon parcours
+              {tx('Construire mon parcours')}
             </Link>
             <Link className="button outline" href="/guides/choisir-sa-ville">
-              Choisir une ville
+              {tx('Choisir une ville')}
             </Link>
           </div>
         </div>
         <div className="split-photo photo-oran">
           <div className="photo-caption">
-            <span>Oran</span>
-            <strong>Vivre près de la Méditerranée</strong>
+            <span>{tx('Oran')}</span>
+            <strong>{tx('Vivre près de la Méditerranée')}</strong>
           </div>
         </div>
       </section>
       <section className="section container">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Tous les repères</p>
-            <h2>Une vue claire de votre quotidien.</h2>
-            <p>Commencez par le sujet le plus important pour vous.</p>
+            <p className="eyebrow">{tx('Tous les repères')}</p>
+            <h2>{tx('Une vue claire de votre quotidien.')}</h2>
+            <p>{tx('Commencez par le sujet le plus important pour vous.')}</p>
           </div>
         </div>
         <div className="journey-grid">
@@ -61,8 +63,8 @@ function InstallationPage() {
                 <Icon name={icon} />
               </span>
               <div>
-                <h3>{title}</h3>
-                <p>{copy}</p>
+                <h3>{tx(title)}</h3>
+                <p>{tx(copy)}</p>
               </div>
               <Icon name="arrow" />
             </Link>
@@ -73,9 +75,9 @@ function InstallationPage() {
         <div className="container">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Parcours recommandé</p>
-              <h2>Les quatre premières étapes.</h2>
-              <p>Un ordre simple, modifiable à tout moment.</p>
+              <p className="eyebrow">{tx('Parcours recommandé')}</p>
+              <h2>{tx('Les quatre premières étapes.')}</h2>
+              <p>{tx('Un ordre simple, modifiable à tout moment.')}</p>
             </div>
           </div>
           <div className="step-list">
@@ -83,8 +85,8 @@ function InstallationPage() {
               <Link href={href} key={n}>
                 <b>{n}</b>
                 <div>
-                  <span>{t}</span>
-                  <small>{c}</small>
+                  <span>{tx(t)}</span>
+                  <small>{tx(c)}</small>
                 </div>
                 <Icon name="arrow" />
               </Link>

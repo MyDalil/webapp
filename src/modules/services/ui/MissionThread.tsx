@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MissionView } from '../marketplace'
@@ -21,6 +22,7 @@ const STATUS: Record<string, [string, string]> = {
 
 /** Mission : détails, actions (accepter, décliner, annuler, terminer), messagerie DALIL et avis. */
 export function MissionThread({ initial }: { initial: MissionView }) {
+  const tx = useTx()
   const [m, setM] = useState(initial)
   const [msgs, setMsgs] = useState<Msg[] | null>(null)
   const [text, setText] = useState('')
@@ -43,17 +45,17 @@ export function MissionThread({ initial }: { initial: MissionView }) {
   const act = async (action: string) => {
     let reason = ''
     if (action === 'cancel') {
-      if (m.role === 'provider') reason = window.prompt('Motif de l’annulation (envoyé au client) :') ?? ''
-      else if (!window.confirm('Annuler cette mission ?')) return
+      if (m.role === 'provider') reason = window.prompt(tx('Motif de l’annulation (envoyé au client) :')) ?? ''
+      else if (!window.confirm(tx('Annuler cette mission ?'))) return
       if (m.role === 'provider' && !reason.trim()) return
     }
-    if (action === 'decline') reason = window.prompt('Un mot pour le client (facultatif) :') ?? ''
+    if (action === 'decline') reason = window.prompt(tx('Un mot pour le client (facultatif) :')) ?? ''
     setBusy(true)
     setError(null)
     const r = await fetch(`/api/services/missions/${m.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, reason }) })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return setError(d.error ?? 'Action impossible.')
+    if (!r.ok) return setError(d.error ?? tx('Action impossible.'))
     setM(d.mission)
   }
 
@@ -64,7 +66,7 @@ export function MissionThread({ initial }: { initial: MissionView }) {
     const r = await fetch(`/api/services/missions/${m.id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body: text }) })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return setError(d.error ?? 'Envoi impossible.')
+    if (!r.ok) return setError(d.error ?? tx('Envoi impossible.'))
     setText('')
     setError(null)
     setMsgs([...(msgs ?? []), d.message])
@@ -76,40 +78,40 @@ export function MissionThread({ initial }: { initial: MissionView }) {
     <div className="mission-layout">
       <section className="account-block mission-card">
         <div className="mission-head">
-          <span className={`mission-status is-${tone}`}>{label}</span>
+          <span className={`mission-status is-${tone}`}>{tx(label)}</span>
           {m.categoryLabel && <span className="chip chip-plain">{m.categoryLabel}</span>}
         </div>
         <h1>{m.activityLabel}</h1>
         <p className="mission-when">
-          {fmt(m.start, { weekday: 'long', day: 'numeric', month: 'long' })} à {fmt(m.start, { hour: '2-digit', minute: '2-digit' })} · environ {m.hours} h
+          {fmt(m.start, { weekday: 'long', day: 'numeric', month: 'long' })} à {fmt(m.start, { hour: '2-digit', minute: '2-digit' })}{' '}{tx('· environ')}{' '}{m.hours} h
         </p>
         <dl className="mission-facts">
-          <dt>{m.role === 'client' ? 'Prestataire' : 'Client'}</dt>
+          <dt>{m.role === 'client' ? tx('Prestataire') : tx('Client')}</dt>
           <dd>{m.role === 'client' ? <Link href={`/prestataires/${m.provider.slug}`}>{m.provider.name}</Link> : m.client.name}</dd>
-          <dt>Lieu</dt>
+          <dt>{tx('Lieu')}</dt>
           <dd>
             {m.address ? `${m.address}, ` : ''}
             {m.communeName}
-            {!m.address && m.role === 'provider' && <small> — adresse exacte transmise dès que vous acceptez</small>}
+            {!m.address && m.role === 'provider' && <small>{' '}{tx('— adresse exacte transmise dès que vous acceptez')}</small>}
           </dd>
-          <dt>Prix</dt>
+          <dt>{tx('Prix')}</dt>
           <dd>
-            {m.estimate ? `Estimation ${m.estimate}${m.pricing === 'flat' ? ' (forfait)' : ''}` : 'À convenir'}
+            {m.estimate ? tx(m.pricing === 'flat' ? 'Estimation {montant} (forfait)' : 'Estimation {montant}', { montant: m.estimate }) : tx('À convenir')}
             <small>
               {' '}
-              — à régler directement au prestataire{m.provider.payment ? ` (${m.provider.payment})` : ''}. DALIL n’encaisse rien.
+              {tx('— à régler directement au prestataire')}{m.provider.payment ? ` (${m.provider.payment})` : ''}. DALIL n’encaisse rien.
             </small>
           </dd>
           {m.details && (
             <>
-              <dt>Besoin</dt>
+              <dt>{tx('Besoin')}</dt>
               <dd className="mission-details">{m.details}</dd>
             </>
           )}
         </dl>
         {m.status === 'requested' && (
           <p className="muted-line">
-            {m.role === 'client' ? `${m.provider.name} doit répondre` : 'Répondez'} avant le {fmt(m.respondBy, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
+            {m.role === 'client' ? tx('{name} doit répondre', { name: m.provider.name }) : tx('Répondez')}{' '}{tx('avant le')}{' '}{fmt(m.respondBy, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
           </p>
         )}
         {error && (
@@ -120,47 +122,47 @@ export function MissionThread({ initial }: { initial: MissionView }) {
         <div className="rdv-actions">
           {m.canAccept && (
             <button className="button primary" disabled={busy} onClick={() => act('accept')}>
-              Accepter la mission
+              {tx('Accepter la mission')}
             </button>
           )}
           {m.canDecline && (
             <button className="button outline" disabled={busy} onClick={() => act('decline')}>
-              Décliner
+              {tx('Décliner')}
             </button>
           )}
           {m.canComplete && (
             <button className="button primary" disabled={busy} onClick={() => act('complete')}>
-              La mission a eu lieu
+              {tx('La mission a eu lieu')}
             </button>
           )}
           {m.canCancel && (
             <button className="button outline" disabled={busy} onClick={() => act('cancel')}>
-              Annuler
+              {tx('Annuler')}
             </button>
           )}
           {closed && m.role === 'client' && (
             <Link className="button outline" href="/services">
-              Trouver un autre prestataire
+              {tx('Trouver un autre prestataire')}
             </Link>
           )}
         </div>
         {m.canReview && <ReviewForm id={m.id} name={m.provider.name} onDone={setM} />}
         {m.review && (
           <p className="mission-review">
-            Votre avis : {'★'.repeat(m.review.rating)}
+            {tx('Votre avis :')}{' '}{'★'.repeat(m.review.rating)}
             {'☆'.repeat(5 - m.review.rating)} {m.review.comment && `— « ${m.review.comment} »`}
           </p>
         )}
       </section>
 
       <section className="account-block chat">
-        <h2>Messagerie avec {other}</h2>
-        <p className="muted-line">Les échanges restent dans DALIL{m.status === 'requested' ? ' ; numéros et emails sont masqués tant que la mission n’est pas acceptée' : ''}.</p>
+        <h2>{tx('Messagerie avec')}{' '}{other}</h2>
+        <p className="muted-line">{tx('Les échanges restent dans DALIL')}{m.status === 'requested' ? tx(' ; numéros et emails sont masqués tant que la mission n’est pas acceptée') : ''}.</p>
         <div className="chat-log" aria-live="polite">
           {!msgs ? (
-            <p className="muted-line">Chargement…</p>
+            <p className="muted-line">{tx('Chargement…')}</p>
           ) : !msgs.length ? (
-            <p className="muted-line">Aucun message pour l’instant. {m.role === 'client' ? 'Posez vos questions au prestataire.' : 'Présentez-vous ou posez vos questions.'}</p>
+            <p className="muted-line">{tx('Aucun message pour l’instant.')}{' '}{m.role === 'client' ? tx('Posez vos questions au prestataire.') : tx('Présentez-vous ou posez vos questions.')}</p>
           ) : (
             msgs.map((x) => (
               <div key={x.id} className={`chat-msg ${x.mine ? 'is-mine' : ''}`}>
@@ -173,9 +175,9 @@ export function MissionThread({ initial }: { initial: MissionView }) {
         </div>
         {!closed && (
           <form className="chat-form" onSubmit={send}>
-            <SmartText multiline sentence value={text} onChange={setText} maxLength={2000} rows={2} placeholder="Votre message…" ariaLabel="Votre message" onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), (e.currentTarget.form as HTMLFormElement).requestSubmit())} />
+            <SmartText multiline sentence value={text} onChange={setText} maxLength={2000} rows={2} placeholder={tx('Votre message…')} ariaLabel={tx('Votre message')} onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), (e.currentTarget.form as HTMLFormElement).requestSubmit())} />
             <button className="button primary" disabled={busy || !text.trim()}>
-              Envoyer
+              {tx('Envoyer')}
             </button>
           </form>
         )}
@@ -185,6 +187,7 @@ export function MissionThread({ initial }: { initial: MissionView }) {
 }
 
 function ReviewForm({ id, name, onDone }: { id: number; name: string; onDone: (m: MissionView) => void }) {
+  const tx = useTx()
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
   const [files, setFiles] = useState<File[]>([])
@@ -203,38 +206,38 @@ function ReviewForm({ id, name, onDone }: { id: number; name: string; onDone: (m
     const r = await fetch(`/api/services/missions/${id}/avis`, { method: 'POST', body })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return setError(d.error ?? 'Avis impossible.')
+    if (!r.ok) return setError(d.error ?? tx('Avis impossible.'))
     onDone(d.mission)
   }
   return (
     <form className="review-form" onSubmit={submit}>
-      <h3>Votre avis sur {name}</h3>
-      <div className="stars" role="radiogroup" aria-label="Note">
+      <h3>{tx('Votre avis sur')}{' '}{name}</h3>
+      <div className="stars" role="radiogroup" aria-label={tx('Note')}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} sur 5`} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={tx('{n} sur 5', { n })} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>
             ★
           </button>
         ))}
       </div>
-      <SmartText multiline sentence value={comment} onChange={setComment} maxLength={1000} rows={3} placeholder="Ponctualité, qualité du travail, communication…" ariaLabel="Commentaire" />
+      <SmartText multiline sentence value={comment} onChange={setComment} maxLength={1000} rows={3} placeholder={tx('Ponctualité, qualité du travail, communication…')} ariaLabel={tx('Commentaire')} />
       <div className="review-photos">
         {files.map((f, i) => (
-          <button key={`${f.name}-${i}`} type="button" className="review-thumb" style={{ backgroundImage: `url(${previews[i]})` }} aria-label="Retirer la photo" onClick={() => setFiles(files.filter((_, k) => k !== i))}>
+          <button key={`${f.name}-${i}`} type="button" className="review-thumb" style={{ backgroundImage: `url(${previews[i]})` }} aria-label={tx('Retirer la photo')} onClick={() => setFiles(files.filter((_, k) => k !== i))}>
             ×
           </button>
         ))}
         {files.length < 4 && (
           <label className="review-add">
-            + Photo du travail
+            {tx('+ Photo du travail')}
             <input type="file" accept="image/*" multiple hidden onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 4))} />
           </label>
         )}
       </div>
       {error && <p className="auth-msg error">{error}</p>}
       <button className="button primary" disabled={!rating || busy}>
-        {busy ? 'Publication…' : 'Publier mon avis'}
+        {busy ? tx('Publication…') : tx('Publier mon avis')}
       </button>
-      <small className="muted-line">Avis vérifié : seuls les clients d’une mission réalisée via DALIL peuvent en laisser un. Jusqu’à 4 photos, publiées tout de suite et contrôlées par l’équipe.</small>
+      <small className="muted-line">{tx('Avis vérifié : seuls les clients d’une mission réalisée via DALIL peuvent en laisser un. Jusqu’à 4 photos, publiées tout de suite et contrôlées par l’équipe.')}</small>
     </form>
   )
 }

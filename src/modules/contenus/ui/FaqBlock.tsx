@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import { Icon } from '@/platform/ui/Icon'
 import { faqJsonLd, faqsFor, type Faq } from '../faqs'
 
@@ -6,6 +7,7 @@ const TITLE: Record<Lang, string> = { fr: 'Questions fréquentes', en: 'Frequent
 const LANGS: Lang[] = ['fr', 'en', 'ar']
 
 function Variant({ faqs, lang, shownFor, ld }: { faqs: Faq[]; lang: Lang; shownFor?: Lang[]; ld: string | null }) {
+  const tx = serverTx()
   const id = `faq-titre-${lang}`
   return (
     <section
@@ -24,12 +26,12 @@ function Variant({ faqs, lang, shownFor, ld }: { faqs: Faq[]; lang: Lang; shownF
                   <Icon name="list" />
                 </span>
                 <span className="sr-text">
-                  <b>{f.question}</b>
+                  <b>{tx(f.question)}</b>
                 </span>
                 <span />
                 <span className="sr-chev" aria-hidden="true">›</span>
               </summary>
-              <p className="sr-note faq-answer">{f.answer}</p>
+              <p className="sr-note faq-answer">{tx(f.answer)}</p>
             </details>
           </li>
         ))}

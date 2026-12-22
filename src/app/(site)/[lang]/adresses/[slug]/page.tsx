@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang, langPath } from '@/platform/i18n'
@@ -64,7 +65,8 @@ const meters = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m
  * Fiche lieu — modèle unique validé par Rad (maquette du 2026-10-26) : galerie à gauche, colonne d’actions à droite,
  * présentation professionnelle, faits connus en pastilles, contribution, à proximité ; provenance discrète en bas.
  */
-export default async function PlacePage({ params }: Props) {
+async function PlacePage({ params }: Props) {
+  const tx = serverTx()
   const { slug, lang } = await params
   const p = await getPlace(slug, isLang(lang) ? lang : undefined)
   if (!p) {
@@ -142,8 +144,8 @@ export default async function PlacePage({ params }: Props) {
     <div className="pl">
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.name} />
-      <nav className="pl-crumbs" aria-label="Fil d’Ariane">
-        <Link href="/annuaire">Annuaire</Link> › <Link href={`/annuaire/${p.sector}`}>{sectorTitle(p.sector)}</Link>
+      <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
+        <Link href="/annuaire">{tx('Annuaire')}</Link> › <Link href={`/annuaire/${p.sector}`}>{sectorTitle(p.sector)}</Link>
         {sector?.categories.includes(p.category) && (
           <>
             {' '}
@@ -168,24 +170,24 @@ export default async function PlacePage({ params }: Props) {
               <div className="pg-main pg-map">
                 <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} />
               </div>
-              {!exact && <figcaption className="pg-foot pg-map-note">Position approximative : centre de {p.city}.</figcaption>}
+              {!exact && <figcaption className="pg-foot pg-map-note">{tx('Position approximative : centre de')}{' '}{p.city}.</figcaption>}
             </figure>
           )}
 
           {intro && (
             <section className="pl-section">
-              <h2>Présentation</h2>
+              <h2>{tx('Présentation')}</h2>
               <p className="pl-text">{intro}</p>
             </section>
           )}
 
           {!!facts.length && (
             <section className="pl-section">
-              <h2>En bref</h2>
+              <h2>{tx('En bref')}</h2>
               <ul className="pl-facts">
                 {facts.map((f) => (
                   <li key={f.label}>
-                    <span>{f.label}</span>
+                    <span>{tx(f.label)}</span>
                     <b>{f.value}</b>
                   </li>
                 ))}
@@ -195,17 +197,17 @@ export default async function PlacePage({ params }: Props) {
 
           <section className="pl-contribute">
             <div>
-              <b>Vous connaissez ce lieu ?</b>
-              <p>Horaires, accès, parking, services : aidez les prochains visiteurs.</p>
+              <b>{tx('Vous connaissez ce lieu ?')}</b>
+              <p>{tx('Horaires, accès, parking, services : aidez les prochains visiteurs.')}</p>
             </div>
             <Link className="button primary" href={`/proposer?fiche=${p.slug ?? slug}`}>
-              Compléter une information
+              {tx('Compléter une information')}
             </Link>
           </section>
 
           {!!nearby.length && (
             <section className="pl-section">
-              <h2>À proximité</h2>
+              <h2>{tx('À proximité')}</h2>
               <ul className="pl-near">
                 {nearby.map((n) => (
                   <li key={n.slug}>
@@ -223,20 +225,20 @@ export default async function PlacePage({ params }: Props) {
           )}
 
           <footer className="pl-sources">
-            <span>{updated ? `Informations vérifiées le ${updated}` : 'Informations issues de sources publiques'}</span>
+            <span>{updated ? tx('Informations vérifiées le {updated}', { updated }) : tx('Informations issues de sources publiques')}</span>
             {p.source?.provider === 'overture' && (
               <a href="https://overturemaps.org" target="_blank" rel="noreferrer">
-                © Overture Maps Foundation
+                {tx('© Overture Maps Foundation')}
               </a>
             )}
             {p.source?.provider === 'osm' && (
               <a href={p.source.url ?? 'https://www.openstreetmap.org/copyright'} target="_blank" rel="noreferrer">
-                © les contributeurs OpenStreetMap (ODbL)
+                {tx('© les contributeurs OpenStreetMap (ODbL)')}
               </a>
             )}
             {!!p.sources?.length && (
               <details>
-                <summary>Sources</summary>
+                <summary>{tx('Sources')}</summary>
                 <ul>
                   {p.sources.map((s) => (
                     <li key={s.id ?? s.url}>
@@ -248,8 +250,8 @@ export default async function PlacePage({ params }: Props) {
                 </ul>
               </details>
             )}
-            <Link href={`/proposer?fiche=${p.slug ?? slug}`}>Signaler une erreur</Link>
-            <Link href={`/proposer?type=ferme&fiche=${p.slug ?? slug}`}>Lieu fermé ?</Link>
+            <Link href={`/proposer?fiche=${p.slug ?? slug}`}>{tx('Signaler une erreur')}</Link>
+            <Link href={`/proposer?type=ferme&fiche=${p.slug ?? slug}`}>{tx('Lieu fermé ?')}</Link>
           </footer>
         </div>
 
@@ -265,7 +267,7 @@ export default async function PlacePage({ params }: Props) {
             {(p.nameAr || p.nameEn) && <p className="pl-alt">{[p.nameEn, p.nameAr].filter(Boolean).join(' · ')}</p>}
             {(status === 'verified' || status === 'labelled') && <p className={`pl-status is-${status}`}>{statusLine}</p>}
             {/* Niveau de preuve (19 déc. 2026, audit Muse) : une fiche revendiquée le dit, distincte d’une fiche importée. */}
-            {joined && status !== 'verified' && status !== 'labelled' && <p className="pl-status is-verified">Fiche gérée par l’établissement</p>}
+            {joined && status !== 'verified' && status !== 'labelled' && <p className="pl-status is-verified">{tx('Fiche gérée par l’établissement')}</p>}
             <div className="pl-actions">
               {directions ? (
                 <a className="button primary" href={directions} target="_blank" rel="noreferrer">
@@ -283,18 +285,18 @@ export default async function PlacePage({ params }: Props) {
           </div>
 
           <div className="pl-card">
-            <h2>Infos pratiques</h2>
+            <h2>{tx('Infos pratiques')}</h2>
             <dl className="pl-info">
               <div>
-                <dt>Adresse</dt>
+                <dt>{tx('Adresse')}</dt>
                 <dd>
                   {p.address || p.place || p.city}
-                  {wilaya && <small>Wilaya de {wilaya}</small>}
+                  {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
                 </dd>
               </div>
               {!!p.hours?.length && (
                 <div>
-                  <dt>Horaires</dt>
+                  <dt>{tx('Horaires')}</dt>
                   <dd>
                     {p.hours.map((h) => (
                       <span key={h.id ?? h.days}>
@@ -310,7 +312,7 @@ export default async function PlacePage({ params }: Props) {
                   <dd>
                     {specialHoursLines(p.specialHours).map((h) => (
                       <span key={h.label + h.dates}>
-                        {h.label}, {h.dates} · {h.time}
+                        {tx(h.label)}, {h.dates} · {h.time}
                       </span>
                     ))}
                   </dd>
@@ -318,7 +320,7 @@ export default async function PlacePage({ params }: Props) {
               )}
               {!!p.languages?.length && (
                 <div>
-                  <dt>Langues</dt>
+                  <dt>{tx('Langues')}</dt>
                   <dd>{p.languages.map(languageLabel).join(', ')}</dd>
                 </div>
               )}
@@ -328,7 +330,7 @@ export default async function PlacePage({ params }: Props) {
                     <dt>{c.kind}</dt>
                     <dd>
                       <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-                        {c.label}
+                        {tx(c.label)}
                       </a>
                     </dd>
                   </div>
@@ -337,7 +339,7 @@ export default async function PlacePage({ params }: Props) {
             {pos && gallery.length > 0 && (
               <div className="pl-map">
                 <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} />
-                {!exact && <small>Position approximative : centre de {p.city}.</small>}
+                {!exact && <small>{tx('Position approximative : centre de')}{' '}{p.city}.</small>}
               </div>
             )}
           </div>
@@ -346,3 +348,5 @@ export default async function PlacePage({ params }: Props) {
     </div>
   )
 }
+
+export default withLang(PlacePage)
