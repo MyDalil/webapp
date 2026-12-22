@@ -1,0 +1,42 @@
+/* Recherche à la voix (maquette validée par Rad, 23 déc. 2026) : même carte que les propositions de la barre. */
+.voice-panel { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; padding: 16px; border-radius: 16px; background: #fff; color: #14201b; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .45); text-align: start; scroll-margin: calc(var(--header, 75px) + 80px) 0 16px; }
+.xp-hero:has(.voice-panel) { overflow: visible; z-index: 5; }
+.voice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 18px; color: #4b5a53; font-size: 13px; font-weight: 500; }
+.voice-wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+.voice-wave i { width: 3px; height: 100%; border-radius: 3px; background: #0a7a46; animation: dalil-wave 1s ease-in-out infinite; }
+.voice-wave i:nth-child(2) { animation-delay: .15s; }
+.voice-wave i:nth-child(3) { animation-delay: .3s; }
+.voice-wave i:nth-child(4) { animation-delay: .45s; }
+.voice-wave i:nth-child(5) { animation-delay: .6s; }
+.voice-wave i:nth-child(6) { animation-delay: .75s; }
+.voice-panel .voice-text { max-width: none; min-height: 32px; margin: 10px 0 0; color: #14201b; font-size: 20px; line-height: 1.6; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.voice-caret { display: inline-block; width: 2px; height: 20px; margin-inline-start: 3px; vertical-align: -3px; background: #0a7a46; animation: voice-blink 1s steps(2, start) infinite; }
+.voice-city { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid #9fdcbb; border-radius: 999px; background: #eefaf3; color: #07603a; font: inherit; line-height: 1.2; cursor: pointer; }
+/* Zone d’appui de 44 px, sans agrandir la pastille. */
+.voice-city::after { content: ''; position: absolute; inset: -6px 0; }
+.voice-city svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.voice-panel .voice-note { max-width: none; margin: 12px 0 0; color: #4b5a53; font-size: 14px; line-height: 1.45; }
+.voice-note s { color: #6a7771; }
+.voice-note button { position: relative; padding: 0; border: 0; background: none; color: #07603a; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.voice-note button::after { content: ''; position: absolute; inset: -12px -10px; }
+.voice-actions { display: flex; gap: 8px; margin-top: 14px; }
+.voice-actions button { flex: 1; min-height: 44px; padding: 0 12px; border: 1px solid #d5ddd8; border-radius: 999px; background: #fff; color: #14201b; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.voice-actions .is-yes { border-color: #0a6b3e; background: #0a6b3e; color: #fff; }
+.voice-cities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.voice-cities.is-all { max-height: min(320px, 45svh); overflow-y: auto; overscroll-behavior: contain; }
+.voice-cities button { min-height: 44px; padding: 0 14px; border: 1px solid #d5ddd8; border-radius: 999px; background: #fff; color: #14201b; font-size: 15px; font-weight: 500; cursor: pointer; }
+.voice-cities .is-all-button { border-color: #9fdcbb; color: #07603a; }
+.voice-panel button:focus-visible { outline: 3px solid rgba(56, 209, 129, .55); outline-offset: 2px; }
+.voice-cities button:hover, .voice-actions button:not(.is-yes):hover { border-color: #3ecf7f; background: #eefaf3; }
+/* Micro en cours : rouge aussi dans la barre sombre (il restait blanc). */
+:is(.xp-hero, .header-search-panel) .search-bar .search-mic.recording { background: var(--danger, #c0392b); color: #fff; }
+@keyframes voice-blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .voice-wave i { animation: none; transform: scaleY(.6); } .voice-caret { animation: none; } }
+html[data-theme="dark"] .voice-panel { background: #14201b; color: #e7efe9; }
+html[data-theme="dark"] .voice-panel .voice-text { color: #e7efe9; }
+html[data-theme="dark"] :is(.voice-top, .voice-panel .voice-note, .voice-note s) { color: #a7b8ae; }
+html[data-theme="dark"] :is(.voice-city, .voice-cities .is-all-button) { border-color: rgba(111, 224, 162, .4); background: rgba(62, 207, 127, .14); color: #6fe0a2; }
+html[data-theme="dark"] .voice-note button { color: #6fe0a2; }
+html[data-theme="dark"] :is(.voice-cities button:not(.is-all-button), .voice-actions button:not(.is-yes)) { border-color: rgba(255, 255, 255, .16); background: transparent; color: #e7efe9; }
+/* Panneau ouvert : les boutons flottants ne couvrent jamais ses boutons. */
+body:has(.voice-panel) :is(.join-circle, .assistant-dock) { visibility: hidden; }

@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import Link from '@/platform/ui/Link'
@@ -8,9 +9,13 @@ import { Icon, IconLabel, iconFor, iconTone } from '@/platform/ui/Icon'
 import { NearMe } from './NearMe'
 import { readWilaya } from '@/platform/shell/wilaya'
 import { toast } from '@/platform/shell/toast'
-import { simpleClean } from '@/platform/ai/clean'
 import { preferredLang, startDictation, type Dictation } from '@/platform/ui/speech'
 import type { Lang } from '@/platform/i18n'
+
+/** Panneau de la voix : chargé au premier appui sur le micro (noms des wilayas compris), jamais avant. */
+const VoicePanel = dynamic(() => import('./VoicePanel'), { ssr: false })
+/** Fin de dictée après ce silence : le temps de se corriger, sans avoir à retoucher le micro. */
+const SILENCE_MS = 3000
 
 /**
  * Suggestions sous la barre (validées par Rad, 2026-10-21) : hors tourisme d’abord, selon les recherches
@@ -47,9 +52,9 @@ const isChip = (it: Item) => it.type === 'categorie' || it.type === 'rubrique'
 const initials = (name: string) => name.replace(/^(dr|pr)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 const UI = {
-  fr: { label: 'Que recherchez-vous ?', long: 'Un lieu, une démarche, une activité…', short: 'Recherche…', mic: 'Recherche vocale', stop: 'Arrêter la dictée', search: 'Rechercher', list: 'Propositions', all: (q: string) => `Voir tous les résultats pour « ${q} »`, allIn: (p: string) => `Voir tous les résultats à ${p}`, ex: 'Par exemple :' },
-  en: { label: 'What are you looking for?', long: 'A place, a procedure, an activity…', short: 'Search…', mic: 'Voice search', stop: 'Stop dictation', search: 'Search', list: 'Suggestions', all: (q: string) => `See all results for “${q}”`, allIn: (p: string) => `See all results in ${p}`, ex: 'For example:' },
-  ar: { label: 'عمّ تبحث؟', long: 'مكان، إجراء، نشاط…', short: 'عمّ تبحث؟', mic: 'البحث الصوتي', stop: 'إيقاف الإملاء', search: 'بحث', list: 'اقتراحات', all: (q: string) => `عرض كل النتائج لـ «${q}»`, allIn: (p: string) => `عرض كل النتائج في ${p}`, ex: 'مثلًا:' },
+  fr: { label: 'Que recherchez-vous ?', long: 'Un lieu, une démarche, une activité…', short: 'Recherche…', listening: 'Je vous écoute…', mic: 'Recherche vocale', stop: 'Arrêter la dictée', search: 'Rechercher', list: 'Propositions', all: (q: string) => `Voir tous les résultats pour « ${q} »`, allIn: (p: string) => `Voir tous les résultats à ${p}`, ex: 'Par exemple :' },
+  en: { label: 'What are you looking for?', long: 'A place, a procedure, an activity…', short: 'Search…', listening: 'Listening…', mic: 'Voice search', stop: 'Stop dictation', search: 'Search', list: 'Suggestions', all: (q: string) => `See all results for “${q}”`, allIn: (p: string) => `See all results in ${p}`, ex: 'For example:' },
+  ar: { label: 'عمّ تبحث؟', long: 'مكان، إجراء، نشاط…', short: 'عمّ تبحث؟', listening: 'أنا أستمع…', mic: 'البحث الصوتي', stop: 'إيقاف الإملاء', search: 'بحث', list: 'اقتراحات', all: (q: string) => `عرض كل النتائج لـ «${q}»`, allIn: (p: string) => `عرض كل النتائج في ${p}`, ex: 'مثلًا:' },
 }
 
 /** Exemples : jamais deux de la même rubrique à la suite (Rad, 2026-10-31). */
@@ -104,7 +109,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
           setActive(-1)
           setOpen(true)
           // Téléphone : la barre remonte en haut de l’écran, la liste occupe la place libre.
-          if (window.matchMedia('(max-width: 600px)').matches) ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          if (window.matchMedia('(max-width: 600px)').matches) ref.current?.form?.scrollIntoView({ block: 'start', behavior: 'smooth' })
         })
         .catch(() => {})
     }, 160)
@@ -125,37 +130,69 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
     else router.push(shown[active].url)
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    dictation.current?.stop()
-    const q = ref.current?.value.trim()
+  function search(q?: string) {
     // Wilaya choisie dans l’en-tête : ses adresses passent devant quand la recherche ne nomme aucun lieu.
     const w = readWilaya()
     router.push(q ? `/recherche?q=${encodeURIComponent(q)}${w ? `&w=${w.code}` : ''}` : '/recherche')
   }
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    // Pendant la dictée, la flèche termine la phrase : la ville est vérifiée avant de chercher.
+    if (listening) return stopMic()
+    search(ref.current?.value.trim())
+  }
 
-  // Micro : dictée en direct dans le champ, nettoyée à la fin.
+  // Micro : texte en direct dans le panneau, ville vérifiée à la fin (maquette validée par Rad, 23 déc. 2026).
+  const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean } | null>(null)
+  const silence = useRef(0)
+  useEffect(() => () => (window.clearTimeout(silence.current), dictation.current?.stop()), [])
+  function stopMic() {
+    window.clearTimeout(silence.current)
+    setListening(false)
+    dictation.current?.stop()
+  }
   function mic() {
-    if (listening) {
-      setListening(false)
-      return dictation.current?.stop()
-    }
+    if (listening) return stopMic()
     const input = ref.current
     if (!input) return
     const base = input.value.trim()
+    const join = (t: string) => [base, t].filter(Boolean).join(' ')
+    const id = Date.now()
+    // Une réponse tardive d’une dictée quittée ne rouvre rien.
+    const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, ...v } : c))
     dictation.current = startDictation({
       lang: preferredLang(),
-      onLive: (t) => (input.value = [base, t].filter(Boolean).join(' ')),
+      onLive: (t) => {
+        update({ raw: join(t), live: true })
+        window.clearTimeout(silence.current)
+        silence.current = window.setTimeout(stopMic, SILENCE_MS)
+      },
       onError: (m) => toast(m),
       onDone: (t) => {
+        window.clearTimeout(silence.current)
         setListening(false)
         dictation.current = null
-        input.value = [base, t ? simpleClean(t) : ''].filter(Boolean).join(' ')
-        setText(input.value)
-        input.focus()
+        if (t) return update({ raw: join(t), live: false })
+        input.value = base
+        setVoice((c) => (c?.id === id ? null : c))
       },
     })
-    if (dictation.current) setListening(true)
+    if (!dictation.current) return
+    setListening(true)
+    setText('')
+    input.value = ''
+    setVoice({ id, raw: base, live: true })
+    if (window.matchMedia('(max-width: 600px)').matches) input.form?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+  /** Phrase rendue à la barre : modifiable, avec ses propositions. */
+  function keep(q: string, focus = true) {
+    const input = ref.current
+    setVoice(null)
+    if (!input) return
+    input.value = q
+    setText(q)
+    setOpen(focus)
+    if (focus) input.focus({ preventScroll: true })
   }
 
   return (
@@ -168,7 +205,14 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
       <label className="sr-only" htmlFor={idBase}>
         {tx(u.label)}
       </label>
-      <input id={idBase} ref={ref} name="search" autoComplete="off" role="combobox" aria-expanded={shown.length > 0} aria-controls={`${idBase}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${idBase}-${active}` : undefined} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onBlur={() => setTimeout(() => setOpen(false), 150)} onFocus={() => setOpen(true)} placeholder={short ? u.short : u.long} />
+      <input id={idBase} ref={ref} name="search" autoComplete="off" role="combobox" aria-expanded={shown.length > 0} aria-controls={`${idBase}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${idBase}-${active}` : undefined} onChange={(e) => {
+        // Écrire à la main ferme la dictée.
+        if (voice) {
+          stopMic()
+          setVoice(null)
+        }
+        setText(e.target.value)
+      }} onKeyDown={onKey} onBlur={() => setTimeout(() => setOpen(false), 150)} onFocus={() => setOpen(true)} placeholder={listening ? u.listening : short ? u.short : u.long} />
       <button type="button" className={`search-mic ${listening ? 'recording' : ''}`} aria-pressed={listening} aria-label={listening ? u.stop : u.mic} onClick={mic}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="9" y="3" width="6" height="12" rx="3" />
@@ -181,7 +225,25 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         </svg>
       </button>
     </form>
-    {shown.length > 0 && (
+    {voice && (
+      <VoicePanel
+        key={voice.id}
+        lang={lang}
+        raw={voice.raw}
+        live={voice.live}
+        onStop={stopMic}
+        onShow={(q) => {
+          if (ref.current) ref.current.value = q
+        }}
+        onPlain={keep}
+        onGo={(q) => {
+          setVoice(null)
+          if (ref.current) ref.current.value = q
+          search(q)
+        }}
+      />
+    )}
+    {!voice && shown.length > 0 && (
       <div id={`${idBase}-list`} className="search-suggest" role="listbox" aria-label={u.list}>
         {shown.some(isChip) && (
           <div className="ss-chips">

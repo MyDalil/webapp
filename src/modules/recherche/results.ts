@@ -3,6 +3,7 @@ import 'server-only'
 import { payload } from '@/platform/http'
 import { countSearch, nearestByCategory, querySearch, searchWords, type SearchHit, type SearchType } from '@/platform/search/store'
 import { recordError } from '@/platform/monitoring/errors'
+import { enFrancais } from './darija'
 import { detectPlace } from './place'
 import { categoryOf, categoryPrefix, nameMatch } from './category'
 import { wilayaSlug } from '@/platform/referentiel/slug'
@@ -48,7 +49,8 @@ const GROUPS: { key: SearchGroup['key']; title: string; types: SearchType[]; max
  * adresses, praticiens, prestataires, annonces, guides. Sans accent, fautes tolérées, lieu reconnu dans la phrase.
  */
 export async function searchEverything(q: string, opts: { position?: { lat: number; lng: number } | null; prefer?: string | null; page?: number } = {}): Promise<SearchResults> {
-  const text = q.trim().slice(0, 200)
+  // Darija et arabe : métiers, services et lieux ramenés au français de l’index ; sinon la phrase reste telle quelle.
+  const text = enFrancais(q.trim().slice(0, 200)) ?? q.trim().slice(0, 200)
   let unavailable = false
   const safe = <T,>(p: Promise<T[]>): Promise<T[]> =>
     p.catch(async (e) => {
@@ -158,7 +160,7 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const addresses = { total: addressTotal, shown: shownAddresses, page: nearMode ? 1 : page, pages: nearMode ? 1 : Math.max(1, Math.ceil(addressTotal / PAGE_SIZE)) }
   const total = groups.reduce((n, g) => n + g.hits.length, 0)
   // Recherche sans résultat (1re page, index disponible) : notée pour les conseils du tableau de bord (texte seul, jamais d’email ni de numéro).
-  if (total === 0 && page === 1 && !unavailable) await recordMiss(p, text).catch(() => false)
+  if (total === 0 && page === 1 && !unavailable) await recordMiss(p, q.trim().slice(0, 200)).catch(() => false)
   return { intent, place: opts.position ? 'vous' : place.label, nearby: Boolean(place.near), total, groups, spread, unavailable, addresses, professional: isProfessionalProject(text) }
 }
 
@@ -174,7 +176,7 @@ export const isGenericRest = (rest: string) => searchWords(rest).every((w) => GE
  * `prefer` : wilaya choisie dans l’en-tête ; ses contenus passent devant, sans écarter les autres.
  */
 export async function suggest(q: string, prefer: string | null = null): Promise<{ items: SearchHit[]; place: string | null }> {
-  const text = q.trim().slice(0, 80)
+  const text = enFrancais(q.trim().slice(0, 80)) ?? q.trim().slice(0, 80)
   if (searchWords(text).join('').length < 2) return { items: [], place: null }
   const place = detectPlace(text)
   const p = await payload()
