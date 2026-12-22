@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { GUIDE_VISUALS } from '@/modules/contenus'
 import { GUIDES } from '@/platform/referentiel/catalog'
@@ -7,10 +7,7 @@ import { Icon, IconLabel } from '@/platform/ui/Icon'
 import { SectionHead, TileCarousel, XpHero, type Tile } from '@/platform/ui/Xp'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-export const metadata: Metadata = {
-  title: 'Guides pratiques',
-  description: 'Sorties, bonnes adresses, vie quotidienne et projets en Algérie : un guide par sujet, étape par étape, avec ses sources.',
-}
+export const generateMetadata = pageMetadata('/guides')
 
 /** Index des guides au format de l’accueil : diaporama, puis une rangée de grandes tuiles photo par rubrique. */
 function Guides() {

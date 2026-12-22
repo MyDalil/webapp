@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Salle de consultation : la caméra est permise ici, et ici seulement (coupée partout ailleurs, règle ci-dessus).
+        source: '/:lang(en|ar)?/visio/:id*',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(self), display-capture=(self), payment=(), usb=(), interest-cohort=()' }],
+      },
+      {
         // Service worker : portée = tout le site ; relu à chaque visite pour qu’une nouvelle version s’installe vite.
         source: '/sw.js',
         headers: [

@@ -1,11 +1,11 @@
+import { pageMetadata } from '@/platform/seo/pages'
 import { isLang } from '@/platform/i18n'
-import type { Metadata } from 'next'
 import type { SearchQuery } from '@/modules/annonces'
 import { Browse } from './Browse'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'Annonces — immobilier, emploi, véhicules, objets', description: 'Annonces contrôlées par DALIL dans toute l’Algérie : immobilier, emploi, véhicules et objets. Échanges dans la messagerie DALIL.' }
+export const generateMetadata = pageMetadata('/annonces')
 
 async function Annonces({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<SearchQuery> }) {
   const { lang } = await params

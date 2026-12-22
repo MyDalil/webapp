@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import { Icon } from '@/platform/ui/Icon'
 import Link from '@/platform/ui/Link'
 import { searchPlaces } from '@/modules/annuaire'
@@ -9,10 +9,7 @@ import { PHOTOS, wikiPhoto } from '@/platform/referentiel/photos'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-export const metadata: Metadata = {
-  title: 'Vie musulmane en Algérie',
-  description: 'Mosquées et salles de prière, enseignement coranique, Hajj et Omra, librairies islamiques, entraide, funérailles musulmanes.',
-}
+export const generateMetadata = pageMetadata('/vie-musulmane')
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 
 /**

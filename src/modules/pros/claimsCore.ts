@@ -3,7 +3,6 @@ export const CLAIM_PROOFS = ['telephone', 'registre_commerce', 'carte_pro', 'aut
 export type ClaimProof = (typeof CLAIM_PROOFS)[number]
 export const CLAIM_PROOF_LABEL: Record<ClaimProof, string> = { telephone: 'Appel au numéro de la fiche', registre_commerce: 'Registre du commerce', carte_pro: 'Carte professionnelle', autre: 'Autre' }
 export const CLAIM_STATUSES = ['en_attente', 'acceptee', 'refusee'] as const
-export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
 export type ClaimDecision = 'acceptee' | 'refusee'
 
 export const CLAIM_DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const

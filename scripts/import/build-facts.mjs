@@ -106,13 +106,19 @@ const out = {}
 let n = 0
 for (const p of open) {
   const f = merge(fromWikidata(wd[p.id]))
-  if (f.length) (out[p.id] = f), n++
+  if (f.length) {
+    out[p.id] = f
+    n++
+  }
 }
 for (const p of selected) {
   const raw = p.id.replace(/^osm:/, '')
   const t = osm[raw]
   const f = merge(t ? fromOsm(t) : [], t?.wikidata ? fromWikidata(wd[t.wikidata]) : [])
-  if (f.length) (out[p.id] = f), n++
+  if (f.length) {
+    out[p.id] = f
+    n++
+  }
 }
 writeFileSync(`${DATA}/place-facts.json`, JSON.stringify(out))
 const byLabel = {}

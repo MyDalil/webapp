@@ -27,7 +27,12 @@ const eslintConfig = [
     },
   },
   {
-    ignores: ['.next/', 'src/payload-types.ts', 'src/payload-generated-schema.ts', 'legacy/', '.agents/', 'src/app/(payload)/admin/importMap.js', 'playwright-report/', 'test-results/'],
+    // Fichiers écrits par `payload migrate:create` : leur signature (payload, req) est fixe.
+    files: ['src/migrations/**'],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
+  },
+  {
+    ignores: ['.next/', 'src/payload-types.ts', 'src/payload-generated-schema.ts', '.agents/', 'src/app/(payload)/admin/importMap.js', 'playwright-report/', 'test-results/'],
   },
 ]
 

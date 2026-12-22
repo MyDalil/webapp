@@ -106,7 +106,7 @@ export default buildConfig({
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       // Lien direct du Blob public (16 déc. 2026, plan point 25) : les photos ne passent plus par une fonction serveur
-      // (`/api/media/file/*`, cache « MISS » observé le 14 déc.). Lecture des photos déjà publique (`Media.access.read = anyone`).
+      // (`/api/media/file/*`, cache « MISS » observé le 14 déc.). Lecture des photos déjà publique (règle : `readMedia`).
       collections: { media: { disablePayloadAccessControl: true } },
       token: process.env.BLOB_READ_WRITE_TOKEN || '',
     }),

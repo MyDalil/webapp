@@ -19,7 +19,7 @@ import { purgeTrash } from '@/platform/trash'
 import { pluginEnabled } from '@/platform/plugins'
 import { aiConfigured } from '@/platform/ai/claude'
 import { translateMissing, type BackfillReport } from '@/platform/i18n/backfill'
-import { runTask, type TaskOutcome } from '@/platform/tasks/run'
+import { algiersDay, runTask, type TaskOutcome } from '@/platform/tasks/run'
 import { runEach } from '@/platform/tasks/runEach'
 import type { ActionDef } from '@/platform/actions/types'
 
@@ -35,7 +35,7 @@ import type { ActionDef } from '@/platform/actions/types'
  * - À LA DEMANDE (action `lancer_tache`, bouton signé) : traductions manquantes, photos libres, reconstruction de
  *   l'index de recherche, sauvegarde immédiate. Plus aucune passe planifiée pour elles.
  */
-type Task = { titre: string; run: () => Promise<TaskOutcome> }
+type Task = { titre: string; run: (opts?: { day?: string }) => Promise<TaskOutcome> }
 
 export const TASKS: Record<string, Task> = {
   'rappels-rendez-vous': { titre: 'Rappels de rendez-vous', run: () => runTask('rappels-rendez-vous', sendReminders, { failed: (r) => ((r as { failed?: number }).failed ? `${(r as { failed: number }).failed} rappel(s) non acceptés par le fournisseur` : null) }) },
@@ -49,7 +49,7 @@ export const TASKS: Record<string, Task> = {
   annonces: { titre: 'Clôture des annonces', run: () => runTask('annonces', dailyClassifiedTasks) },
   services: { titre: 'Suivi des missions', run: () => runTask('services', dailyServicesTasks) },
   'veille-neon': { titre: 'Veille des quotas gratuits Neon (décision sur Telegram si coupure prévue)', run: () => runTask('veille-neon', () => watchNeonQuota(), { failed: (r) => ((r as { erreurs?: string[] }).erreurs?.length ? `lecture Neon impossible : ${(r as { erreurs: string[] }).erreurs.join(' ; ')}` : null) }) },
-  sauvegarde: { titre: 'Sauvegarde de la base', run: () => runTask('sauvegarde', dailyBackup, { failed: (r) => ((r as { ignoree?: string }).ignoree ? `sauvegarde non faite : ${(r as { ignoree: string }).ignoree}` : null) }) },
+  sauvegarde: { titre: 'Sauvegarde de la base', run: (opts) => runTask('sauvegarde', dailyBackup, { ...opts, failed: (r) => ((r as { ignoree?: string }).ignoree ? `sauvegarde non faite : ${(r as { ignoree: string }).ignoree}` : null) }) },
   'rendez-vous-demo': { titre: 'Ménage des rendez-vous de démonstration', run: () => runTask('rendez-vous-demo', purgeDemoAppointments) },
   'photos-proposees': { titre: 'Ménage des photos proposées', run: () => runTask('photos-proposees', purgeContributionPhotos) },
   'limites-de-debit': { titre: 'Ménage des limites de débit', run: () => runTask('limites-de-debit', purgeRateLimits) },
@@ -107,8 +107,11 @@ export const taskActions: ActionDef<{ tache: string }>[] = [
     readOnly: false,
     input: { type: 'object', properties: { tache: { type: 'string', enum: [...new Set([...ON_DEMAND, ...DAILY, ...WEEKLY])] } }, required: ['tache'] },
     async run(input) {
-      const r = await runTasks([input.tache], { retryDelayMs: 0 })
-      const o = r.taches[input.tache]
+      // Sauvegarde demandée à la main : toujours faite, même si celle de la nuit a déjà réussi (avant une mise en ligne, par exemple).
+      const o =
+        input.tache === 'sauvegarde'
+          ? await TASKS.sauvegarde.run({ day: `${algiersDay()} ${new Date().toISOString().slice(11, 16)}` })
+          : (await runTasks([input.tache], { retryDelayMs: 0 })).taches[input.tache]
       return { summary: `${TASKS[input.tache]?.titre ?? input.tache} : ${o?.status === 'succeeded' ? 'terminée' : o?.status === 'skipped' ? `ignorée${o.reason ? ` (${o.reason})` : ''}` : `échec${o?.error ? ` — ${o.error}` : ''}`}`, resultat: o?.result ?? null }
     },
   },

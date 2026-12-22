@@ -1,7 +1,7 @@
 import 'server-only'
 import type { PayloadRequest } from 'payload'
-import type { ActionContext, ActionDef, Lang, Principal } from '@/platform/actions/types'
-import { allowed, createRunner, siteContext } from '@/platform/actions'
+import type { ActionContext, ActionDef, Principal } from '@/platform/actions/types'
+import { allowed, createRunner } from '@/platform/actions'
 import { audit } from '@/platform/audit/audit'
 import { actionId } from '@/platform/audit/uuidv7'
 import { payload } from '@/platform/http'
@@ -134,7 +134,3 @@ export function newActionId(): string {
   return actionId()
 }
 
-/** Appel direct depuis une page du site (sans HTTP) : visiteur public, canal « site ». */
-export async function callAsSite<O = unknown>(name: string, input: unknown, lang: Lang = 'fr'): Promise<O> {
-  return (await runAction(name, input, siteContext(lang, newActionId()))) as O
-}

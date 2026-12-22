@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLangRouter } from '@/platform/ui/lang'
+import { useScrolledAway } from '@/platform/ui/scrolledAway'
 import { toast } from '@/platform/shell/toast'
 import { preferredLang, startDictation, type Dictation, type DictationLang } from '@/platform/ui/speech'
 import type { Intent } from '../intent'
@@ -71,6 +72,8 @@ export function Assistant() {
   // Accueil : la barre flottante s’efface tant que la grande recherche de la photo est à l’écran.
   const [tucked, setTucked] = useState(false)
   const visibleBars = useRef<Element[]>([])
+  // Mobile : le bouton s’efface pendant la lecture (il masquait le nom des fiches) et revient quand on remonte.
+  const away = useScrolledAway()
   // Fiches détaillées : l’assistant se replie en bouton rond pour ne jamais masquer le contenu (crédits photo).
   const compact = /^\/(adresses|prestataires|missions)\/|^\/praticiens\/[^/]+|^\/annonces\/[^/]+\/[^/]+|^\/guides\/[^/]+/.test(path ?? '')
   useEffect(() => {
@@ -221,7 +224,7 @@ export function Assistant() {
   if (path === '/recherche') return null
 
   return (
-    <div className={`assistant-dock ${expanded ? 'expanded' : ''} ${compact || (tucked && !expanded && !text && !panel) ? 'is-compact' : ''}`}>
+    <div className={`assistant-dock ${expanded ? 'expanded' : ''} ${compact || (tucked && !expanded && !text && !panel) ? 'is-compact' : ''} ${away && !focused ? 'is-away' : ''}`}>
       <button className="assistant-orb" type="button" aria-label={A.open} onClick={openOrb}>
         <Icon name="chat" />
       </button>

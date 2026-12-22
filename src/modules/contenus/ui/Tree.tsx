@@ -12,7 +12,7 @@ const legacyText = new Map([
   ['RECEVOIR LES PROCHAINES OUVERTURES', 'Newsletter professionnelle'],
 ])
 
-/** Rend un arbre de contenu extrait du prototype (voir scripts/extract-content.py). */
+/** Rend un arbre de contenu extrait du prototype. */
 export function Tree({ nodes, overrides }: { nodes: Node[]; overrides?: Record<string, Record<string, unknown>> }) {
   return <>{nodes.map((n, i) => render(n, i, overrides))}</>
 }

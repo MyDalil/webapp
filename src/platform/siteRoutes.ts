@@ -6,6 +6,9 @@ export const ROUTE_ALIASES = [
   ['/mot-de-passe-oublie', '/connexion'],
   ['/compte', '/mon-compte'],
   ['/professionnels/espace', '/espace-pro'],
+  // Même démarche décrite trois fois (22 déc. 2026) : une seule fiche reste.
+  ['/demarches/legalisation-documents-mae', '/demarches/legalisation-documents-tasdik'],
+  ['/demarches/legalisation-par-la-poste-tasdik', '/demarches/legalisation-documents-tasdik'],
 ] as const
 
 export const SITE_ROUTE_GROUPS = {

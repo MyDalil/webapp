@@ -28,18 +28,18 @@ export const external = (p: Pick<Place, 'externalPhotos'>) => (p.externalPhotos 
 const freeCredit = (m: number | Media | null | undefined) =>
   m && typeof m === 'object' && m.credit && (m.license || m.sourceUrl) ? { text: [m.credit, m.license].filter(Boolean).join(' · '), href: m.sourceUrl ?? null } : null
 
-export const coverOf = (p: WithPhotos & Pick<Place, 'category' | 'city'>) =>
-  mediaUrl(p.photos?.[0], 'cover') ?? (external(p)[0] ? sized(external(p)[0].url, 1920, external(p)[0].width) : (categoryPhoto(p.category)?.src ?? cityPhoto(p.city)))
+export const coverOf = (p: WithPhotos & Pick<Place, 'name' | 'category' | 'city'>) =>
+  mediaUrl(p.photos?.[0], 'cover') ?? (external(p)[0] ? sized(external(p)[0].url, 1920, external(p)[0].width) : (categoryPhoto(p.category, p.name)?.src ?? cityPhoto(p.city)))
 
 /** Crédit de la couverture quand elle vient d’une source libre (obligatoire par la licence). */
-export const coverCredit = (p: WithPhotos & Pick<Place, 'category'>): { text: string; href: string | null } | null => {
+export const coverCredit = (p: WithPhotos & Pick<Place, 'name' | 'category'>): { text: string; href: string | null } | null => {
   if (mediaUrl(p.photos?.[0], 'cover')) {
     const c = freeCredit(p.photos?.[0])
     return c ? { text: `Photo : ${c.text}`, href: c.href } : null
   }
   const x = external(p)[0]
   if (x) return { text: `Photo : ${x.author} · ${x.license}`, href: x.page }
-  const c = categoryPhoto(p.category)
+  const c = categoryPhoto(p.category, p.name)
   return c ? { text: `Photo d’illustration : ${c.credit}`, href: null } : null
 }
 

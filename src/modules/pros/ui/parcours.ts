@@ -20,7 +20,6 @@ export const EXISTING_FLOW: Record<Exclude<ActivityKind, 'etablissement'>, strin
 /** Secteurs proposés pour une fiche lieu : pas les services publics (fiches officielles, jamais revendiquées). */
 export const PLACE_SECTORS = SECTORS.filter((s) => s.slug !== 'administrations-services-publics' && s.slug !== 'sante-soins').map((s) => ({ slug: s.slug, title: s.title, categories: s.categories }))
 
-export const isActivityKind = (v: unknown): v is ActivityKind => typeof v === 'string' && (ACTIVITY_KINDS as readonly string[]).includes(v)
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
@@ -115,7 +114,6 @@ export type SubscriptionPlan = 'pro_mensuel' | 'pro_annuel' | 'premium_mensuel' 
 export type PricingPlan = { code: PlanCode; label?: string | null; monthlyDZD?: number | null; monthlyEUR?: number | null; features?: { text?: string | null }[] | string[] | null }
 export type Pricing = { annualFreeMonths?: number | null; plans?: PricingPlan[] | null }
 
-export const PERIODS: Period[] = ['mensuel', 'annuel']
 export const isPeriod = (v: unknown): v is Period => v === 'mensuel' || v === 'annuel'
 export const isCurrency = (v: unknown): v is Currency => v === 'DZD' || v === 'EUR'
 export const isPlanCode = (v: unknown): v is PlanCode => v === 'pro' || v === 'premium'

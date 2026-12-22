@@ -3,6 +3,7 @@
  * Fonctions pures : elles reçoivent des valeurs déjà lues et n’émettent qu’un champ présent (règle 3 : rien d’inventé).
  * Jamais d’AggregateRating sans vrais avis publiés.
  */
+import { dialNumber } from '@/platform/phone'
 
 export type Json = Record<string, unknown>
 export type Crumb = { name: string; url: string }
@@ -149,7 +150,7 @@ export const postalAddress = (a: Address): Json | undefined => {
   return meaningful(o) ? { ...o, addressCountry: 'DZ' } : undefined
 }
 const geo = (pos?: [number, number] | null) => (pos ? { '@type': 'GeoCoordinates', latitude: pos[0], longitude: pos[1] } : undefined)
-const tel = (v?: string | null) => (v ? v.replace(/[^\d+]/g, '') : undefined)
+const tel = (v?: string | null) => dialNumber(v) ?? undefined
 const httpUrl = (v?: string | null) => (v ? (/^https?:\/\//.test(v) ? v : `https://${v}`) : undefined)
 
 export type PlaceInput = {

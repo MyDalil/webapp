@@ -1,9 +1,6 @@
 name: Import des lieux (OpenStreetMap)
 on:
   workflow_dispatch:
-  push:
-    branches: [import-data]
-    paths: [scripts/import/fetch-osm.mjs]
 permissions:
   contents: write
 jobs:

@@ -66,6 +66,8 @@
 @media (max-width: 900px) {
   .join-circle { width: 76px; right: 14px; bottom: 14px; font-size: .5rem; letter-spacing: .06em; line-height: 1.2; transition: transform .35s ease, opacity .35s ease; }
   .join-circle small { font-size: .44rem; letter-spacing: .1em; }
+  body:not(:has(.db)) .assistant-dock.is-away:not(.expanded) { opacity: 0; transform: translateY(24px); pointer-events: none; }
+  body:not(:has(.db)) .assistant-dock.is-away:not(.expanded) * { pointer-events: none; }
   .join-circle.is-away { opacity: 0; transform: translateY(24px) scale(.9); pointer-events: none; }
   .assistant-dock.expanded { right: 104px; }
 }

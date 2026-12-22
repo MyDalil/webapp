@@ -7,6 +7,7 @@ import { createVideoRoom, videoEnabled, videoToken, videoWindow } from '@/platfo
 import { algiersDate, isBookable, slotsBetween, type Mode } from './availability'
 import { bookingCancelled, bookingConfirmed, bookingReminder, bookingToPractitioner, waitlistSlotFreed } from './emails'
 import { specialtyLabel } from './specialties'
+import { siteSecret } from '@/platform/security/siteSecret'
 import { agendaLinks, icsCalendar, validAgendaToken, type CalEvent } from './calendar'
 import { SITE } from '@/platform/mail'
 import { localize } from '@/platform/i18n/content'
@@ -249,7 +250,7 @@ export async function appointmentIcs(id: number, member: Member): Promise<string
 
 /** Abonnement d’agenda d’un praticien (lien secret) : rendez-vous des 30 derniers jours et à venir. */
 export async function practitionerFeed(id: number, token: string): Promise<string | null> {
-  if (!validAgendaToken(id, token)) return null
+  if (!validAgendaToken(await siteSecret(), id, token)) return null
   const p = await getPayload()
   const pr = await p.findByID({ collection: 'practitioners', id, depth: 0, overrideAccess: true }).catch(() => null)
   if (!pr) return null
@@ -261,7 +262,7 @@ export async function practitionerFeed(id: number, token: string): Promise<strin
 }
 
 /** Liens « Connecter mon agenda » du praticien connecté. */
-export const myAgendaLinks = (pr: Practitioner) => agendaLinks(SITE, pr.id)
+export const myAgendaLinks = async (pr: Practitioner) => agendaLinks(await siteSecret(), SITE, pr.id)
 
 /**
  * Démonstration : les rendez-vous pris chez un praticien d’exemple sont effacés une fois l’heure passée

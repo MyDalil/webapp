@@ -33,7 +33,7 @@ export function setWilaya(w: WilayaChoice, opts: { sync?: boolean } = { sync: tr
   window.dispatchEvent(new CustomEvent(EVENT, { detail: w }))
   // Compte connecté : même choix sur tous ses appareils (sans effet pour un visiteur).
   if (opts.sync !== false)
-    fetch('/api/test-session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'wilaya', code: w?.code ?? null }) }).catch(() => {})
+    fetch('/api/profil', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'wilaya', code: w?.code ?? null }) }).catch(() => {})
 }
 
 /** Wilaya courante, mise à jour en direct quand le visiteur la change ailleurs sur la page. */

@@ -140,7 +140,7 @@
 .mega-menu.mega-menu-4 a:hover { background: none; transform: none; color: var(--green); }
 .mega-menu.mega-menu-4 a small { margin-top: 2px; color: var(--muted); font: 400 .76rem/1.35 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mega-menu.mega-menu-4 > div { gap: 8px; }
-.mega-feature { position: relative; display: grid !important; align-content: end; gap: 6px; min-height: 220px; padding: 20px !important; overflow: hidden; border-radius: 18px !important; color: #fff !important; background: url('/mockup/algeria-locations.png') 100% 100% / 200% 200% no-repeat !important; isolation: isolate; }
+.mega-feature { position: relative; display: grid !important; align-content: end; gap: 6px; min-height: 220px; padding: 20px !important; overflow: hidden; border-radius: 18px !important; color: #fff !important; background: url('/mockup/algeria-locations.webp') 100% 100% / 200% 200% no-repeat !important; isolation: isolate; }
 .mega-feature::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgba(5, 12, 9, .82)); }
 .mega-feature .menu-kicker { margin: 0 !important; color: rgba(255, 255, 255, .8) !important; }
 .mega-feature strong { font: 600 1.1rem/1.25 Manrope, sans-serif; color: #fff; }

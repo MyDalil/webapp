@@ -1,3 +1,12 @@
+# Reprise — 22 décembre 2026, nuit (audit « peigne fin »)
+
+- Demande de Rad : audit complet du projet et du site, puis « fais tout […] finis tous ces points ».
+- En ligne sur `main` : #186 (un seul secret de signature, sauvegardes relues). Sauvegarde du 22 déc. 13 h 26 UTC : 124 tables, 145 170 lignes, relue à l’identique.
+- Branche `bot/peigne-fin` (base preview e0ee694, `main` compris) : fiches (`20261222_190000_peigne_fin_fiches`), démarches (`20261222_200000_demarches_etapes`), référencement des pages fixes, pages allégées, mobile, code et fichiers morts retirés, dépendances à jour.
+- Vérifié en local : base reconstruite depuis zéro (toutes les migrations), `down` des fiches identique à l’état d’avant, `pnpm check`, 920 tests, build, contrôle visuel à 375 et 1440 px.
+- Essai local d’un site complet : PostgreSQL 16 et `postgresql-16-postgis-3` (paquets Ubuntu), puis `pnpm payload migrate && pnpm migrate:data && pnpm search:index && pnpm build`.
+- Suite : textes encore en français sur les pages anglaises et arabes ; mentions légales (identité de l’éditeur, Rad) ; 3 327 mosquées « nom à compléter » (Saïd) ; bloc lancement (pare-feu, `LAUNCHED`, sauvegarde quotidienne).
+
 # Reprise — 22 décembre 2026, soir (doublons, restauration)
 
 - Demande de Rad : deux corrections sur preview seulement, puis audit complet en lecture seule (rien d’autre avant sa validation du rapport).

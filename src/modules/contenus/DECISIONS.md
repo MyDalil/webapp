@@ -39,3 +39,4 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 ## 12 décembre 2026 — Parcours de lancement
 
 Corriger à l’affichage les formulations historiques du formulaire professionnel et de la newsletter. Aucune réécriture en base. À préserver lors de la prochaine édition des contenus.
+- 2026-12-22 — démarches sans étapes ni pièces (36) : 16 complétées depuis les pages actuelles du ministère de l’Intérieur (`officiel/data/etapes-20261222.json`, source datée sur chaque fiche) ; les 20 autres affichent un bouton vers la page officielle, jamais une liste inventée. Légalisation : trois fiches de la même démarche réunies en une, anciennes adresses redirigées.

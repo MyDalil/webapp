@@ -1,7 +1,7 @@
 import { categoryLabel, sectorTitle, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
-import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
+import { getPlaceCounts, listCard, searchPlaces } from '@/modules/annuaire'
 import { CategoryTiles, Directory } from '@/modules/annuaire/ui'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
@@ -45,7 +45,7 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
         <SponsoredList lang={lang} collection="places" wilaya={w ? w.code : null} where={{ category: { equals: category } }} />
       </section>
       <Directory
-        places={shown.places}
+        places={shown.places.map(listCard)}
         total={shown.total}
         sectors={[{ slug: s.slug, title: s.title, categories: s.categories }]}
         initialSector={s.slug}

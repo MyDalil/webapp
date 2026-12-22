@@ -10,7 +10,6 @@ export const SPECIAL_KINDS = [
   { label: 'Jours fériés', value: 'feries' },
   { label: 'Événements spéciaux', value: 'evenements' },
 ] as const
-export type SpecialKind = (typeof SPECIAL_KINDS)[number]['value']
 export type SpecialHour = { kind?: string | null; from?: string | null; to?: string | null; closed?: boolean | null; open?: string | null; close?: string | null }
 
 export const specialHoursField = (): Field => ({
@@ -40,8 +39,6 @@ export const specialHoursField = (): Field => ({
 
 const day = (v?: string | null) => (v ? String(v).slice(0, 10) : '')
 
-/** Jour (AAAA-MM-JJ) fermé par une période exceptionnelle « Fermé ». */
-export const closedOn = (list: SpecialHour[] | null | undefined, date: string) => (list ?? []).some((s) => s.closed && s.from && s.to && date >= day(s.from) && date <= day(s.to))
 
 const KIND_LABEL: Record<string, string> = Object.fromEntries(SPECIAL_KINDS.map((k) => [k.value, k.label]))
 const short = (v: string) => {
@@ -67,10 +64,3 @@ export const photosField = (): Field => ({ name: 'photos', type: 'upload', relat
 /** Critères Google Business Profile, appliqués à l’envoi. */
 export const PHOTO_RULES = { types: ['image/jpeg', 'image/png'], minBytes: 10 * 1024, maxBytes: 5 * 1024 * 1024, minSide: 250, recommended: 720, technicalMax: 20 } as const
 
-/** Erreur de photo (format, poids, dimensions) ou null. */
-export function photoRuleError(f: { type: string; size: number; width?: number; height?: number }): string | null {
-  if (!(PHOTO_RULES.types as readonly string[]).includes(f.type)) return 'Format JPG ou PNG.'
-  if (f.size < PHOTO_RULES.minBytes || f.size > PHOTO_RULES.maxBytes) return 'Taille entre 10 Ko et 5 Mo.'
-  if (f.width !== undefined && f.height !== undefined && (f.width < PHOTO_RULES.minSide || f.height < PHOTO_RULES.minSide)) return 'Résolution minimale 250 × 250 px.'
-  return null
-}

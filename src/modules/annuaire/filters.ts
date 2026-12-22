@@ -1,4 +1,4 @@
-import type { PlaceCard } from './queries'
+import type { ListCard } from './queries'
 
 /** Catégories du thème « Nature & Espaces » (menu Découvrir, carte Nature & Bien-être). */
 export const NATURE_CATEGORIES = ['Parcs naturels et réserves', 'Plages', 'Cascades, gorges et grottes', 'Lacs et oasis', 'Jardins'] as const
@@ -17,7 +17,7 @@ export type PlaceFilters = {
   criteria?: string[]
 }
 
-type Filterable = Pick<PlaceCard, 'name' | 'category' | 'city' | 'wilaya' | 'sector' | 'sectorTitle' | 'place' | 'status' | 'languages' | 'favorite' | 'verified'>
+type Filterable = Pick<ListCard, 'name' | 'category' | 'city' | 'wilaya' | 'sector' | 'sectorTitle' | 'place' | 'status' | 'languages' | 'favorite' | 'verified'>
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'-]/g, ' ').toLowerCase()
 
@@ -41,4 +41,4 @@ export function filterPlaces<T extends Filterable>(places: T[], f: PlaceFilters)
 }
 
 /** Critères vérifiés conformes sur au moins un lieu : les seuls qu’on propose comme filtre. */
-export const verifiedCriteria = (places: Pick<PlaceCard, 'verified'>[]) => [...new Set(places.flatMap((p) => p.verified))].sort((a, b) => a.localeCompare(b, 'fr'))
+export const verifiedCriteria = (places: Pick<ListCard, 'verified'>[]) => [...new Set(places.flatMap((p) => p.verified))].sort((a, b) => a.localeCompare(b, 'fr'))

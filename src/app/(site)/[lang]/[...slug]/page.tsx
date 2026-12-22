@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
 import { firstHeading, firstParagraph, getPage, ROUTES } from '@/modules/contenus'
 import { Tree } from '@/modules/contenus/ui'
 
-type Props = { params: Promise<{ slug: string[] }> }
+type Props = { params: Promise<{ slug: string[]; lang: string }> }
 
 const routeOf = (slug: string[]) => '/' + slug.map(decodeURIComponent).join('/')
 
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const route = routeOf((await params).slug)
   const heading = (firstHeading(page.content) ?? '').replace(/\s*[·|—–-]\s*DALIL\s*$/i, '').replace(/^\s*DALIL\s*[·|—–:-]\s*/i, '').trim()
   const fallback = route.split('/').filter(Boolean).pop()?.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) ?? null
-  return { title: heading && !/^dalil$/i.test(heading) ? heading : fallback ?? undefined, description: firstParagraph(page.content) ?? undefined }
+  const title = heading && !/^dalil$/i.test(heading) ? heading : fallback
+  return title ? ficheMetadata({ lang: asLang((await params).lang), path: route, title, description: factualDescription([firstParagraph(page.content)]), image: '/og.png' }) : {}
 }
 
 export default async function LegacyPage({ params }: Props) {

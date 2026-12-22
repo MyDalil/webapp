@@ -1,10 +1,7 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import { Legacy } from '@/modules/contenus/ui'
 
-export const metadata: Metadata = {
-  title: 'Contribuer',
-  description: 'Proposez un lieu, corrigez une information ou partagez un média. Chaque contribution est vérifiée avant publication.',
-}
+export const generateMetadata = pageMetadata('/proposer')
 
 export default function ProposerPage() {
   return (

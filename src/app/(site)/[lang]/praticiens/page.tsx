@@ -1,6 +1,6 @@
+import { pageMetadata } from '@/platform/seo/pages'
 import { unstable_cache } from 'next/cache'
 import { isLang, langPath } from '@/platform/i18n'
-import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
@@ -11,7 +11,7 @@ import { withSectionGate } from '@/platform/ui/SectionGate'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { tilePhoto } from '@/platform/referentiel/photos'
 
-export const metadata: Metadata = { title: 'Trouver un praticien', description: 'Trouvez un professionnel de santé près de vous : coordonnées, et rendez-vous en ligne chez les praticiens qui le proposent.' }
+export const generateMetadata = pageMetadata('/praticiens')
 export const dynamic = 'force-dynamic'
 
 type Q = { specialite?: string; wilaya?: string; mode?: string; langue?: string; q?: string }
