@@ -3,7 +3,7 @@
  * ce que le site devient, quoi faire. Écrit pour Saïd ou Rad, sans une ligne de code. Testé.
  */
 const SPECIFIC: Record<string, string> = {
-  sauvegarde: 'La copie de secours de cette nuit n’est pas faite. Le site marche normalement. Les copies des 7 derniers jours restent disponibles.',
+  sauvegarde: 'La copie de secours de la semaine n’est pas faite. Le site marche normalement. Les copies précédentes restent disponibles.',
   'rappels-rendez-vous': 'Des rappels de rendez-vous ne sont peut-être pas partis. Le site marche normalement.',
   abonnements: 'Des fins d’abonnement ne sont peut-être pas appliquées. Le site marche normalement.',
   'sponsorisations-expirees': 'Des fins de mise en avant ne sont peut-être pas appliquées. Le site marche normalement.',

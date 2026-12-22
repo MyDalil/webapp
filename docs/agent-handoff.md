@@ -1,3 +1,11 @@
+# Reprise — 22 décembre 2026 (IA du bot, sauvegarde, contrôle)
+
+- Demande de Rad : « corrige tous les points » + pas de sauvegarde quotidienne avant le lancement. Branche `bot/ia-sauvegarde-controle` (base preview acd5a31).
+- Code : `platform/ai/claude.ts` (relais gratuit), `platform/backup/` (rythme hebdomadaire, cases tournantes), `taches.ts`, `.github/workflows/deploiement.yml` et `.github/scripts/controle-deploiement.mjs`.
+- Vercel : `BACKUP_SECRET` créée (production). Ancienne équipe `soualjawab1-6994` : abonnement Pro annulé ; Vercel refuse de supprimer la dernière équipe gratuite d’un compte, elle reste vide.
+- Preview : au plus une mise en ligne d’ici le 1er janvier (transfert Neon de `dalil-db` : 3,9 Go sur 5).
+- Attend Rad : contrôle visuel de #159, #160, #171 et #179 sur preview avant `main`.
+
 # Reprise — 19 décembre 2026 (fiches propres, audit Muse)
 
 - Demande de Rad : « corrige tout ce qu’on s’est dit » (audit public Muse + constats du 19 déc.). Branche `claude/fiches-propres` (base preview 0776e17).

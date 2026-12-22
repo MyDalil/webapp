@@ -11,7 +11,7 @@ export const daysLeft = (deletedAt: string | Date, now = new Date()) =>
 export const trashCollections = (payload: Payload) =>
   (payload.config.collections as unknown as Array<{ slug: string; trash?: boolean }>).filter((c) => c.trash).map((c) => c.slug)
 
-/** Suppression définitive des fiches mises de côté depuis plus de 30 jours. La sauvegarde quotidienne garde la trace. */
+/** Suppression définitive des fiches mises de côté depuis plus de 30 jours. Les sauvegardes gardent la trace. */
 export async function purgeTrash(payload: Payload, now = new Date()) {
   const out: Record<string, number> = {}
   for (const slug of trashCollections(payload)) {
