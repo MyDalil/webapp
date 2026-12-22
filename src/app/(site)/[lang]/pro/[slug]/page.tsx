@@ -42,7 +42,7 @@ export default async function ProShort({ params }: Props) {
       {p.intro && <p className="auth-lead">{p.intro}</p>}
       <div className="button-row">
         {p.phone && (
-          <a className="button primary" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
+          <a className="button primary" href={`tel:${dialNumber(p.phone) ?? ''}`} dir="ltr">
             {p.phone}
           </a>
         )}

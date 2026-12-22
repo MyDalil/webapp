@@ -1,6 +1,7 @@
 import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang, langPath } from '@/platform/i18n'
+import { dialNumber, shortNumber } from '@/platform/phone'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -97,7 +98,7 @@ export default async function PlacePage({ params }: Props) {
   // Règle Doctolib (11 déc. 2026) : un établissement inscrit sur DALIL n’affiche plus ses numéros ; les échanges restent dans DALIL (numéros gardés en base).
   const joined = Boolean(p.owner)
   const contacts = [
-    !joined && p.phone && { label: p.phone, href: `tel:${p.phone.replace(/\s/g, '')}`, kind: 'Téléphone' },
+    !joined && p.phone && dialNumber(p.phone) && { label: shortNumber(p.phone), href: `tel:${dialNumber(p.phone)}`, kind: 'Téléphone' },
     !joined && p.whatsapp && { label: p.whatsapp, href: `https://wa.me/${p.whatsapp.replace(/\D/g, '')}`, kind: 'WhatsApp' },
     p.email && { label: p.email, href: `mailto:${p.email}`, kind: 'Email' },
     p.website && { label: p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), href: link(p.website), kind: 'Site' },

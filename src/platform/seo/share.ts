@@ -38,8 +38,8 @@ export type ContactAction = { kind: 'call' | 'whatsapp' | 'directions'; label: s
 export function contactActions(f: { phone?: string | null; whatsapp?: string | null; directions?: string | null }, lang: Lang = 'fr'): ContactAction[] {
   const L = (k: keyof typeof ACTION_LABELS) => ACTION_LABELS[k][lang]
   const out: ContactAction[] = []
-  const tel = f.phone?.replace(/[^\d+]/g, '')
-  if (tel && tel.replace(/\D/g, '').length >= 6) out.push({ kind: 'call', label: L('call'), href: `tel:${tel}`, external: false })
+  const tel = dialNumber(f.phone)
+  if (tel) out.push({ kind: 'call', label: L('call'), href: `tel:${tel}`, external: false })
   const wa = waNumber(f.whatsapp)
   if (wa) out.push({ kind: 'whatsapp', label: L('whatsapp'), href: `https://wa.me/${wa}`, external: true })
   if (f.directions) out.push({ kind: 'directions', label: L('directions'), href: f.directions, external: true })

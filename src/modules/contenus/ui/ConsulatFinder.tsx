@@ -51,7 +51,7 @@ export function ConsulatFinder({ reps }: { reps: Rep[] }) {
                     </a>
                   )}
                   {r.phone && (
-                    <a className="sr-pill" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>
+                    <a className="sr-pill" href={`tel:${dialNumber(r.phone) ?? ''}`}>
                       <IconLabel label={r.phone} icon="phone" />
                     </a>
                   )}
