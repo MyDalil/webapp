@@ -44,9 +44,11 @@ export const BACKUP_EVERY_DAYS = 7
 export const FULL_EVERY_DAYS = 28
 
 /** Décide si la sauvegarde est utile (testé). */
-export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; now?: Date }): { utile: boolean; raison: string } {
+export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; cle?: string | null; cleCourante?: string; now?: Date }): { utile: boolean; raison: string } {
   const now = p.now ?? new Date()
   if (!p.precedente || !p.derniereComplete) return { utile: true, raison: 'première sauvegarde suivie' }
+  // Clé changée : l’ancienne copie ne s’ouvre plus avec la clé d’aujourd’hui, une copie neuve est nécessaire (22 déc. 2026).
+  if (p.cleCourante && p.cle !== p.cleCourante) return { utile: true, raison: 'nouvelle clé' }
   if (p.moisEcrit !== p.moisCourant) return { utile: true, raison: 'copie du mois' }
   if (now.getTime() - Date.parse(p.derniereComplete) >= FULL_EVERY_DAYS * 864e5 - 3 * 3600e3) return { utile: true, raison: 'copie de sûreté' }
   if (p.empreinte !== p.precedente) return { utile: true, raison: 'contenu modifié' }

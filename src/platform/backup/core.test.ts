@@ -62,6 +62,10 @@ describe('backupNeeded (21 déc. 2026 : pas de relecture sans changement)', () =
     expect(backupNeeded({ ...base, derniereComplete: '2026-11-23T02:00:00Z' }).raison).toBe('copie de sûreté')
   })
   it('fait la copie du mois', () => expect(backupNeeded({ ...base, moisCourant: '2027-01' }).raison).toBe('copie du mois'))
+  it('refait une copie quand la clé a changé', () => {
+    expect(backupNeeded({ ...base, cle: 'x', cleCourante: 'y' }).raison).toBe('nouvelle clé')
+    expect(backupNeeded({ ...base, cle: 'y', cleCourante: 'y' }).utile).toBe(false)
+  })
   it('sauvegarde la première fois', () => expect(backupNeeded({ ...base, precedente: null }).utile).toBe(true))
 
   // Décision de Rad (22 déc. 2026) : copie hebdomadaire seulement avant le lancement. `LAUNCHED = true` fait échouer ce
