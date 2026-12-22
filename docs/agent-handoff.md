@@ -1,3 +1,10 @@
+# Reprise — 22 décembre 2026, soir (doublons, restauration)
+
+- Demande de Rad : deux corrections sur preview seulement, puis audit complet en lecture seule (rien d’autre avant sa validation du rapport).
+- Branche `bot/restauration-et-doublons` (PR #185, base preview a6d3d69) : `keptPlaceSlug` (redirection 308 d’un doublon vers la fiche gardée, jamais pour une mosquée « nom à compléter ») ; restauration : `dalil_deferred_data` vidée dans la même transaction.
+- Vérifié : `pnpm check`, 884 tests ; CI : sauvegarde puis restauration sur base neuve, 0 import en attente.
+- Attend Rad : contrôle visuel de #159, #160, #171, #179 sur preview, preuve de la sauvegarde de la nuit, puis son « ok » pour `main`.
+
 # Reprise — 22 décembre 2026 (IA du bot, sauvegarde, contrôle)
 
 - Demande de Rad : « corrige tous les points » + pas de sauvegarde quotidienne avant le lancement. Branche `bot/ia-sauvegarde-controle` (base preview acd5a31).

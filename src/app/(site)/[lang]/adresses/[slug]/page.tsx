@@ -1,10 +1,10 @@
 import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
-import { isLang } from '@/platform/i18n'
+import { isLang, langPath } from '@/platform/i18n'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { placeGate } from '@/platform/ui/SectionGate'
 import { categoryPhoto, directionsUrl, factsOf, formatDate, knownCityPhoto, nearbyCards, presentIntro } from '@/modules/annuaire'
 import { languageLabel } from '@/platform/referentiel/languages'
@@ -22,7 +22,7 @@ import { breadcrumbJsonLd, placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { placeClaimLabel } from '@/platform/seo/claim'
 import { thumbHashDataUrl } from '@/platform/storage/thumbhash'
-import { galleryOf, getPlace, position, sectorTitle, wilayaName } from '@/modules/annuaire'
+import { galleryOf, getPlace, keptPlaceSlug, position, sectorTitle, wilayaName } from '@/modules/annuaire'
 
 type Props = { params: Promise<{ slug: string; lang: string }> }
 
@@ -66,7 +66,12 @@ const meters = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m
 export default async function PlacePage({ params }: Props) {
   const { slug, lang } = await params
   const p = await getPlace(slug, isLang(lang) ? lang : undefined)
-  if (!p) notFound()
+  if (!p) {
+    // Doublon mis de côté : l’ancienne adresse mène à la fiche gardée.
+    const kept = await keptPlaceSlug(slug)
+    if (kept) permanentRedirect(langPath(asLang(lang), `/adresses/${kept}`))
+    notFound()
+  }
   const off = await placeGate(`/adresses/${slug}`, lang, { sector: p.sector, category: p.category })
   if (off) return off
   const status = p.verification ?? 'spotted'

@@ -129,3 +129,5 @@ En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résulta
 - **Vitrine des wilayas** : lieu des secteurs `VISIT_SECTORS` seulement (jamais une administration) ; toutes les wilayas qui ont des lieux (avant : 53 sur 69) ; sans photo, fond vert DALIL (`.city-tile-img.is-plain`).
 - **Fiche** : « Fiche gérée par l’établissement » quand elle est revendiquée.
 - **Non traité, décision de Rad ou Saïd** : 3 327 mosquées « nom à compléter » (import voulu en octobre, Vie musulmane = Saïd).
+
+- 2026-12-22 — **Doublon mis de côté : redirection permanente** vers la fiche gardée (`keptPlaceSlug`, note `Doublon mis de côté`), au lieu de « page introuvable ». Raison : les liens existants et leur poids chez Google sont gardés. Compte exact : 58 fiches (et non 62), dont une dizaine de vrais doublons ; les autres sont des mosquées « nom à compléter » très proches, à trancher.

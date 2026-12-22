@@ -7,6 +7,7 @@ import { draftMode } from 'next/headers'
 import type { Media, Place } from '@/payload-types'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { RESULT_LABEL, STATUS_LABEL } from '@/modules/confiance'
+import { keptSlug } from './duplicates'
 import { categoryPhoto } from './listings'
 import { coverCredit, coverOf, external, mediaUrl, sized } from './photos'
 import { localize } from '@/platform/i18n/content'
@@ -198,6 +199,28 @@ export async function getPublishedPlace(slug: string, lang?: 'fr' | 'en' | 'ar',
   const payload = await client()
   const { docs } = await payload.find({ collection: 'places', where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] }, depth, limit: 1, overrideAccess: false })
   return localize(docs[0] ?? null, 'places', lang, payload)
+}
+
+/**
+ * Fiche gardée à la place d’un doublon mis de côté (22 déc. 2026) : son ancienne adresse redirige au lieu de répondre
+ * « page introuvable ». Une fiche gardée peut avoir été mise de côté à son tour : on suit la chaîne (5 étapes au plus).
+ */
+export async function keptPlaceSlug(slug: string): Promise<string | null> {
+  const payload = await client()
+  const seen = new Set<string>()
+  let current = slug
+  while (seen.size < 5 && !seen.has(current)) {
+    seen.add(current)
+    const { docs } = await payload.find({ collection: 'places', where: { slug: { equals: current } }, select: { slug: true, name: true, source: { notes: true }, _status: true }, depth: 0, limit: 1, overrideAccess: true })
+    const doc = docs[0]
+    if (!doc) return null
+    if (doc._status === 'published') return current === slug ? null : current
+    // Mosquée « nom à compléter » : rien ne prouve que c’est le même lieu, donc pas de redirection.
+    const next = /nom à compléter/.test(doc.name) ? null : keptSlug(doc.source?.notes)
+    if (!next) return null
+    current = next
+  }
+  return null
 }
 
 /** Adresse de page d’une wilaya : /villes/alger, /villes/bejaia… */
