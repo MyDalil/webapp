@@ -4,14 +4,14 @@ import { SITE } from '@/platform/site'
 /**
  * Données signées des boutons Telegram (callback_data, 64 octets maximum) et WhatsApp (id de bouton « reply »).
  * Format : `<op>.<ref>.<horodatage>.<signature>` — op = une lettre (p publier, c corriger, r rejeter, t publier sur le canal,
- * x confirmer une action d’administration), ref = identifiant d’action (UUID) ou référence courte,
+ * x confirmer une action d’administration, v vote du test de voix), ref = identifiant d’action (UUID) ou référence courte,
  * horodatage = secondes Unix en base 36 (validité 7 jours), signature = HMAC-SHA256 tronqué (16 caractères base64url).
  * Usage unique : la signature sert de clé d’anti-rejeu (vérifiée par le cœur de la télécommande).
  * Secret : REMOTE_SIGNING_SECRET (32 caractères au moins) ; en production (VERCEL_ENV=production) il est obligatoire,
  * sans repli sur PAYLOAD_SECRET : sans lui, aucun bouton (null) et une alerte. En preview et en local, repli sur PAYLOAD_SECRET.
  */
-export type CallbackOp = 'p' | 'c' | 'r' | 't' | 'x'
-const OPS: readonly string[] = ['p', 'c', 'r', 't', 'x']
+export type CallbackOp = 'p' | 'c' | 'r' | 't' | 'x' | 'v'
+const OPS: readonly string[] = ['p', 'c', 'r', 't', 'x', 'v']
 const REF = /^[A-Za-z0-9-]{1,40}$/
 export const CALLBACK_MAX = 64
 /** Validité d’un bouton : 7 jours. */

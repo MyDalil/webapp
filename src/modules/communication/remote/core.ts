@@ -18,7 +18,9 @@ import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
 import { chooseModel, monthSpentMicros, teamAiCall } from '@/platform/ai'
 import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, photoIntent, resolveAction, textInput } from './parse'
-import type { SessionStore } from './sessions'
+import { corrigeDictee, villeEntendue } from '@/platform/referentiel/voix'
+import { payloadSessions, type SessionStore } from './sessions'
+import { commandeVoix, vocalTest, voteVoix } from './voix'
 import { understand } from './understand'
 import { visitor } from './visitor'
 
@@ -154,17 +156,26 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
     }
   }
 
-  if (msg.callback) return onClick(payload, msg, principal, user, deps, ctx, reply)
+  const voix = () => ({ sessions: deps.sessions ?? payloadSessions(payload), channel: msg.channel, chatId: msg.chatId, send: reply })
+  if (msg.callback) {
+    const vote = readCallback(msg.callback)
+    if (vote.ok && vote.op === 'v') return voteVoix(voix(), vote.ref)
+    return onClick(payload, msg, principal, user, deps, ctx, reply)
+  }
 
   // Vocal → texte, puis traitement comme un message écrit.
   let text = msg.text?.trim() ?? ''
   if (msg.voice) {
     if (!transcriptionConfigured()) return reply('Vocal non disponible, écrivez votre message.')
+    const essai = await vocalTest(voix(), msg.voice)
+    if (essai !== null) return essai
     const audio = await msg.voice.load()
     const heard = audio ? await transcribe(audio.bytes, audio.mime) : null
     if (!heard) return reply('Vocal non compris, écrivez votre message.')
-    text = heard
-    if (principal.kind === 'staff') await out.send(`Compris : « ${heard.slice(0, 500)} »`)
+    // « à Saïda, non, à Sétif » : seule la correction reste ; la ville est redite à part pour être vérifiée d’un coup d’œil.
+    text = corrigeDictee(heard).texte
+    const ville = villeEntendue(text)
+    if (principal.kind === 'staff') await out.send(`Compris : « ${text.slice(0, 500)} »${ville ? `\nVille : ${ville.nom}` : ''}`)
   }
 
   if (msg.photo) {
@@ -181,6 +192,7 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
     case 'start':
     case 'aide': return reply(`Salam ${principal.name}.\n${AIDE_EQUIPE}`)
     case 'erreur': return reply(cmd.message)
+    case 'voix': return commandeVoix(voix(), cmd.args)
     case 'action': {
       const a = resolveAction(actions(), COMMAND_ACTIONS[cmd.cmd])
       if (!a) return reply(`Action « ${cmd.cmd} » indisponible pour votre compte.`)
@@ -542,6 +554,7 @@ export type SignedResult = { ok: boolean; text: string; buttons?: Button[][]; fo
 export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { ok: true }>, principal: Extract<Principal, { kind: 'staff' }>, user: UserRow, deps: RemoteDeps, channel: Channel): Promise<SignedResult> {
   const ctx = (): ActionContext => ({ principal, channel, actionId: deps.newActionId(), lang: 'fr', confirmed: true })
   if ((cb.op === 'p' || cb.op === 't' || cb.op === 'x') && !isPublisher(principal)) return { ok: false, text: 'Réservé aux comptes patron et admin.' }
+  if (cb.op === 'v') return { ok: false, text: 'Vote possible dans la conversation du bot seulement.' }
   if (cb.op === 'c') return { ok: false, text: `Correction : /corriger ${cb.ref} votre correction` }
   // Publier : la fiche ne doit pas avoir changé depuis l’émission du bouton.
   const confirmed = cb.op === 'x' ? readConfirmRef(cb.ref) : null
