@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { dialNumber } from '@/platform/phone'
 import Link from '@/platform/ui/Link'
 import { proPage } from '@/modules/pros'
 import { partnerBadge, proText as t, shortLink } from '@/modules/pros/ui'

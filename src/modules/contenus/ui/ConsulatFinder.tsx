@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { dialNumber } from '@/platform/phone'
 import { Icon, IconLabel } from '@/platform/ui/Icon'
 import { MicButton } from '@/platform/ui/MicButton'
 

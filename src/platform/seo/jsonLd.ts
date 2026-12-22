@@ -3,6 +3,7 @@
  * Fonctions pures : elles reçoivent des valeurs déjà lues et n’émettent qu’un champ présent (règle 3 : rien d’inventé).
  * Jamais d’AggregateRating sans vrais avis publiés.
  */
+import { dialNumber } from '@/platform/phone'
 
 export type Json = Record<string, unknown>
 export type Crumb = { name: string; url: string }

@@ -1,5 +1,6 @@
 /** Partage et contact « zéro friction » des fiches : fonctions pures (testées), utilisées par la barre d’actions. */
 
+import { dialNumber } from '@/platform/phone'
 import type { Lang } from '@/platform/i18n'
 
 /** Message pré-rempli du partage par WhatsApp, dans la langue de la page (le nom n’est jamais traduit). */
