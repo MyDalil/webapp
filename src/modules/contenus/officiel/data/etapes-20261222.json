@@ -1,0 +1,254 @@
+{
+ "carte-nationale-identite-biometrique": {
+  "source": {
+   "url": "https://interieur.gov.dz/2023/10/19/la-carte-nationale-didentite-3/",
+   "title": "Ministère de l’Intérieur — La carte nationale d’identité"
+  },
+  "steps": [
+   "En cas de perte, de vol ou de carte abîmée : faites d’abord la déclaration au service de sécurité le plus proche (à l’étranger : au consulat).",
+   "Préparez le dossier.",
+   "Déposez-le dans une commune de votre wilaya de résidence. À l’étranger : au consulat.",
+   "Retirez la carte vous-même.",
+   "Renouvellement : demandez-le pendant les trois mois qui précèdent l’expiration, après un changement d’état civil, ou à 19 ans."
+  ],
+  "documents": [
+   "Formulaire rempli et signé (par le tuteur légal pour un mineur).",
+   "Certificat de résidence en cours de validité (à l’étranger : carte d’immatriculation consulaire).",
+   "Certificat de nationalité algérienne, si vous n’avez ni carte d’identité ni passeport biométrique.",
+   "Deux photos d’identité en couleur, récentes et identiques, sur fond blanc.",
+   "Renouvellement : l’ancienne carte, ou la déclaration de perte ou de vol, et une photo récente."
+  ],
+  "where": "Une commune de la wilaya de résidence ; à l’étranger, le consulat"
+ },
+ "passeport-urgence": {
+  "source": {
+   "url": "https://interieur.gov.dz/2023/11/19/passeport-durgence/",
+   "title": "Ministère de l’Intérieur — Passeport d’urgence"
+  },
+  "steps": [
+   "Préparez le dossier, avec la preuve de l’urgence.",
+   "Remplissez et signez le formulaire (le tuteur légal signe pour un mineur). Le demandeur y pose l’empreinte de l’index gauche.",
+   "Déposez le dossier au consulat ou à l’ambassade ; en Algérie, au service habilité du ministère des Affaires étrangères."
+  ],
+  "documents": [
+   "Formulaire signé, avec l’empreinte de l’index gauche.",
+   "Document qui justifie la demande.",
+   "Deux photos d’identité en couleur, récentes et identiques.",
+   "Quittance fiscale."
+  ],
+  "where": "Consulat ou ambassade d’Algérie ; en Algérie, service habilité du ministère des Affaires étrangères"
+ },
+ "declaration-deces": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/etat-civil/?id=117",
+   "title": "Ministère de l’Intérieur — État civil"
+  },
+  "steps": [
+   "Faites constater le décès par un médecin (ou par un officier de police).",
+   "Déclarez le décès à l’état civil dans les 24 heures. Wilayas du Sud : 20 jours.",
+   "Délai dépassé : adressez-vous à l’autorité judiciaire compétente pour faire inscrire le décès."
+  ],
+  "documents": [
+   "Certificat de décès établi par un médecin ou par un officier de police.",
+   "Livret de famille.",
+   "Extrait de naissance du défunt, si besoin."
+  ],
+  "where": "État civil de la commune du décès",
+  "delay": "Déclaration sous 24 heures ; 20 jours dans les wilayas du Sud"
+ },
+ "livret-de-famille": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/etat-civil/?id=117",
+   "title": "Ministère de l’Intérieur — État civil"
+  },
+  "steps": [
+   "Le livret est remis aux époux par l’officier d’état civil, après la célébration ou la transcription du mariage.",
+   "Enfant né dans une autre commune : allez à la commune de naissance pour le faire inscrire sur le livret."
+  ],
+  "where": "Commune du mariage"
+ },
+ "fiche-familiale-etat-civil": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/etat-civil/?id=117",
+   "title": "Ministère de l’Intérieur — État civil"
+  },
+  "steps": [
+   "Allez à l’état civil de n’importe quelle commune ou annexe administrative, avec le livret de famille.",
+   "La fiche est remise tout de suite."
+  ],
+  "documents": [
+   "Livret de famille."
+  ],
+  "where": "N’importe quelle commune ou annexe administrative",
+  "delay": "Immédiat"
+ },
+ "certificat-fiche-residence": {
+  "source": {
+   "url": "https://interieur.gov.dz/2025/03/16/6262/",
+   "title": "Ministère de l’Intérieur — Le certificat et fiche de résidence"
+  },
+  "steps": [
+   "Allez à la commune où vous habitez, avec un justificatif de domicile : dernière quittance Sonelgaz, eau ou téléphone, carte d’électeur ou certificat d’hébergement.",
+   "Le service de l’état civil remplit la fiche. Si vous êtes hébergé, la personne qui vous héberge la signe aussi."
+  ],
+  "where": "Commune de résidence"
+ },
+ "immatriculation-vehicule": {
+  "source": {
+   "url": "https://interieur.gov.dz/2025/03/17/carte-dimmatriculation-des-vehicules/",
+   "title": "Ministère de l’Intérieur — Immatriculation de véhicules"
+  },
+  "steps": [
+   "Repérez votre cas (véhicule neuf, importé, acheté aux enchères, venu d’une autre wilaya) : les pièces changent selon le cas. La page officielle en donne la liste.",
+   "Déposez le dossier à la commune où habite le propriétaire du véhicule.",
+   "Retirez la carte au même endroit : le propriétaire signe le registre et y pose son empreinte."
+  ],
+  "documents": [
+   "Demande d’immatriculation (formulaire), dans tous les cas.",
+   "Fiche de contrôle, si le véhicule vient d’une autre wilaya.",
+   "Pièces propres à votre cas : voir la page officielle."
+  ],
+  "where": "Commune de résidence du propriétaire"
+ },
+ "prolongation-visa-sejour": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/prolongation-de-visa-ou-de-sejour-sur-le-territoire-national/",
+   "title": "Ministère de l’Intérieur — Prolongation de visa ou de séjour"
+  },
+  "steps": [
+   "Présentez-vous au moins dix jours avant la fin de votre séjour autorisé.",
+   "Déposez le dossier à la wilaya où vous habitez, au service de la réglementation et des affaires générales."
+  ],
+  "documents": [
+   "Formulaire de demande.",
+   "Passeport (ou document de voyage reconnu) valable plus de six mois.",
+   "Trois photos d’identité récentes.",
+   "Document qui justifie la demande."
+  ],
+  "where": "Wilaya de résidence, service de la réglementation et des affaires générales",
+  "delay": "Demande dix jours avant l’expiration"
+ },
+ "carte-resident-etranger": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/carte-de-resident-etranger/",
+   "title": "Ministère de l’Intérieur — Carte de résident étranger"
+  },
+  "steps": [
+   "Retirez le formulaire au commissariat ou à la wilaya de votre résidence, ou téléchargez-le sur le site du ministère.",
+   "Joignez les pièces demandées."
+  ],
+  "documents": [
+   "Formulaire rempli.",
+   "Acte de naissance.",
+   "Cinq photos d’identité récentes et identiques.",
+   "Timbre fiscal.",
+   "Certificats médicaux : médecine générale et phtisiologie.",
+   "Copie du passeport en cours de validité, avec le visa d’entrée s’il y en a un.",
+   "Contrat de location d’un logement."
+  ],
+  "where": "Commissariat de police ou wilaya de résidence"
+ },
+ "visa-regularisation": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/visa-de-regularisation/",
+   "title": "Ministère de l’Intérieur — Visa de régularisation"
+  },
+  "steps": [
+   "Présentez-vous à la police des frontières compétente.",
+   "Remplissez le formulaire remis sur place, ou téléchargé sur le site du ministère."
+  ],
+  "documents": [
+   "Formulaire de demande.",
+   "Passeport (ou document de voyage reconnu) valable plus de six mois.",
+   "Document qui justifie l’entrée : invitation officielle, rendez-vous médical…",
+   "Preuve de moyens suffisants pour la durée du séjour."
+  ],
+  "where": "Police des frontières"
+ },
+ "creer-association": {
+  "source": {
+   "url": "https://interieur.gov.dz/2023/12/12/procedure-de-creation-dassociation/",
+   "title": "Ministère de l’Intérieur — Création d’association"
+  },
+  "steps": [
+   "Réunissez les membres fondateurs en assemblée générale constitutive : 10 pour une association communale ; 15, venus de deux communes au moins, pour une association de wilaya ; 25, venus de 12 wilayas au moins, pour une association nationale.",
+   "Faites constater l’assemblée par un huissier de justice : il certifie l’adoption des statuts et l’élection de l’organe exécutif.",
+   "Le président (ou son représentant) dépose le dossier : à la commune, à la wilaya, ou au ministère de l’Intérieur selon le type d’association.",
+   "L’administration vérifie les pièces devant vous et remet un récépissé de dépôt."
+  ],
+  "documents": [
+   "Statuts de l’association.",
+   "Procès-verbal d’huissier de l’assemblée générale constitutive.",
+   "Autres pièces du dossier : voir la page officielle."
+  ],
+  "where": "Commune, wilaya ou ministère de l’Intérieur, selon le type d’association"
+ },
+ "logement-lpa": {
+  "source": {
+   "url": "https://interieur.gov.dz/2025/01/19/programme-lpa-nouvelle-formule/",
+   "title": "Ministère de l’Intérieur — Programme LPA, nouvelle formule"
+  },
+  "steps": [
+   "Vérifiez vos revenus : six fois le salaire minimum (SNMG) au plus, revenu du conjoint compris.",
+   "Vérifiez que vous n’avez ni logement, ni terrain à bâtir, et que vous n’avez pas déjà reçu un logement ou une aide publique.",
+   "Préparez le dossier de demande d’aide."
+  ],
+  "documents": [
+   "Copie de la carte nationale d’identité en cours de validité.",
+   "Marié : fiche familiale d’état civil.",
+   "Non marié : certificat de célibat de moins de six mois.",
+   "Autres pièces : voir la page officielle."
+  ]
+ },
+ "logement-rural": {
+  "source": {
+   "url": "https://interieur.gov.dz/2025/01/15/logement-rural/",
+   "title": "Ministère de l’Intérieur — Logement rural"
+  },
+  "steps": [
+   "Vérifiez que vous n’avez pas déjà reçu un logement public ou une aide de l’État pour acheter, construire ou aménager un logement.",
+   "Préparez le dossier, avec la preuve que vous disposez d’un terrain.",
+   "L’aide est versée en plusieurs tranches : voir les montants sur la page officielle."
+  ],
+  "documents": [
+   "Justificatifs de revenus (et ceux du conjoint s’il travaille).",
+   "Certificat de résidence.",
+   "Document qui prouve la possession d’un terrain à bâtir.",
+   "Autres pièces : voir la page officielle."
+  ]
+ },
+ "logement-public-locatif": {
+  "source": {
+   "url": "https://interieur.gov.dz/2025/01/19/logement-public-locatif-lpl/",
+   "title": "Ministère de l’Intérieur — Logement public locatif (LPL)"
+  },
+  "steps": [
+   "Vérifiez que vous n’avez ni logement, ni terrain à bâtir, et que vous n’avez jamais reçu de logement public.",
+   "Remplissez la demande sur le modèle officiel.",
+   "Joignez la fiche familiale (si vous êtes marié), un justificatif de résidence et un relevé de revenus ou une attestation de non-revenu."
+  ]
+ },
+ "apostille-documents": {
+  "source": {
+   "url": "https://interieur.gov.dz/2026/07/07/contenu-informationnel-relatif-au-dispositif-dapostille-destine-aux-citoyens/",
+   "title": "Ministère de l’Intérieur — Apostille, information aux citoyens"
+  },
+  "steps": [
+   "Adressez-vous à l’autorité qui délivre l’apostille, comme la daïra du chef-lieu de wilaya : on y crée votre compte.",
+   "Prenez le rendez-vous proposé.",
+   "Présentez le document à apostiller."
+  ],
+  "where": "Autorité compétente, comme la daïra du chef-lieu de wilaya"
+ },
+ "permis-inhumation": {
+  "source": {
+   "url": "https://interieur.gov.dz/2024/02/29/inhumation-des-defunts-algeriens/",
+   "title": "Ministère de l’Intérieur — Inhumation des défunts algériens"
+  },
+  "steps": [
+   "Demandez le permis à la commune du décès : le président de l’APC le délivre. Il permet aussi le transfert du corps dans la même wilaya.",
+   "Décès à l’étranger : le consulat délivre d’abord le permis de rapatriement du corps."
+  ],
+  "where": "Commune du décès (président de l’APC)"
+ }
+}
