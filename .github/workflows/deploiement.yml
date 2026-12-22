@@ -1,5 +1,6 @@
 name: Contrôle du déploiement
-# Après chaque déploiement Vercel réussi : six lectures sur l’adresse publique, en quelques secondes.
+# Après chaque mise en ligne réussie du vrai site : six lectures sur www.mydalil.com, en quelques secondes.
+# Preview n’est pas contrôlé ici : toutes ses adresses demandent la connexion Vercel ; la CI la couvre avant la fusion.
 # 22 déc. 2026 (demande de Rad : pas de contrôle inutile) : remplace les 158 parcours joués dans un navigateur sur le site
 # en ligne. Ils étaient toujours rouges (pare-feu anti-robots : 429 ; connexion Vercel sur les adresses *.vercel.app) et
 # lisaient la base pour rien. Les mêmes parcours sont joués par la CI, sur une base neuve, avant chaque fusion.
@@ -14,7 +15,7 @@ permissions:
 jobs:
   controle:
     name: Parcours sur le déploiement
-    if: github.event_name == 'pull_request' || github.event.deployment_status.state == 'success'
+    if: github.event_name == 'pull_request' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -22,12 +23,5 @@ jobs:
         with:
           ref: ${{ github.event.deployment.sha || github.sha }}
           sparse-checkout: .github/scripts
-      - name: Six lectures sur l’adresse publique
-        env:
-          PRODUCTION: ${{ (github.event_name == 'pull_request' || github.event.deployment.environment == 'Production') && '1' || '' }}
-        run: |
-          if [ "$PRODUCTION" = "1" ]; then
-            node .github/scripts/controle-deploiement.mjs https://www.mydalil.com production
-          else
-            node .github/scripts/controle-deploiement.mjs https://preview.mydalil.com
-          fi
+      - name: Six lectures sur le site en ligne
+        run: node .github/scripts/controle-deploiement.mjs https://www.mydalil.com production
