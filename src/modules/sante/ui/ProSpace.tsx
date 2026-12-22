@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AppointmentList } from './MyAppointments'
@@ -25,6 +26,7 @@ async function save(body: unknown) {
 
 /** Espace praticien : création de la fiche, horaires, congés et agenda des rendez-vous. */
 export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[] }) {
+  const tx = useTx()
   const [data, setData] = useState<{ practitioner: P | null; agenda: never[]; calendar: Calendar | null } | null>(null)
   const [tab, setTab] = useState<'agenda' | 'horaires' | 'fiche'>('agenda')
   const [msg, setMsg] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
@@ -35,7 +37,7 @@ export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[
   useEffect(() => {
     load()
   }, [])
-  if (!data) return <p className="muted-line">Chargement…</p>
+  if (!data) return <p className="muted-line">{tx('Chargement…')}</p>
   const pr = data.practitioner
 
   const onSave = async (body: unknown) => {
@@ -49,9 +51,9 @@ export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[
   if (!pr)
     return (
       <section className="account-block">
-        <h2>Créer votre fiche praticien</h2>
-        <p>Votre fiche sera publiée après vérification de votre identité et de votre droit d’exercer par l’équipe DALIL. La vérification ne dépend d’aucun abonnement.</p>
-        {msg && <p className={`auth-msg ${msg.type}`}>{msg.text}</p>}
+        <h2>{tx('Créer votre fiche praticien')}</h2>
+        <p>{tx('Votre fiche sera publiée après vérification de votre identité et de votre droit d’exercer par l’équipe DALIL. La vérification ne dépend d’aucun abonnement.')}</p>
+        {msg && <p className={`auth-msg ${msg.type}`}>{tx(msg.text)}</p>}
         <ProfileForm initial={{}} wilayas={wilayas} creating onSubmit={onSave} />
       </section>
     )
@@ -59,11 +61,11 @@ export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[
   return (
     <>
       <div className={`pro-status pro-${pr.status}`}>
-        <b>Votre fiche</b>
+        <b>{tx('Votre fiche')}</b>
         <span>{STATUS[pr.status ?? 'pending']}</span>
         {pr.status === 'published' && pr.slug && (
           <Link href={`/praticiens/${pr.slug}`} className="auth-link">
-            Voir ma page publique
+            {tx('Voir ma page publique')}
           </Link>
         )}
       </div>
@@ -76,14 +78,14 @@ export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[
           ] as const
         ).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-            {l}
+            {tx(l)}
           </button>
         ))}
       </div>
-      {msg && <p className={`auth-msg ${msg.type}`}>{msg.text}</p>}
+      {msg && <p className={`auth-msg ${msg.type}`}>{tx(msg.text)}</p>}
       {tab === 'agenda' && (
         <section className="account-block">
-          <h2>Rendez-vous</h2>
+          <h2>{tx('Rendez-vous')}</h2>
           <AppointmentList items={data.agenda} side="practitioner" onChange={load} />
         </section>
       )}
@@ -95,6 +97,7 @@ export function ProSpace({ wilayas }: { wilayas: { code: number; name: string }[
 }
 
 function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wilayas: { code: number; name: string }[]; creating?: boolean; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
@@ -125,18 +128,18 @@ function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wil
       {creating ? (
         <>
           <label>
-            Nom affiché
-            <input name="name" required placeholder="Dr Amina Benali" />
+            {tx('Nom affiché')}
+            <input name="name" required placeholder={tx('Dr Amina Benali')} />
           </label>
           <fieldset>
-            <legend>Spécialités</legend>
+            <legend>{tx('Spécialités')}</legend>
             <div className="check-grid">
               {SPECIALTIES.map((s) => (
                 <label key={s.value} className="auth-check">
                   <input type="checkbox" name="specialties" value={s.value} />
                   <span>
-                    {s.label}
-                    {s.group === 'Pratiques complémentaires' && <small> (complémentaire)</small>}
+                    {tx(s.label)}
+                    {s.group === 'Pratiques complémentaires' && <small>{' '}{tx('(complémentaire)')}</small>}
                   </span>
                 </label>
               ))}
@@ -144,57 +147,57 @@ function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wil
           </fieldset>
           <div className="auth-row">
             <label>
-              Diplôme principal
-              <input name="diploma" required placeholder="Doctorat en médecine" />
+              {tx('Diplôme principal')}
+              <input name="diploma" required placeholder={tx('Doctorat en médecine')} />
             </label>
             <label>
-              Établissement
-              <input name="institution" placeholder="Faculté de médecine d’Alger" />
+              {tx('Établissement')}
+              <input name="institution" placeholder={tx('Faculté de médecine d’Alger')} />
             </label>
             <label>
-              Année
+              {tx('Année')}
               <input name="year" type="number" min={1950} max={2100} />
             </label>
           </div>
         </>
       ) : (
         <p className="muted-line">
-          Nom, spécialités et diplômes : modifiables par l’équipe DALIL après vérification. <Link href="/proposer">Demander une modification</Link>
+          {tx('Nom, spécialités et diplômes : modifiables par l’équipe DALIL après vérification.')}{' '}<Link href="/proposer">{tx('Demander une modification')}</Link>
         </p>
       )}
       <div className="auth-row">
         <label>
-          Titre affiché
-          <input name="title" defaultValue={v('title')} placeholder="Médecin généraliste" />
+          {tx('Titre affiché')}
+          <input name="title" defaultValue={v('title')} placeholder={tx('Médecin généraliste')} />
         </label>
         <label>
-          Téléphone du cabinet
+          {tx('Téléphone du cabinet')}
           <input name="phone" defaultValue={v('phone')} />
         </label>
       </div>
       <label>
-        Présentation
+        {tx('Présentation')}
         <SmartText multiline sentence name="bio" defaultValue={v('bio')} maxLength={1500} rows={4} />
       </label>
       <div className="auth-row">
         <label>
-          Cabinet ou clinique
+          {tx('Cabinet ou clinique')}
           <input name="cabinetName" defaultValue={v('cabinetName')} />
         </label>
         <label>
-          Adresse
+          {tx('Adresse')}
           <input name="address" defaultValue={v('address')} />
         </label>
       </div>
       <div className="auth-row">
         <label>
-          Ville
+          {tx('Ville')}
           <input name="city" required defaultValue={v('city')} />
         </label>
         <label>
-          Wilaya
+          {tx('Wilaya')}
           <select name="wilaya" defaultValue={v('wilaya')}>
-            <option value="">Choisir…</option>
+            <option value="">{tx('Choisir…')}</option>
             {wilayas.map((w) => (
               <option key={w.code} value={String(w.code)}>
                 {w.name}
@@ -204,7 +207,7 @@ function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wil
         </label>
       </div>
       <fieldset>
-        <legend>Consultations</legend>
+        <legend>{tx('Consultations')}</legend>
         <div className="check-grid">
           {(
             [
@@ -214,43 +217,44 @@ function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wil
           ).map(([k, l]) => (
             <label key={k} className="auth-check">
               <input type="checkbox" name="modes" value={k} defaultChecked={(initial.modes ?? ['cabinet']).includes(k)} />
-              <span>{l}</span>
+              <span>{tx(l)}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend>Langues parlées</legend>
+        <legend>{tx('Langues parlées')}</legend>
         <div className="check-grid">
           {LANGUAGES.map((l) => (
             <label key={l.value} className="auth-check">
               <input type="checkbox" name="languages" value={l.value} defaultChecked={(initial.languages ?? []).includes(l.value)} />
-              <span>{l.label}</span>
+              <span>{tx(l.label)}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <div className="auth-row">
         <label>
-          Tarif
-          <input name="fee" defaultValue={v('fee')} placeholder="2 500 DA" />
+          {tx('Tarif')}
+          <input name="fee" defaultValue={v('fee')} placeholder={tx('2 500 DA')} />
         </label>
         <label>
-          Paiement
-          <input name="payment" defaultValue={v('payment')} placeholder="Espèces au cabinet, BaridiMob" />
+          {tx('Paiement')}
+          <input name="payment" defaultValue={v('payment')} placeholder={tx('Espèces au cabinet, BaridiMob')} />
         </label>
       </div>
       <label>
-        Votre lien de paiement (facultatif)
+        {tx('Votre lien de paiement (facultatif)')}
         <input name="paymentLink" type="url" defaultValue={v('paymentLink')} />
-        <small>Le patient vous paie directement : DALIL n’encaisse rien.</small>
+        <small>{tx('Le patient vous paie directement : DALIL n’encaisse rien.')}</small>
       </label>
-      <button className="button primary auth-submit">{creating ? 'Envoyer ma fiche pour vérification' : 'Enregistrer'}</button>
+      <button className="button primary auth-submit">{creating ? tx('Envoyer ma fiche pour vérification') : tx('Enregistrer')}</button>
     </form>
   )
 }
 
 function HoursForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) {
+  const tx = useTx()
   const [weekly, setWeekly] = useState<Rule[]>((pr.weekly ?? []).map((r) => ({ day: String(r.day), start: r.start, end: r.end, mode: r.mode ?? 'both' })))
   const [closures, setClosures] = useState<Closure[]>((pr.closures ?? []).map((c) => ({ from: String(c.from).slice(0, 10), to: String(c.to).slice(0, 10), note: c.note })))
   const num = (k: string, d: number) => (typeof pr[k] === 'number' ? (pr[k] as number) : d)
@@ -269,84 +273,85 @@ function HoursForm({ pr, onSubmit }: { pr: P; onSubmit: (b: unknown) => void }) 
   const set = (i: number, patch: Partial<Rule>) => setWeekly(weekly.map((r, k) => (k === i ? { ...r, ...patch } : r)))
   return (
     <form className="auth-form pro-form" onSubmit={submit}>
-      <h2>Horaires de consultation</h2>
-      <p className="muted-line">En heure d’Alger. Ajoutez une plage par demi-journée de consultation.</p>
+      <h2>{tx('Horaires de consultation')}</h2>
+      <p className="muted-line">{tx('En heure d’Alger. Ajoutez une plage par demi-journée de consultation.')}</p>
       {weekly.map((r, i) => (
         <div key={i} className="hours-row">
-          <select value={r.day} onChange={(e) => set(i, { day: e.target.value })} aria-label="Jour">
+          <select value={r.day} onChange={(e) => set(i, { day: e.target.value })} aria-label={tx('Jour')}>
             {DAYS.map((d, k) => (
               <option key={d} value={String(k)}>
                 {d}
               </option>
             ))}
           </select>
-          <input type="time" value={r.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="Début" required />
-          <input type="time" value={r.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="Fin" required />
-          <select value={r.mode} onChange={(e) => set(i, { mode: e.target.value as Rule['mode'] })} aria-label="Type">
-            <option value="both">Cabinet et visio</option>
-            <option value="cabinet">Cabinet</option>
-            <option value="visio">Visio</option>
+          <input type="time" value={r.start} onChange={(e) => set(i, { start: e.target.value })} aria-label={tx('Début')} required />
+          <input type="time" value={r.end} onChange={(e) => set(i, { end: e.target.value })} aria-label={tx('Fin')} required />
+          <select value={r.mode} onChange={(e) => set(i, { mode: e.target.value as Rule['mode'] })} aria-label={tx('Type')}>
+            <option value="both">{tx('Cabinet et visio')}</option>
+            <option value="cabinet">{tx('Cabinet')}</option>
+            <option value="visio">{tx('Visio')}</option>
           </select>
           <button type="button" className="auth-link" onClick={() => setWeekly(weekly.filter((_, k) => k !== i))}>
-            Retirer
+            {tx('Retirer')}
           </button>
         </div>
       ))}
       <button type="button" className="button outline" onClick={() => setWeekly([...weekly, { day: '0', start: '09:00', end: '12:00', mode: 'both' }])}>
-        + Ajouter une plage
+        {tx('+ Ajouter une plage')}
       </button>
       <div className="auth-row">
         <label>
-          Durée d’un rendez-vous (min)
+          {tx('Durée d’un rendez-vous (min)')}
           <input name="slotMinutes" type="number" min={10} max={240} step={5} defaultValue={num('slotMinutes', 30)} />
         </label>
         <label>
-          Réservation au plus tard (h avant)
+          {tx('Réservation au plus tard (h avant)')}
           <input name="minNoticeHours" type="number" min={0} defaultValue={num('minNoticeHours', 2)} />
         </label>
         <label>
-          Agenda ouvert sur (jours)
+          {tx('Agenda ouvert sur (jours)')}
           <input name="horizonDays" type="number" min={1} max={365} defaultValue={num('horizonDays', 60)} />
         </label>
         <label>
-          Annulation patient jusqu’à (h avant)
+          {tx('Annulation patient jusqu’à (h avant)')}
           <input name="cancelNoticeHours" type="number" min={0} defaultValue={num('cancelNoticeHours', 24)} />
         </label>
       </div>
-      <h2>Absences et congés</h2>
+      <h2>{tx('Absences et congés')}</h2>
       {closures.map((c, i) => (
         <div key={i} className="hours-row">
-          <input type="date" value={c.from} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, from: e.target.value } : x)))} aria-label="Du" required />
-          <input type="date" value={c.to} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, to: e.target.value } : x)))} aria-label="Au" required />
-          <input value={c.note ?? ''} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)))} placeholder="Motif (privé)" aria-label="Motif" />
+          <input type="date" value={c.from} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, from: e.target.value } : x)))} aria-label={tx('Du')} required />
+          <input type="date" value={c.to} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, to: e.target.value } : x)))} aria-label={tx('Au')} required />
+          <input value={c.note ?? ''} onChange={(e) => setClosures(closures.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)))} placeholder={tx('Motif (privé)')} aria-label={tx('Motif')} />
           <button type="button" className="auth-link" onClick={() => setClosures(closures.filter((_, k) => k !== i))}>
-            Retirer
+            {tx('Retirer')}
           </button>
         </div>
       ))}
       <button type="button" className="button outline" onClick={() => setClosures([...closures, { from: '', to: '' }])}>
-        + Ajouter une absence
+        {tx('+ Ajouter une absence')}
       </button>
-      <button className="button primary auth-submit">Enregistrer mes horaires</button>
+      <button className="button primary auth-submit">{tx('Enregistrer mes horaires')}</button>
     </form>
   )
 }
 
 /** Connecter son agenda : abonnement en un clic (Google, Apple, Outlook), mis à jour automatiquement. */
 function CalendarConnect({ links }: { links: Calendar }) {
+  const tx = useTx()
   const [copied, setCopied] = useState(false)
   const copy = () => navigator.clipboard?.writeText(links.feed).then(() => setCopied(true), () => {})
   return (
     <section className="account-block">
-      <h2>Connecter mon agenda</h2>
-      <p className="muted-line">Vos rendez-vous DALIL apparaissent dans votre agenda habituel. Ils se mettent à jour seuls : nouveaux rendez-vous, déplacements, annulations.</p>
+      <h2>{tx('Connecter mon agenda')}</h2>
+      <p className="muted-line">{tx('Vos rendez-vous DALIL apparaissent dans votre agenda habituel. Ils se mettent à jour seuls : nouveaux rendez-vous, déplacements, annulations.')}</p>
       <div className="cal-connect">
-        <a className="button outline" href={links.google} target="_blank" rel="noopener noreferrer">Google Agenda</a>
-        <a className="button outline" href={links.apple}>Apple Calendrier</a>
-        <a className="button outline" href={links.outlook} target="_blank" rel="noopener noreferrer">Outlook</a>
-        <button type="button" className="button outline" onClick={copy}>{copied ? 'Lien copié' : 'Copier le lien'}</button>
+        <a className="button outline" href={links.google} target="_blank" rel="noopener noreferrer">{tx('Google Agenda')}</a>
+        <a className="button outline" href={links.apple}>{tx('Apple Calendrier')}</a>
+        <a className="button outline" href={links.outlook} target="_blank" rel="noopener noreferrer">{tx('Outlook')}</a>
+        <button type="button" className="button outline" onClick={copy}>{copied ? tx('Lien copié') : tx('Copier le lien')}</button>
       </div>
-      <small className="muted-line">Lien personnel : ne le partagez pas. Il montre les noms de vos patients.</small>
+      <small className="muted-line">{tx('Lien personnel : ne le partagez pas. Il montre les noms de vos patients.')}</small>
     </section>
   )
 }

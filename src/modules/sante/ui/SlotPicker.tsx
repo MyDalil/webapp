@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { getAccount } from '@/platform/ui/memberHint'
 import Link from '@/platform/ui/Link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -25,6 +26,7 @@ const todayAlgiers = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 
 
 /** Prise de rendez-vous façon Doctolib : choix du type, des jours, du créneau, puis confirmation. */
 export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, motifs = [] }: { slug: string; name: string; modes: Mode[]; visioSoon: boolean; cancelNoticeHours: number; motifs?: { name: string; minutes: number }[] }) {
+  const tx = useTx()
   const router = useLangRouter()
   const params = useSearchParams()
   const replaces = params.get('replaces')
@@ -87,30 +89,30 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
     return (
       <div className="booking-card booking-done" role="status">
         <span className="booking-check" aria-hidden="true">✓</span>
-        <h3>Rendez-vous confirmé</h3>
+        <h3>{tx('Rendez-vous confirmé')}</h3>
         <p>
           <b>{name}</b>
           <br />
-          {longDate(picked)} à {hour(picked)} · {mode === 'visio' ? 'en visio' : 'au cabinet'}
+          {longDate(picked)} à {hour(picked)} · {mode === 'visio' ? tx('en visio') : tx('au cabinet')}
         </p>
-        <p className="booking-note">Un email de confirmation vous a été envoyé, avec un rappel la veille.</p>
+        <p className="booking-note">{tx('Un email de confirmation vous a été envoyé, avec un rappel la veille.')}</p>
         <Link className="button primary" href="/mon-compte">
-          Voir mes rendez-vous
+          {tx('Voir mes rendez-vous')}
         </Link>
       </div>
     )
 
   return (
     <div className="booking-card">
-      <h3>{replaces ? 'Choisir un nouveau créneau' : 'Prendre rendez-vous'}</h3>
+      <h3>{replaces ? tx('Choisir un nouveau créneau') : tx('Prendre rendez-vous')}</h3>
       {(modes.length > 1 || visioSoon) && (
-        <div className="booking-modes" role="radiogroup" aria-label="Type de consultation">
+        <div className="booking-modes" role="radiogroup" aria-label={tx('Type de consultation')}>
           {(['cabinet', 'visio'] as Mode[]).map((m) => {
             const available = modes.includes(m)
             return (
               <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={!available} onClick={() => { setMode(m); setPicked(null) }}>
-                {m === 'cabinet' ? 'Au cabinet' : 'En visio'}
-                {!available && m === 'visio' && <small>Bientôt</small>}
+                {m === 'cabinet' ? tx('Au cabinet') : tx('En visio')}
+                {!available && m === 'visio' && <small>{tx('Bientôt')}</small>}
               </button>
             )
           })}
@@ -118,7 +120,7 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
       )}
 
       {motifs.length > 1 && !picked && (
-        <div className="booking-modes" role="radiogroup" aria-label="Motif de consultation">
+        <div className="booking-modes" role="radiogroup" aria-label={tx('Motif de consultation')}>
           {motifs.map((m) => (
             <button key={m.name} type="button" role="radio" aria-checked={motif === m.name} onClick={() => { setMotif(m.name); setPicked(null) }}>
               {m.name}
@@ -132,40 +134,40 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
           <p className="booking-picked">
             {longDate(picked)} à <b>{hour(picked)}</b>
             <button type="button" className="auth-link" onClick={() => setPicked(null)}>
-              Modifier
+              {tx('Modifier')}
             </button>
           </p>
           {!!member?.proches?.length && (
-            <div className="booking-modes" role="radiogroup" aria-label="Pour">
+            <div className="booking-modes" role="radiogroup" aria-label={tx('Pour')}>
               {['', ...member.proches].map((p) => (
                 <button key={p || 'moi'} type="button" role="radio" aria-checked={pour === p} onClick={() => setPour(p)}>
-                  {p || 'Moi'}
+                  {p || tx('Moi')}
                 </button>
               ))}
             </div>
           )}
-          {member && !member.verified && <p className="auth-msg error">Confirmez d’abord votre adresse email : le lien vous a été envoyé à l’inscription.</p>}
+          {member && !member.verified && <p className="auth-msg error">{tx('Confirmez d’abord votre adresse email : le lien vous a été envoyé à l’inscription.')}</p>}
           <label className="booking-field">
-            Motif (facultatif)
-            <SmartText value={reason} onChange={setReason} maxLength={300} placeholder="Ex. première consultation, suivi…" ariaLabel="Motif" />
-            <small>N’indiquez pas d’informations médicales détaillées.</small>
+            {tx('Motif (facultatif)')}
+            <SmartText value={reason} onChange={setReason} maxLength={300} placeholder={tx('Ex. première consultation, suivi…')} ariaLabel={tx('Motif')} />
+            <small>{tx('N’indiquez pas d’informations médicales détaillées.')}</small>
           </label>
           <label className="auth-check">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
-              J’accepte que mes nom, téléphone, email et motif soient transmis à {name} pour ce rendez-vous (<Link href="/confidentialite">confidentialité</Link>).
+              {tx('J’accepte que mes nom, téléphone, email et motif soient transmis à')}{' '}{name}{' '}{tx('pour ce rendez-vous (')}<Link href="/confidentialite">{tx('confidentialité')}</Link>).
             </span>
           </label>
           {state.error && <p className="auth-msg error" role="alert">{state.error}</p>}
           <button className="button primary booking-submit" disabled={!consent || state.busy || !member?.verified} onClick={confirm}>
-            {state.busy ? 'Réservation…' : replaces ? 'Confirmer le déplacement' : 'Confirmer le rendez-vous'}
+            {state.busy ? tx('Réservation…') : replaces ? tx('Confirmer le déplacement') : tx('Confirmer le rendez-vous')}
           </button>
-          <p className="booking-note">Annulation gratuite en ligne jusqu’à {cancelNoticeHours} h avant.</p>
+          <p className="booking-note">{tx('Annulation gratuite en ligne jusqu’à')}{' '}{cancelNoticeHours}{' '}{tx('h avant.')}</p>
         </div>
       ) : (
         <>
           <div className="slot-nav">
-            <button type="button" aria-label="Jours précédents" disabled={from <= todayAlgiers()} onClick={() => setFrom(addDays(from, -5))}>
+            <button type="button" aria-label={tx('Jours précédents')} disabled={from <= todayAlgiers()} onClick={() => setFrom(addDays(from, -5))}>
               ‹
             </button>
             <div className="slot-days">
@@ -179,7 +181,7 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
                 )
               })}
             </div>
-            <button type="button" aria-label="Jours suivants" onClick={() => setFrom(addDays(from, 5))}>
+            <button type="button" aria-label={tx('Jours suivants')} onClick={() => setFrom(addDays(from, 5))}>
               ›
             </button>
           </div>
@@ -191,9 +193,9 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
             </div>
           ) : empty ? (
             <div className="slot-empty">
-              <p>Aucune disponibilité sur ces jours.</p>
+              <p>{tx('Aucune disponibilité sur ces jours.')}</p>
               <button type="button" className="button outline" onClick={() => setFrom(addDays(from, 5))}>
-                Voir les jours suivants
+                {tx('Voir les jours suivants')}
               </button>
             </div>
           ) : (
@@ -216,12 +218,12 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
               </div>
               {maxRows > 6 && (
                 <button type="button" className="auth-link slot-more" onClick={() => setExpanded(!expanded)}>
-                  {expanded ? 'Voir moins d’horaires' : 'Voir plus d’horaires'}
+                  {expanded ? tx('Voir moins d’horaires') : tx('Voir plus d’horaires')}
                 </button>
               )}
             </>
           )}
-          <p className="booking-note">Heures d’Alger. {member === null ? 'Vous créerez votre compte gratuit en 30 secondes au moment de confirmer.' : ''}</p>
+          <p className="booking-note">{tx('Heures d’Alger.')}{' '}{member === null ? tx('Vous créerez votre compte gratuit en 30 secondes au moment de confirmer.') : ''}</p>
         </>
       )}
     </div>

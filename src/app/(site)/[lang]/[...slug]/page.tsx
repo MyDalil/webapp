@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return title ? ficheMetadata({ lang: asLang((await params).lang), path: route, title, description: factualDescription([firstParagraph(page.content)]), image: '/og.png' }) : {}
 }
 
-export default async function LegacyPage({ params }: Props) {
+async function LegacyPage({ params }: Props) {
   const route = routeOf((await params).slug)
   const page = await getPage(route)
   if (!page) notFound()
@@ -42,3 +43,5 @@ export default async function LegacyPage({ params }: Props) {
     </>
   )
 }
+
+export default withLang(LegacyPage)

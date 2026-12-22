@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Page pro courte (/pro/slug, lien court /@slug) : établissement publié et catalogue simple du même compte. */
-export default async function ProShort({ params }: Props) {
+async function ProShort({ params }: Props) {
+  const tx = serverTx()
   const { lang: l, slug } = await params
   const lang = langOf(l)
   const p = await load(slug)
@@ -57,7 +59,7 @@ export default async function ProShort({ params }: Props) {
           <ul className="account-facts">
             {p.catalog.map((c) => (
               <li key={c.href}>
-                <Link href={c.href}>{c.title}</Link>
+                <Link href={c.href}>{tx(c.title)}</Link>
               </li>
             ))}
           </ul>
@@ -69,3 +71,5 @@ export default async function ProShort({ params }: Props) {
     </section>
   )
 }
+
+export default withLang(ProShort)

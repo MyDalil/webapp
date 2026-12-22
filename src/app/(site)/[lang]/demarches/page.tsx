@@ -1,3 +1,5 @@
+import { LOCALE } from '@/platform/shell/dashboard/textCore'
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { searchPlaces } from '@/modules/annuaire'
@@ -37,6 +39,7 @@ const photo = (k?: PhotoKey) => (k ? PHOTOS[k] : null)
 
 /** Rubrique Démarches au format de l’accueil : diaporama, grandes tuiles photo en carrousel, bande parallaxe. */
 async function Demarches() {
+  const tx = serverTx()
   const entries = await Promise.all(
     DEMARCHES_ENTRIES.map(async ([href, icon, title, sub]) => {
       const u = new URL(href, 'https://www.mydalil.com')
@@ -52,55 +55,55 @@ async function Demarches() {
   const themes = filled.size ? THEMES.filter((t) => filled.has(t.key)) : THEMES
   const open = (await offerState()).mode === 'ouvert'
 
-  const slides = (['grande-poste', 'passeport', 'ferry', 'alger-mer'] as PhotoKey[]).map((k) => ({ src: PHOTOS[k].src, title: PHOTOS[k].alt, place: 'Démarches', href: '/demarches', credit: PHOTOS[k].credit }))
+  const slides = (['grande-poste', 'passeport', 'ferry', 'alger-mer'] as PhotoKey[]).map((k) => ({ src: PHOTOS[k].src, title: tx(PHOTOS[k].alt), place: tx('Démarches'), href: '/demarches', credit: PHOTOS[k].credit }))
   const phares: Tile[] = DEMARCHES.map((d) => {
     const pack = packs.get(`/demarches/${d.slug}`)
     return {
       href: `/demarches/${d.slug}`,
-      title: d.short,
-      sub: d.where,
-      chip: 'Guide gratuit',
+      title: tx(d.short),
+      sub: tx(d.where),
+      chip: tx('Guide gratuit'),
       photo: d.image,
       icon: d.icon,
       footer: (
         <>
           <Link href={`/demarches/${d.slug}#guide`} className="sr-pill">
-            <IconLabel label="Guide gratuit" icon="book" />
+            <IconLabel label={tx('Guide gratuit')} icon="book" />
           </Link>
           {pack &&
             (open ? (
-              <Link href={`/accompagnement/${pack}`} className="sr-pill is-primary" aria-label={`Pack Accompagnement Premium : ${d.short}`}>
-                <IconLabel label="Se faire accompagner" icon="users" />
+              <Link href={`/accompagnement/${pack}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : {short}', { short: tx(d.short) })}>
+                <IconLabel label={tx('Se faire accompagner')} icon="users" />
               </Link>
             ) : (
-              <SoonButton label="Pack" />
+              <SoonButton label={tx('Pack')} />
             ))}
         </>
       ),
     }
   })
-  const essentials: Tile[] = entries.map((e) => ({ href: e.href, title: e.title, sub: e.count ? `${e.sub} · ${e.count.toLocaleString('fr-FR')} adresses` : e.sub, photo: photo(ESSENTIAL_PHOTO[e.title])?.src, icon: e.icon }))
+  const essentials: Tile[] = entries.map((e) => ({ href: e.href, title: e.title, sub: e.count ? `${tx(e.sub)} · ${tx('{n} adresses', { n: e.count.toLocaleString('fr-FR') })}` : e.sub, photo: photo(ESSENTIAL_PHOTO[e.title])?.src, icon: e.icon }))
   const guides: Tile[] = GUIDE_ORDER.map((s) => GUIDES.find((g) => g.slug === s))
     .filter((g): g is (typeof GUIDES)[number] => Boolean(g))
-    .map((g) => ({ href: `/guides/${g.slug}`, title: g.title, sub: g.summary, chip: g.category, photo: photo(GUIDE_VISUALS[g.slug]?.photo)?.src, icon: GUIDE_VISUALS[g.slug]?.icon ?? 'file' }))
+    .map((g) => ({ href: `/guides/${g.slug}`, title: g.title, sub: g.summary, chip: tx(g.category), photo: photo(GUIDE_VISUALS[g.slug]?.photo)?.src, icon: GUIDE_VISUALS[g.slug]?.icon ?? 'file' }))
   const band = PHOTOS.casbah
 
   return (
     <div className="xp">
-      <XpHero slides={slides} eyebrow="Démarches" title={<>Vos démarches, <em className="hub-accent">sans stress</em>.</>} lead="Quoi faire, quelles pièces préparer, où aller : étape par étape, avec les sources officielles.">
+      <XpHero slides={slides} eyebrow={tx('Démarches')} title={<>{tx('Vos démarches,')}{' '}<em className="hub-accent">{tx('sans stress')}</em>.</>} lead={tx('Quoi faire, quelles pièces préparer, où aller : étape par étape, avec les sources officielles.')}>
         <form action="/recherche" className="dm-search" role="search">
           <Icon name="search" />
-          <input name="q" type="search" placeholder="Que voulez-vous faire ? Ex. renouveler mon passeport" aria-label="Que voulez-vous faire ?" />
+          <input name="q" type="search" placeholder={tx('Que voulez-vous faire ? Ex. renouveler mon passeport')} aria-label={tx('Que voulez-vous faire ?')} />
           <MicButton />
-          <button type="submit" className="dm-search-go">Rechercher</button>
+          <button type="submit" className="dm-search-go">{tx('Rechercher')}</button>
         </form>
-        <ThemeRails themes={themes} lead={<NearMe text="administration" label="Autour de moi" className="theme-chip" />} />
+        <ThemeRails themes={themes} lead={<NearMe text="administration" label={tx('Autour de moi')} className="theme-chip" />} />
       </XpHero>
 
 
       <section className="section section-tint">
-        <SectionHead eyebrow="Démarches phares" title="Les plus demandées, pas à pas." text="Pièces, coûts, délais et guichets, vérifiés sur les sources officielles." />
-        <TileCarousel label="Démarches phares" tiles={phares} />
+        <SectionHead eyebrow={tx('Démarches phares')} title={tx('Les plus demandées, pas à pas.')} text={tx('Pièces, coûts, délais et guichets, vérifiés sur les sources officielles.')} />
+        <TileCarousel label={tx('Démarches phares')} tiles={phares} />
         {packs.size > 0 && (
           <div className="container xp-narrow">
             <Transparency />
@@ -108,35 +111,35 @@ async function Demarches() {
         )}
       </section>
 
-      <ParallaxBand photo={band.src} credit={band.credit} eyebrow="Comment DALIL vous aide" title="Moins d’allers-retours, plus de clarté." text="Trois étapes pour préparer votre dossier sans perdre de temps.">
+      <ParallaxBand photo={band.src} credit={band.credit} eyebrow={tx('Comment DALIL vous aide')} title={tx('Moins d’allers-retours, plus de clarté.')} text={tx('Trois étapes pour préparer votre dossier sans perdre de temps.')}>
         <ol className="xp-steps">
           {HELP.map((h, i) => (
             <li key={h.title}>
               <span className="xp-step-n">{i + 1}</span>
-              <b>{h.title}</b>
-              <small>{h.text}</small>
+              <b>{tx(h.title)}</b>
+              <small>{tx(h.text)}</small>
             </li>
           ))}
         </ol>
       </ParallaxBand>
 
       <section className="section">
-        <SectionHead eyebrow="Les essentiels" title="Les bons interlocuteurs." text="Mairies, daïras, consulats et services publics : à qui s’adresser." />
-        <TileCarousel label="Les essentiels" tiles={essentials} />
+        <SectionHead eyebrow={tx('Les essentiels')} title={tx('Les bons interlocuteurs.')} text={tx('Mairies, daïras, consulats et services publics : à qui s’adresser.')} />
+        <TileCarousel label={tx('Les essentiels')} tiles={essentials} />
       </section>
 
       <section className="section section-tint" id="guides">
         <SectionHead
-          eyebrow="Guides pratiques"
-          title="Tout préparer, sujet par sujet."
-          text="Logement, école, santé, travail : un guide par sujet."
+          eyebrow={tx('Guides pratiques')}
+          title={tx('Tout préparer, sujet par sujet.')}
+          text={tx('Logement, école, santé, travail : un guide par sujet.')}
           action={
             <Link className="button outline" href="/guides">
-              Tous les guides
+              {tx('Tous les guides')}
             </Link>
           }
         />
-        <TileCarousel label="Guides pratiques" tiles={guides} />
+        <TileCarousel label={tx('Guides pratiques')} tiles={guides} />
       </section>
 
       <section className="section container xp-narrow">
@@ -145,25 +148,25 @@ async function Demarches() {
             <Icon name="building" />
           </span>
           <span>
-            <b>Ambassades et consulats d’Algérie</b>
-            <small>Le poste qui couvre votre ville : adresse, contacts, site officiel et services en ligne.</small>
+            <b>{tx('Ambassades et consulats d’Algérie')}</b>
+            <small>{tx('Le poste qui couvre votre ville : adresse, contacts, site officiel et services en ligne.')}</small>
           </span>
           <span className="sr-chev" aria-hidden="true">›</span>
         </Link>
         <div className="sr-group">
-          <h2>Faire ses démarches en ligne</h2>
-          <p className="section-lead">Les sites officiels de l’État, gratuits. Relevés le {new Date(platforms[0]?.sources?.[0]?.checked ?? OFFICIAL_SITES_CHECKED).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+          <h2>{tx('Faire ses démarches en ligne')}</h2>
+          <p className="section-lead">{tx('Les sites officiels de l’État, gratuits. Relevés le')}{' '}{new Date(platforms[0]?.sources?.[0]?.checked ?? OFFICIAL_SITES_CHECKED).toLocaleDateString(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
           <ul className="sr-list">
-            {(platforms.length ? platforms.map((p) => ({ need: p.name, what: (p.services ?? []).map((x) => x.text).slice(0, 6).join(', ') || p.organisme || '', site: p.organisme ?? p.url.replace(/^https?:\/\//, '').replace(/\/.*$/, ''), url: p.url, source: p.sources?.[0]?.title ?? '' })) : OFFICIAL_SITES).map((s) => (
+            {(platforms.length ? platforms.map((p) => ({ need: tx(p.name), what: (p.services ?? []).map((x) => tx(x.text.replace(/\s*\(https?:[^)]*\)/, ''))).slice(0, 6).join(', ') || tx(p.organisme ?? ''), site: p.organisme ? tx(p.organisme) : p.url.replace(/^https?:\/\//, '').replace(/\/.*$/, ''), url: p.url, source: p.sources?.[0]?.title ?? '' })) : OFFICIAL_SITES).map((s) => (
               <li key={s.need}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="sr-row is-wrap" title={`Source de l’adresse : ${s.source}`}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="sr-row is-wrap" title={tx('Source de l’adresse : {source}', { source: s.source })}>
                   <span className="sr-icon" aria-hidden="true">
                     <Icon name="check" />
                   </span>
                   <span className="sr-text">
-                    <b>{s.need}</b>
+                    <b>{tx(s.need)}</b>
                     <small>
-                      {s.what} <span className="sr-site">{s.site} ↗</span>
+                      {tx(s.what)} <span className="sr-site">{s.site} ↗</span>
                     </small>
                   </span>
                   <span />
@@ -172,11 +175,11 @@ async function Demarches() {
               </li>
             ))}
           </ul>
-          <p className="sr-note">Les démarches se font gratuitement sur les sites de l’État. Seul dzds.dz est le portail officiel (pas les variantes en .com ou .online). DALIL ne vous demande jamais vos identifiants ni vos codes.</p>
+          <p className="sr-note">{tx('Les démarches se font gratuitement sur les sites de l’État. Seul dzds.dz est le portail officiel (pas les variantes en .com ou .online). DALIL ne vous demande jamais vos identifiants ni vos codes.')}</p>
         </div>
         {packs.size > 0 && <Why />}
         <p className="sr-note">
-          Une démarche manque, ou une information a changé ? <Link href="/feedback">Dites-le-nous</Link>.
+          {tx('Une démarche manque, ou une information a changé ?')}{' '}<Link href="/feedback">{tx('Dites-le-nous')}</Link>.
         </p>
       </section>
     </div>

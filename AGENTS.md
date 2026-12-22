@@ -124,6 +124,8 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Liens : `@/platform/ui/Link` (jamais `next/link` directement) et `useLangRouter()` gardent la langue ; `usePath()` donne le chemin sans préfixe ; `useLang()` la langue (fixée par le serveur).
 - Rafraîchir une page publiée : `revalidateLangs(chemin)` (les trois langues).
 - Arabe : `dir="rtl"` posé par la mise en page ; noms, adresses et horaires jamais traduits.
+- Pages publiques (22 déc. 2026, demande de Rad) : tout texte passe par `tx('texte français', { variables })` — `serverTx()` (serveur, `platform/i18n/site.ts`) ou `useTx()` (client, `platform/ui/text.tsx`) ; traductions dans `platform/i18n/siteText.ts` ; `src/siteText.test.ts` refuse un texte sans anglais ou sans arabe. La langue est rangée par `withSectionGate` ou `withLang`, obligatoires sur chaque page. Une valeur de formulaire reste en français (`value`), seul son libellé est traduit.
+- Démarches (22 déc. 2026) : titres, étapes, pièces, coûts et délais dans `modules/contenus/officiel/data/traductions.json` ; une traduction Neon passe avant ; un texte modifié dans /admin s’affiche en français jusqu’à sa nouvelle traduction.
 - Tableaux de bord (`/mon-compte*`, `/espace-pro*`, 11 déc. 2026) : tout libellé passe par `t()` (client), `tr()` (serveur) ou `L()` (listes), clé = texte français ; traduction Neon (`translations`, « interface ») puis copie `platform/i18n/tableaux.ts` ; `src/tableaux.test.ts` refuse un libellé sans anglais ou sans arabe. Mise en page : propriétés logiques (`inset-inline-*`, `text-align: start`) pour le miroir arabe.
 
 ## Référencement

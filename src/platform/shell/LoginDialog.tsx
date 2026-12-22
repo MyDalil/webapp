@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState } from 'react'
 import Link from '@/platform/ui/Link'
 
@@ -12,6 +13,7 @@ export function openLogin() {
  * Elle mène au vrai compte membre et ramène ensuite sur la page en cours.
  */
 export function LoginDialog() {
+  const tx = useTx()
   const ref = useRef<HTMLDialogElement>(null)
   const [here, setHere] = useState('/')
 
@@ -47,24 +49,24 @@ export function LoginDialog() {
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ref.current?.close()
       }}
     >
-      <button className="dialog-close" type="button" aria-label="Fermer" onClick={() => ref.current?.close()}>
+      <button className="dialog-close" type="button" aria-label={tx('Fermer')} onClick={() => ref.current?.close()}>
         ×
       </button>
       <div className="dialog-brand">
         <span className="brand-mark">D</span>
         <strong>DALIL</strong>
       </div>
-      <p className="eyebrow">Votre espace personnel</p>
-      <h2>Retrouvez ce qui compte pour vous.</h2>
-      <p>Enregistrez vos adresses, suivez vos démarches et retrouvez vos contributions.</p>
+      <p className="eyebrow">{tx('Votre espace personnel')}</p>
+      <h2>{tx('Retrouvez ce qui compte pour vous.')}</h2>
+      <p>{tx('Enregistrez vos adresses, suivez vos démarches et retrouvez vos contributions.')}</p>
       <Link className="button primary wide" href={`/connexion/particulier?tab=signup&next=${next}`} onClick={() => ref.current?.close()}>
-        Créer mon compte gratuitement
+        {tx('Créer mon compte gratuitement')}
       </Link>
       <Link className="button outline wide" href={`/connexion/particulier?next=${next}`} onClick={() => ref.current?.close()}>
-        Se connecter
+        {tx('Se connecter')}
       </Link>
       <button className="text-button" type="button" onClick={() => ref.current?.close()}>
-        Continuer sans compte
+        {tx('Continuer sans compte')}
       </button>
     </dialog>
   )

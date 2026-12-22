@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
@@ -15,7 +16,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** « Votre accompagnement » (maquette validée par Rad) : le pack, le nombre de personnes, la tarification, le paiement, la demande. */
-export default async function PackPage({ params }: Props) {
+async function PackPage({ params }: Props) {
+  const tx = serverTx()
   const pack = await packBySlug((await params).slug)
   if (!pack) notFound()
   const state = await offerState()
@@ -23,17 +25,17 @@ export default async function PackPage({ params }: Props) {
   return (
     <article className="sr ac-page ac-narrow">
       <header className="ac-topbar">
-        <Link href={pack.guide} className="dm-round is-static" aria-label={`Retour : ${pack.demarche}`}>
+        <Link href={pack.guide} className="dm-round is-static" aria-label={tx('Retour : {demarche}', { demarche: pack.demarche })}>
           ‹
         </Link>
-        <p>Votre accompagnement</p>
+        <p>{tx('Votre accompagnement')}</p>
         <span aria-hidden="true" />
       </header>
-      <section className="ac-card ac-pack-card" aria-label="Le pack">
+      <section className="ac-card ac-pack-card" aria-label={tx('Le pack')}>
         {/* eslint-disable-next-line @next/next/no-img-element -- illustration SVG locale */}
         <img className="ac-pack-img" src={d?.image ?? '/images/demarches/ccr.svg'} alt="" width={640} height={360} />
         <div>
-          <h1>{pack.title}</h1>
+          <h1>{tx(pack.title)}</h1>
           {d && (
             <p className="dm-where">
               <Icon name="pin" /> {d.where}
@@ -42,8 +44,8 @@ export default async function PackPage({ params }: Props) {
           <p className="sr-note">{pack.summary}</p>
         </div>
       </section>
-      <section className="ac-card" aria-label="Ce qui est inclus">
-        <b>Ce qui est inclus</b>
+      <section className="ac-card" aria-label={tx('Ce qui est inclus')}>
+        <b>{tx('Ce qui est inclus')}</b>
         <ul className="ac-includes">
           {pack.includes.map((i) => (
             <li key={i.item}>{i.item}</li>
@@ -54,8 +56,10 @@ export default async function PackPage({ params }: Props) {
       <Transparency />
       <p className="sr-note">{NO_GUARANTEE}</p>
       <p className="sr-note">
-        Vous préférez faire seul ? <Link href={pack.guide}>Le guide gratuit</Link> donne toutes les étapes.
+        {tx('Vous préférez faire seul ?')}{' '}<Link href={pack.guide}>{tx('Le guide gratuit')}</Link>{' '}{tx('donne toutes les étapes.')}
       </p>
     </article>
   )
 }
+
+export default withLang(PackPage)

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 
@@ -10,6 +11,7 @@ const goTo = (s: Shown, k: number, n: number): Shown => ({ i: k, seen: [...new S
 
 /** Fond de héros : photos en fondu enchaîné avec léger zoom (effet Ken Burns), parallaxe au défilement (Motion), crédit et lien vers le lieu. */
 export function Slideshow({ slides, interval = 6500 }: { slides: Slide[]; interval?: number }) {
+  const tx = useTx()
   // Diapositives dont le fond est demandé : l’active et la suivante ; une photo déjà chargée le reste (fondu de sortie intact).
   const [{ i, seen }, setShow] = useState<Shown>({ i: 0, seen: [0, 1] })
   const setI = (k: number) => setShow((s) => goTo(s, k, slides.length))
@@ -38,13 +40,13 @@ export function Slideshow({ slides, interval = 6500 }: { slides: Slide[]; interv
         <div className="slideshow-meta">
           <a href={s.href} className="slideshow-place">
             <span>{s.place}</span>
-            <strong>{s.title}</strong>
+            <strong>{tx(s.title)}</strong>
           </a>
-          <div className="slideshow-dots" role="tablist" aria-label="Photos">
+          <div className="slideshow-dots" role="tablist" aria-label={tx('Photos')}>
             {slides.map((x, k) => (
               <button key={x.src} type="button" role="tab" aria-selected={k === i} aria-label={x.title} onClick={() => setI(k)} onPointerEnter={() => want(k)} onFocus={() => want(k)} />
             ))}
-            <button type="button" className="slideshow-pause" aria-label={paused ? 'Reprendre le diaporama' : 'Mettre en pause le diaporama'} onClick={() => setPaused(!paused)}>
+            <button type="button" className="slideshow-pause" aria-label={paused ? tx('Reprendre le diaporama') : tx('Mettre en pause le diaporama')} onClick={() => setPaused(!paused)}>
               {paused ? '▶' : '❚❚'}
             </button>
           </div>

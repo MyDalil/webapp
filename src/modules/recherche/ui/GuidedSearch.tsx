@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from '@/platform/ui/Link'
 import { IconLabel } from '@/platform/ui/Icon'
@@ -83,6 +84,7 @@ type SpeechCtor = new () => {
 }
 
 export function GuidedSearch({ guides, initialQuery = '', compact = false }: { guides: Guide[]; initialQuery?: string; compact?: boolean }) {
+  const tx = useTx()
   const [query, setQuery] = useState(initialQuery)
   const [status, setStatus] = useState('')
   const [listening, setListening] = useState(false)
@@ -106,7 +108,7 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
     const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor }
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition
     if (!Ctor) {
-      setStatus('La dictée n’est pas disponible ici. Utilisez le microphone du clavier de votre téléphone ou écrivez votre demande.')
+      setStatus(tx('La dictée n’est pas disponible ici. Utilisez le microphone du clavier de votre téléphone ou écrivez votre demande.'))
       return
     }
     const rec = new Ctor()
@@ -120,16 +122,16 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
       textRef.current?.focus()
     }
     rec.onerror = (e) => {
-      setStatus(e.error === 'not-allowed' ? 'Microphone non autorisé. Vous pouvez écrire votre demande.' : 'La dictée n’a pas abouti. Réessayez ou écrivez votre demande.')
+      setStatus(e.error === 'not-allowed' ? tx('Microphone non autorisé. Vous pouvez écrire votre demande.') : tx('La dictée n’a pas abouti. Réessayez ou écrivez votre demande.'))
       setListening(false)
     }
     rec.onend = () => setListening(false)
     try {
       rec.start()
       setListening(true)
-      setStatus('Dictée en cours. Selon votre navigateur, l’audio est traité par son service vocal. Aucun envoi de votre demande sans votre validation.')
+      setStatus(tx('Dictée en cours. Selon votre navigateur, l’audio est traité par son service vocal. Aucun envoi de votre demande sans votre validation.'))
     } catch {
-      setStatus('Microphone indisponible. Vous pouvez utiliser le clavier.')
+      setStatus(tx('Microphone indisponible. Vous pouvez utiliser le clavier.'))
     }
   }
 
@@ -152,17 +154,17 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
     <div className={`guided-search ${compact ? 'guided-search-hero' : ''}`}>
       <form onSubmit={onSubmit} className="orientation-composer">
         <label className="sr-only" htmlFor={id}>
-          Décrivez votre recherche
+          {tx('Décrivez votre recherche')}
         </label>
-        <textarea ref={textRef} id={id} value={query} onChange={(e) => setQuery(e.target.value)} maxLength={4000} rows={2} placeholder="Une sortie en famille demain, un restaurant, une école près de chez moi…" />
+        <textarea ref={textRef} id={id} value={query} onChange={(e) => setQuery(e.target.value)} maxLength={4000} rows={2} placeholder={tx('Une sortie en famille demain, un restaurant, une école près de chez moi…')} />
         <div className="composer-toolbar">
           <div>
-            <button type="button" className={`composer-icon ${listening ? 'recording' : ''}`} aria-label={listening ? 'Arrêter la dictée' : 'Dicter ma recherche'} aria-pressed={listening} onClick={dictate}>
+            <button type="button" className={`composer-icon ${listening ? 'recording' : ''}`} aria-label={listening ? tx('Arrêter la dictée') : tx('Dicter ma recherche')} aria-pressed={listening} onClick={dictate}>
               <Icon kind="mic" />
             </button>
           </div>
-          <small>Lieux, services, informations et idées</small>
-          <button className="composer-submit" aria-label="Trouver les informations utiles" type="submit" disabled={!query.trim()}>
+          <small>{tx('Lieux, services, informations et idées')}</small>
+          <button className="composer-submit" aria-label={tx('Trouver les informations utiles')} type="submit" disabled={!query.trim()}>
             <Icon kind="send" />
           </button>
         </div>
@@ -189,9 +191,9 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
       {result && (
         <section className="orientation-results">
           <h2 ref={headRef} tabIndex={-1}>
-            Des repères pour votre recherche
+            {tx('Des repères pour votre recherche')}
           </h2>
-          <p>Une première orientation dans nos guides. Les critères d’un établissement se confirment ensuite auprès de celui-ci.</p>
+          <p>{tx('Une première orientation dans nos guides. Les critères d’un établissement se confirment ensuite auprès de celui-ci.')}</p>
           {result.criteria.length > 0 && (
             <div className="search-criteria">
               {result.criteria.map((c) => (
@@ -199,25 +201,25 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
               ))}
             </div>
           )}
-          {result.regulatedWork && <p className="orientation-note">Votre activité est un sujet du guide. Les conditions d’exercice et la reconnaissance de votre diplôme doivent être confirmées auprès des autorités compétentes.</p>}
+          {result.regulatedWork && <p className="orientation-note">{tx('Votre activité est un sujet du guide. Les conditions d’exercice et la reconnaissance de votre diplôme doivent être confirmées auprès des autorités compétentes.')}</p>}
           <div className="orientation-guide-grid">
             {result.results.map((g) => (
               <Link key={g.slug} href={`/guides/${g.slug}`}>
                 <small>{g.category}</small>
-                <h3>{g.title}</h3>
+                <h3>{tx(g.title)}</h3>
                 <p>{g.summary}</p>
-                <span>Lire le guide →</span>
+                <span>{tx('Lire le guide →')}</span>
               </Link>
             ))}
           </div>
           {!result.results.length && (
             <p>
-              Nous n’avons pas encore de guide assez précis sur cette demande. <Link href="/guides">Explorer tous les guides</Link> ou <Link href="/proposer">proposer un sujet</Link>.
+              {tx('Nous n’avons pas encore de guide assez précis sur cette demande.')}{' '}<Link href="/guides">{tx('Explorer tous les guides')}</Link> ou <Link href="/proposer">{tx('proposer un sujet')}</Link>.
             </p>
           )}
           {result.questions.length > 0 && (
             <div className="orientation-next">
-              <h3>Pour préciser votre recherche</h3>
+              <h3>{tx('Pour préciser votre recherche')}</h3>
               <ul>
                 {result.questions.map((q) => (
                   <li key={q}>{q}</li>
@@ -227,11 +229,11 @@ export function GuidedSearch({ guides, initialQuery = '', compact = false }: { g
           )}
           <div className="orientation-actions">
             <Link className="green-button" href="/onboarding">
-              Personnaliser mon guide
+              {tx('Personnaliser mon guide')}
             </Link>
-            <Link href="/boutique?offer=member">Découvrir l’accompagnement membre</Link>
+            <Link href="/boutique?offer=member">{tx('Découvrir l’accompagnement membre')}</Link>
           </div>
-          <small className="search-transparency">Cette première orientation rapproche votre demande des guides disponibles. Elle ne constitue pas une sélection d’établissements vérifiés.</small>
+          <small className="search-transparency">{tx('Cette première orientation rapproche votre demande des guides disponibles. Elle ne constitue pas une sélection d’établissements vérifiés.')}</small>
         </section>
       )}
     </div>

@@ -1,3 +1,5 @@
+import { LOCALE } from '@/platform/shell/dashboard/textCore'
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang } from '@/platform/i18n'
@@ -54,9 +56,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Fiche praticien : modèle unique des fiches DALIL (galerie, colonne d’identité à droite), avec la prise de rendez-vous en plus. */
 const verifiedOn = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
+  new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
 
 async function Practitioner({ params }: Props) {
+  const tx = serverTx()
   const { slug, lang } = await params
   const p = await getPractitioner(slug, isLang(lang) ? lang : undefined)
   if (!p) notFound()
@@ -110,8 +113,8 @@ async function Practitioner({ params }: Props) {
     <div className="pl">
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.name} />
-      <nav className="pl-crumbs" aria-label="Fil d’Ariane">
-        <Link href="/praticiens">Praticiens</Link>
+      <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
+        <Link href="/praticiens">{tx('Praticiens')}</Link>
         {first && (
           <>
             {' '}
@@ -134,32 +137,29 @@ async function Practitioner({ params }: Props) {
           />
           {p.demo && (
             <p className="praticien-notice">
-              Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de
-              confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le
-              rendez-vous est effacé après l’heure prévue.
+              {tx('Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.')}
             </p>
           )}
           {complementary && (
             <p className="praticien-notice">
-              Pratique complémentaire : elle ne remplace pas un avis médical. DALIL vérifie
-              l’identité et les diplômes déclarés, pas l’efficacité d’une méthode.
+              {tx('Pratique complémentaire : elle ne remplace pas un avis médical. DALIL vérifie l’identité et les diplômes déclarés, pas l’efficacité d’une méthode.')}
             </p>
           )}
 
           {p.bio && (
             <section className="pl-section">
-              <h2>Présentation</h2>
+              <h2>{tx('Présentation')}</h2>
               <p className="pl-text">{p.bio}</p>
             </section>
           )}
 
           {!!facts.length && (
             <section className="pl-section">
-              <h2>En bref</h2>
+              <h2>{tx('En bref')}</h2>
               <ul className="pl-facts">
                 {facts.map((f) => (
                   <li key={f.label}>
-                    <span>{f.label}</span>
+                    <span>{tx(f.label)}</span>
                     <b>{f.value}</b>
                   </li>
                 ))}
@@ -169,13 +169,13 @@ async function Practitioner({ params }: Props) {
 
           {!!p.diplomas?.length && (
             <section className="pl-section">
-              <h2>Diplômes</h2>
+              <h2>{tx('Diplômes')}</h2>
               <ul className="pl-facts">
                 {p.diplomas.map((d, i) => (
                   <li key={i}>
-                    <span>{d.verified ? 'Vérifié par DALIL' : 'Déclaré'}</span>
+                    <span>{d.verified ? tx('Vérifié par DALIL') : tx('Déclaré')}</span>
                     <b>
-                      {d.title}
+                      {tx(d.title)}
                       {d.institution ? ` — ${d.institution}` : ''}
                       {d.year ? ` (${d.year})` : ''}
                     </b>
@@ -187,25 +187,25 @@ async function Practitioner({ params }: Props) {
 
           <footer className="pl-sources">
             <span>
-              Informations déclarées par le praticien
-              {c.verified ? ', identité et diplôme vérifiés par DALIL' : ''}.
+              {tx('Informations déclarées par le praticien')}
+              {c.verified ? tx(', identité et diplôme vérifiés par DALIL') : ''}.
             </span>
-            <span>Tarif à régler directement au praticien : DALIL n’encaisse rien.</span>
-            <Link href="/feedback">Signaler une erreur</Link>
+            <span>{tx('Tarif à régler directement au praticien : DALIL n’encaisse rien.')}</span>
+            <Link href="/feedback">{tx('Signaler une erreur')}</Link>
           </footer>
         </div>
 
         <aside className="pl-side">
           <div className="pl-card pl-id">
             <span className="pl-tag">
-              {specialties[0] ?? 'Praticien'} · {p.city}
+              {specialties[0] ?? tx('Praticien')} · {p.city}
             </span>
             <h1>{p.name}</h1>
-            {p.title && <p className="pl-alt">{p.title}</p>}
+            {p.title && <p className="pl-alt">{tx(p.title)}</p>}
             <p className={`pl-status is-${c.verified ? 'verified' : 'checking'}`}>
               {c.verified
-                ? `Identité et diplôme vérifiés par DALIL${p.verifiedAt ? ` le ${verifiedOn(p.verifiedAt)}` : ''}`
-                : 'Vérification DALIL en cours'}
+                ? p.verifiedAt ? tx('Identité et diplôme vérifiés par DALIL le {date}', { date: verifiedOn(p.verifiedAt) }) : tx('Identité et diplôme vérifiés par DALIL')
+                : tx('Vérification DALIL en cours')}
             </p>
             <div className="pl-actions">
               {directions ? (
@@ -224,7 +224,7 @@ async function Practitioner({ params }: Props) {
               <PlaceActions name={p.name} phone={p.demo || p.owner ? null : p.phone} target={p.demo ? null : { collection: 'practitioners', id: p.id }} />
               {!p.demo && <LeadFormSlot collection="practitioners" id={p.id} />}
             </div>
-            {claimable && <ClaimLink label="Vous êtes ce praticien ? Gérez cette fiche gratuitement" />}
+            {claimable && <ClaimLink label={tx('Vous êtes ce praticien ? Gérez cette fiche gratuitement')} />}
           </div>
 
           <div className="pl-book">
@@ -241,23 +241,23 @@ async function Practitioner({ params }: Props) {
               </Suspense>
             ) : (
               <div className="pl-card">
-                <h2>Réservation en ligne bientôt disponible</h2>
+                <h2>{tx('Réservation en ligne bientôt disponible')}</h2>
                 <p className="booking-note">
-                  {p.phone && !p.owner ? `En attendant, appelez le cabinet : ${p.phone}` : 'Revenez bientôt.'}
+                  {p.phone && !p.owner ? tx('En attendant, appelez le cabinet : {phone}', { phone: p.phone }) : tx('Revenez bientôt.')}
                 </p>
               </div>
             )}
           </div>
 
           <div className="pl-card">
-            <h2>Infos pratiques</h2>
+            <h2>{tx('Infos pratiques')}</h2>
             <dl className="pl-info">
               <div>
-                <dt>Cabinet</dt>
+                <dt>{tx('Cabinet')}</dt>
                 <dd>
                   {p.cabinetName && <b>{p.cabinetName}</b>}
                   <span>{[...new Set([p.address, p.city].filter(Boolean))].join(', ')}</span>
-                  {wilaya && <small>Wilaya de {wilaya}</small>}
+                  {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
                 </dd>
               </div>
               {specialHoursLines(p.specialHours).length > 0 && (
@@ -266,7 +266,7 @@ async function Practitioner({ params }: Props) {
                   <dd>
                     {specialHoursLines(p.specialHours).map((h) => (
                       <span key={h.label + h.dates}>
-                        {h.label}, {h.dates} · {h.time}
+                        {tx(h.label)}, {h.dates} · {h.time}
                       </span>
                     ))}
                   </dd>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '@/platform/ui/lang'
+import { useTx } from '@/platform/ui/text'
 import { categoryLabel, sectorTitle } from '@/platform/i18n'
 import dynamic from 'next/dynamic'
 import Link from '@/platform/ui/Link'
@@ -27,6 +28,7 @@ const STEP = 60
 export function Directory({ places: initial, total: initialTotal, sectors, initialSector = '', lockSector = false, initialCategory = '', initialWilaya = '' }: { places: ListCard[]; total?: number; sectors: Sector[]; initialSector?: string; lockSector?: boolean; initialCategory?: string; initialWilaya?: string }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
   const lang = useLang()
+  const tx = useTx()
   const t = (fr: string, en: string, ar: string) => ({ fr, en, ar })[lang]
   const [failed, setFailed] = useState(false)
   const [places, setPlaces] = useState(initial)
@@ -220,7 +222,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
             <legend>{t('Critères vérifiés par DALIL', 'Checked by DALIL', 'معايير تحقّق منها دليل')}</legend>
             {checkable.map((c) => (
               <button key={c} type="button" className="chip-toggle" aria-pressed={criteria.includes(c)} onClick={() => setCriteria(criteria.includes(c) ? criteria.filter((x) => x !== c) : [...criteria, c])}>
-                {c}
+                {tx(c)}
               </button>
             ))}
           </fieldset>
@@ -231,7 +233,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
             <option value="">{t('Toutes les langues', 'All languages', 'كل اللغات')}</option>
             {LANGUAGES.map((l) => (
               <option key={l.value} value={l.value}>
-                {l.label}
+                {tx(l.label)}
               </option>
             ))}
           </select>
@@ -267,15 +269,15 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
             <small>{results.length ? (total > places.length ? t('Les plus pertinentes d’abord. Précisez la wilaya ou la spécialité pour affiner.', 'Narrow by province or specialty.', 'حدّد الولاية أو التخصص.') : t('Les plus pertinentes d’abord.', 'Most relevant first.', 'الأكثر صلة أولًا.')) : t('Essayez une autre wilaya ou un autre mot.', 'Try another province or keyword.', 'جرّب ولاية أو كلمة أخرى.')}</small>
           </div>
           {(theme || wilaya || favorite) && (
-            <div className="active-filters" aria-label="Filtres actifs">
+            <div className="active-filters" aria-label={t('Filtres actifs', 'Active filters', 'التصفية النشطة')}>
               {favorite && (
-                <button type="button" className="chip chip-remove" onClick={() => setFavorite(false)} aria-label="Retirer le filtre Coups de cœur">
-                  Coups de cœur ×
+                <button type="button" className="chip chip-remove" onClick={() => setFavorite(false)} aria-label={t('Retirer le filtre Coups de cœur', 'Remove the favourites filter', 'إزالة تصفية المختارات')}>
+                  {t('Coups de cœur', 'Our favourites', 'مختاراتنا')} ×
                 </button>
               )}
               {theme === 'nature' && (
-                <button type="button" className="chip chip-remove" onClick={() => setTheme('')} aria-label="Retirer le filtre Nature & Espaces">
-                  Nature &amp; Espaces ×
+                <button type="button" className="chip chip-remove" onClick={() => setTheme('')} aria-label={t('Retirer le filtre Nature & Espaces', 'Remove the nature filter', 'إزالة تصفية الطبيعة')}>
+                  {t('Nature & Espaces', 'Nature', 'الطبيعة')} ×
                 </button>
               )}
               {wilaya && (
@@ -286,7 +288,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
                     pinned.current = true
                     setWilayaFilter('')
                   }}
-                  aria-label={`Retirer le filtre ${wilaya}`}
+                  aria-label={t(`Retirer le filtre ${wilaya}`, `Remove the ${wilaya} filter`, `إزالة تصفية ${wilaya}`)}
                 >
                   {wilaya} ×
                 </button>
@@ -301,15 +303,15 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
             ))
           ) : (
             <div className="empty-state">
-              <h3>{category ? `Pas encore de fiche « ${category} » ici.` : places.length ? 'Aucun résultat précis.' : 'La sélection se prépare.'}</h3>
+              <h3>{category ? t(`Pas encore de fiche « ${category} » ici.`, `No “${categoryLabel(category, lang)}” listing here yet.`, `لا توجد بعد صفحة «${categoryLabel(category, lang)}» هنا.`) : places.length ? t('Aucun résultat précis.', 'No precise result.', 'لا نتيجة دقيقة.') : t('La sélection se prépare.', 'The selection is being prepared.', 'الاختيار قيد التحضير.')}</h3>
               <p>
-                Élargissez vos filtres, <Link href="/recherche">demandez à DALIL</Link> ou <Link href="/proposer">proposez une adresse</Link>.
+                {t('Élargissez vos filtres,', 'Widen your filters,', 'وسّع التصفية،')} <Link href="/recherche">{t('demandez à DALIL', 'ask DALIL', 'اسأل دليل')}</Link> {t('ou', 'or', 'أو')} <Link href="/proposer">{t('proposez une adresse', 'suggest a place', 'اقترح عنوانًا')}</Link>.
               </p>
               {/* Jamais une liste vide (décision de Rad, 2026-10-26) : d’autres adresses réelles de la même rubrique. */}
               {!!places.length && (
                 <div className="empty-fallback">
                   <p>
-                    <b>Dans la même rubrique :</b>
+                    <b>{t('Dans la même rubrique :', 'In the same section:', 'في القسم نفسه:')}</b>
                   </p>
                   <ul>
                     {(scoped.length ? scoped : places)
@@ -319,7 +321,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
                         <li key={p.slug}>
                           <Link href={`/adresses/${p.slug}`}>{p.name}</Link>
                           <small>
-                            {p.category} · {p.city}
+                            {categoryLabel(p.category, lang)} · {p.city}
                           </small>
                         </li>
                       ))}
@@ -335,7 +337,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
           )}
         </div>
       </div>
-      <div className={`map-panel${mapOpen ? ' is-open' : ''}`} aria-label="Carte des adresses">
+      <div className={`map-panel${mapOpen ? ' is-open' : ''}`} aria-label={t('Carte des adresses', 'Map of places', 'خريطة العناوين')}>
         {mapOpen && (
           <button type="button" className="map-close" onClick={() => setMapOpen(false)}>
             <Icon name="list" /> {t('Voir la liste', 'View list', 'عرض القائمة')}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { getAccount } from '@/platform/ui/memberHint'
 import Link from '@/platform/ui/Link'
 import { useLangRouter } from '@/platform/ui/lang'
@@ -24,6 +25,7 @@ const DAYS = 14
 
 /** Demande de mission : prestation, durée, jour et heure, adresse, description. Le prestataire répond sous 24 h. */
 export function RequestForm({ slug, name, offers, communes, clientele, initialActivity }: { slug: string; name: string; offers: Offer[]; communes: { id: string; name: string }[]; clientele: 'all' | 'women' | 'men'; initialActivity?: string }) {
+  const tx = useTx()
   const router = useLangRouter()
   // Prestation demandée par le lien (?activite=…) : lue dans le navigateur, la fiche reste en cache (ISR).
   const search = useSearchParams()
@@ -86,14 +88,14 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
   if (!offers.length) return null
   return (
     <form className="booking-card request-form" onSubmit={submit}>
-      <h3>Demander une mission</h3>
+      <h3>{tx('Demander une mission')}</h3>
 
       <fieldset className="req-step">
-        <legend>Prestation</legend>
+        <legend>{tx('Prestation')}</legend>
         <div className="req-offers" role="radiogroup">
           {offers.map((o) => (
             <button key={o.activity} type="button" role="radio" aria-checked={activity === o.activity} className="req-offer" onClick={() => setActivity(o.activity)}>
-              <span>{o.label}</span>
+              <span>{tx(o.label)}</span>
               <b>{o.priceLabel}</b>
             </button>
           ))}
@@ -102,13 +104,13 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
 
       {offer?.pricing === 'hour' && (
         <fieldset className="req-step">
-          <legend>Durée estimée</legend>
+          <legend>{tx('Durée estimée')}</legend>
           <div className="req-stepper">
-            <button type="button" aria-label="Moins" disabled={hours <= 1} onClick={() => setHours(hours - 1)}>
+            <button type="button" aria-label={tx('Moins')} disabled={hours <= 1} onClick={() => setHours(hours - 1)}>
               −
             </button>
             <b>{hours} h</b>
-            <button type="button" aria-label="Plus" disabled={hours >= 10} onClick={() => setHours(hours + 1)}>
+            <button type="button" aria-label={tx('Plus')} disabled={hours >= 10} onClick={() => setHours(hours + 1)}>
               +
             </button>
           </div>
@@ -116,16 +118,16 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
       )}
       {estimate !== null && (
         <p className="req-estimate">
-          Estimation : <b>{money(estimate)}</b>
-          {offer?.pricing === 'hour' ? ` (${money(offer.price ?? 0)}/h × ${hours} h)` : ' (forfait)'}
-          <small>À régler directement au prestataire. Prix final confirmé ensemble dans la messagerie.</small>
+          {tx('Estimation :')}{' '}<b>{money(estimate)}</b>
+          {offer?.pricing === 'hour' ? ` (${money(offer.price ?? 0)}/h × ${hours} h)` : tx(' (forfait)')}
+          <small>{tx('À régler directement au prestataire. Prix final confirmé ensemble dans la messagerie.')}</small>
         </p>
       )}
 
       <fieldset className="req-step">
-        <legend>Quand ?</legend>
+        <legend>{tx('Quand ?')}</legend>
         <div className="slot-nav">
-          <button type="button" aria-label="Jours précédents" disabled={from <= today()} onClick={() => setFrom(addDays(from, -DAYS))}>
+          <button type="button" aria-label={tx('Jours précédents')} disabled={from <= today()} onClick={() => setFrom(addDays(from, -DAYS))}>
             ‹
           </button>
           <div className="req-days">
@@ -136,7 +138,7 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
               </button>
             ))}
           </div>
-          <button type="button" aria-label="Jours suivants" onClick={() => setFrom(addDays(from, DAYS))}>
+          <button type="button" aria-label={tx('Jours suivants')} onClick={() => setFrom(addDays(from, DAYS))}>
             ›
           </button>
         </div>
@@ -147,7 +149,7 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
             ))}
           </div>
         ) : !date ? (
-          <p className="muted-line">Aucune disponibilité sur ces jours pour cette durée. Essayez les jours suivants ou une durée plus courte.</p>
+          <p className="muted-line">{tx('Aucune disponibilité sur ces jours pour cette durée. Essayez les jours suivants ou une durée plus courte.')}</p>
         ) : (
           <div className="req-times">
             {starts.map((s) => (
@@ -165,10 +167,10 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
             {longDate(start)} à <b>{hour(start)}</b>
           </p>
           <label className="booking-field">
-            Commune
+            {tx('Commune')}
             <select name="commune" required defaultValue="">
               <option value="" disabled>
-                Choisir…
+                {tx('Choisir…')}
               </option>
               {communes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -178,17 +180,17 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
             </select>
           </label>
           <label className="booking-field">
-            Adresse
-            <input name="address" required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Rue, bâtiment, étage" />
-            <small>Transmise au prestataire seulement s’il accepte.</small>
+            {tx('Adresse')}
+            <input name="address" required minLength={5} maxLength={200} autoComplete="street-address" placeholder={tx('Rue, bâtiment, étage')} />
+            <small>{tx('Transmise au prestataire seulement s’il accepte.')}</small>
           </label>
           <label className="booking-field">
-            Votre besoin
-            <SmartText multiline sentence name="details" maxLength={1000} rows={3} placeholder="Ex. 3 pièces, matériel fourni ; montage d’une armoire 2 portes…" />
+            {tx('Votre besoin')}
+            <SmartText multiline sentence name="details" maxLength={1000} rows={3} placeholder={tx('Ex. 3 pièces, matériel fourni ; montage d’une armoire 2 portes…')} />
           </label>
           {needGender && (
             <fieldset className="req-step">
-              <legend>{clientele === 'women' ? 'Ce prestataire reçoit uniquement des clientes.' : 'Ce prestataire reçoit uniquement des clients.'} Vous êtes :</legend>
+              <legend>{clientele === 'women' ? tx('Ce prestataire reçoit uniquement des clientes.') : tx('Ce prestataire reçoit uniquement des clients.')}{' '}{tx('Vous êtes :')}</legend>
               <div className="booking-modes">
                 {(
                   [
@@ -197,18 +199,18 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
                   ] as const
                 ).map(([v, l]) => (
                   <button key={v} type="button" role="radio" aria-checked={gender === v} onClick={() => setGender(v)}>
-                    {l}
+                    {tx(l)}
                   </button>
                 ))}
               </div>
             </fieldset>
           )}
-          {wrongGender && <p className="auth-msg error">{clientele === 'women' ? 'Ce prestataire réserve ses services aux clientes.' : 'Ce prestataire réserve ses services aux clients.'}</p>}
-          {me && !me.verified && <p className="auth-msg error">Confirmez d’abord votre adresse email : le lien vous a été envoyé à l’inscription.</p>}
+          {wrongGender && <p className="auth-msg error">{clientele === 'women' ? tx('Ce prestataire réserve ses services aux clientes.') : tx('Ce prestataire réserve ses services aux clients.')}</p>}
+          {me && !me.verified && <p className="auth-msg error">{tx('Confirmez d’abord votre adresse email : le lien vous a été envoyé à l’inscription.')}</p>}
           <label className="auth-check">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
-              J’accepte que mon prénom, ma demande et, s’il accepte, mon adresse soient transmis à {name} (<Link href="/confidentialite">confidentialité</Link>).
+              {tx('J’accepte que mon prénom, ma demande et, s’il accepte, mon adresse soient transmis à')}{' '}{name} (<Link href="/confidentialite">{tx('confidentialité')}</Link>).
             </span>
           </label>
           {state.error && (
@@ -217,9 +219,9 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
             </p>
           )}
           <button className="button primary booking-submit" disabled={!consent || state.busy || Boolean(wrongGender) || Boolean(needGender && !gender) || (me ? !me.verified : false)}>
-            {state.busy ? 'Envoi…' : me === null ? 'Me connecter pour envoyer' : 'Envoyer ma demande'}
+            {state.busy ? tx('Envoi…') : me === null ? tx('Me connecter pour envoyer') : tx('Envoyer ma demande')}
           </button>
-          <p className="booking-note">Le prestataire accepte ou décline sous 24 h ; sans réponse, la demande expire et vous êtes prévenu. Une demande n’est pas une réservation. Gratuit et sans engagement tant que la mission n’est pas acceptée.</p>
+          <p className="booking-note">{tx('Le prestataire accepte ou décline sous 24 h ; sans réponse, la demande expire et vous êtes prévenu. Une demande n’est pas une réservation. Gratuit et sans engagement tant que la mission n’est pas acceptée.')}</p>
         </>
       )}
     </form>

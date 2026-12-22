@@ -1,9 +1,8 @@
 'use client'
 
-import { useLangRouter } from '@/platform/ui/lang'
+import { useLang, useLangRouter } from '@/platform/ui/lang'
 import { useState } from 'react'
 import { toast } from '@/platform/shell/toast'
-import type { Lang } from '@/platform/i18n'
 
 const NEAR = {
   fr: { label: 'Autour de moi', aria: 'résultats les plus proches de ma position', busy: 'Localisation…', noGeo: 'Votre navigateur ne donne pas la position. Écrivez une commune ou un quartier.', denied: 'Position non disponible. Autorisez la localisation, ou écrivez une commune ou un quartier.' },
@@ -20,8 +19,9 @@ export function positionParam(lat: number, lng: number) {
  * « Autour de moi » : demande la position au navigateur puis ouvre les résultats les plus proches.
  * Texte cherché : `text` (page de résultats) ou le champ `inputId` lu au clic (accueil). Sans texte : mosquées.
  */
-export function NearMe({ text = '', inputId, className = '', label, lang = 'fr' }: { text?: string; inputId?: string; className?: string; label?: string; lang?: Lang }) {
+export function NearMe({ text = '', inputId, className = '', label }: { text?: string; inputId?: string; className?: string; label?: string }) {
   const router = useLangRouter()
+  const lang = useLang()
   const [busy, setBusy] = useState(false)
   const go = () => {
     if (!('geolocation' in navigator)) return toast(NEAR[lang].noGeo)

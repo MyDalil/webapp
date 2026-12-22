@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import Link from '@/platform/ui/Link'
 import {
   cityPhoto,
@@ -18,6 +19,7 @@ import { lazyBg } from '@/platform/ui/lazyBg'
 import { Slideshow } from '@/platform/ui/Slideshow'
 import { Icon, iconFor, iconTone } from '@/platform/ui/Icon'
 import { categoryLabel, count, type Lang } from '@/platform/i18n'
+import { priceText } from '@/platform/shell/dashboard/textCore'
 import { HOME_T, CLASSIFIED_T, DESTINATION_DEFAULT } from './homeText'
 
 /** Pictogramme d’une annonce : celui de sa sous-catégorie (même couleur partout sur le site). */
@@ -44,6 +46,7 @@ const ANNONCE_PHOTO: Record<string, PhotoKey> = { immobilier: 'alger-ville', emp
 /** Accueil commun aux trois langues : mêmes sections, mêmes liens, mêmes photos (Rad, 2026-10-31). */
 
 export async function HomeView({ lang }: { lang: Lang }) {
+  const tx = serverTx()
   const T = HOME_T[lang]
   const cat = (c: string) => categoryLabel(c, lang)
   const [{ top, cities }, all, destination, counts, ads, classified] = await Promise.all([
@@ -197,10 +200,10 @@ export async function HomeView({ lang }: { lang: Lang }) {
                     </div>
                   )}
                   <div className="city-tile-body">
-                    <span className="chip">{c.example ? `${T.exampleChip} · ${ad(c.subLabel)}` : ad(c.subLabel)}</span>
-                    <h3>{c.title}</h3>
+                    <span className="chip">{c.example ? `${T.exampleChip} · ${tx(c.subLabel)}` : tx(c.subLabel)}</span>
+                    <h3>{tx(c.title)}</h3>
                     <p>
-                      {c.price} · {c.place}
+                      {priceText(c.price, tx)} · {c.place}
                     </p>
                   </div>
                 </Link>
@@ -281,11 +284,11 @@ export async function HomeView({ lang }: { lang: Lang }) {
           />
           <div className="xp-parallax-shade" />
           <div className="container xp-parallax-content" data-reveal>
-            <p className="eyebrow inverse">{dest!.eyebrow}</p>
-            <h2>{dest!.title}</h2>
-            <p>{dest!.text}</p>
+            <p className="eyebrow inverse">{tx(dest!.eyebrow)}</p>
+            <h2>{tx(dest!.title)}</h2>
+            <p>{tx(dest!.text)}</p>
             <Link className="button light" href={`/adresses/${destination.place.slug}`}>
-              {dest!.cta}
+              {tx(dest!.cta)}
             </Link>
           </div>
           {destination.place.credit && (

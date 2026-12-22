@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Page saisonnière (gabarit des guides) : contenu saisi par l’équipe dans /admin, rien de pré-rempli. */
-export default async function MomentPage({ params }: Props) {
+async function MomentPage({ params }: Props) {
+  const tx = serverTx()
   const { lang, slug } = await params
   const l = langOf(lang)
   const m = await momentBySlug(slug, l)
@@ -31,7 +33,7 @@ export default async function MomentPage({ params }: Props) {
   const links = (m.links ?? []).filter((x): x is { label: string; url: string } => Boolean(x.label?.trim() && x.url && /^(https:\/\/|\/)/.test(x.url)))
   return (
     <article className="xp g-page">
-      <XpHero compact eyebrow={l === 'fr' ? 'En ce moment' : l === 'en' ? 'Right now' : 'الآن'} title={m.title} lead={m.summary ?? undefined} back={{ href: '/', label: BACK[l] }} />
+      <XpHero compact eyebrow={l === 'fr' ? tx('En ce moment') : l === 'en' ? tx('Right now') : 'الآن'} title={m.title} lead={m.summary ?? undefined} back={{ href: '/', label: BACK[l] }} />
       <div className="container xp-narrow xp-body">
         {Boolean(m.body) && (
           <section className="sr-group">
@@ -46,7 +48,7 @@ export default async function MomentPage({ params }: Props) {
                 <li key={x.url}>
                   <Link href={x.url} className="sr-row" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
                     <span className="sr-text">
-                      <b>{x.label}</b>
+                      <b>{tx(x.label)}</b>
                     </span>
                     <span className="sr-chev" aria-hidden="true">›</span>
                   </Link>
@@ -59,3 +61,5 @@ export default async function MomentPage({ params }: Props) {
     </article>
   )
 }
+
+export default withLang(MomentPage)

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useEffect, useState } from 'react'
 import type { MissionView } from '../marketplace'
@@ -10,7 +11,8 @@ const STATUS: Record<string, string> = { requested: 'En attente', accepted: 'Acc
 
 /** Liste de missions, côté client ou côté prestataire. */
 export function MissionList({ items, empty }: { items: MissionView[]; empty?: React.ReactNode }) {
-  if (!items.length) return <p className="muted-line">{empty ?? 'Aucune mission.'}</p>
+  const tx = useTx()
+  if (!items.length) return <p className="muted-line">{empty ?? tx('Aucune mission.')}</p>
   return (
     <ul className="rdv-list">
       {items.map((m) => (
@@ -24,12 +26,12 @@ export function MissionList({ items, empty }: { items: MissionView[]; empty?: Re
             <span>
               {m.role === 'client' ? m.provider.name : m.client.name} · {m.communeName} · {m.hours} h{m.estimate ? ` · ≈ ${m.estimate}` : ''}
             </span>
-            {m.canReview && <small>Donnez votre avis sur cette mission.</small>}
-            {m.canAccept && <small>À accepter ou décliner.</small>}
+            {m.canReview && <small>{tx('Donnez votre avis sur cette mission.')}</small>}
+            {m.canAccept && <small>{tx('À accepter ou décliner.')}</small>}
           </div>
           <div className="rdv-actions">
             <Link className="button outline" href={`/missions/${m.id}`}>
-              {m.canAccept ? 'Répondre' : 'Ouvrir'}
+              {m.canAccept ? tx('Répondre') : tx('Ouvrir')}
             </Link>
           </div>
         </li>
@@ -40,6 +42,7 @@ export function MissionList({ items, empty }: { items: MissionView[]; empty?: Re
 
 /** Espace client : demandes en cours et missions passées. */
 export function MyMissions() {
+  const tx = useTx()
   const [items, setItems] = useState<MissionView[] | null>(null)
   useEffect(() => {
     fetch('/api/services/missions', { cache: 'no-store' })
@@ -52,19 +55,19 @@ export function MyMissions() {
   return (
     <>
       <section className="account-block">
-        <h2>Mes demandes de service</h2>
+        <h2>{tx('Mes demandes de service')}</h2>
         <MissionList
           items={active}
           empty={
             <>
-              Aucune demande en cours. <Link href="/services">Trouver un prestataire</Link>
+              {tx('Aucune demande en cours.')}{' '}<Link href="/services">{tx('Trouver un prestataire')}</Link>
             </>
           }
         />
       </section>
       {!!past.length && (
         <section className="account-block">
-          <h2>Historique</h2>
+          <h2>{tx('Historique')}</h2>
           <MissionList items={past} />
         </section>
       )}
