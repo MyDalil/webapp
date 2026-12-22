@@ -13,14 +13,12 @@ export const PRICES: Record<string, { input: number; output: number }> = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-opus-5-5': { input: 4, output: 20 },
-  // Modèle de secours de l’offre gratuite (catalogue de la passerelle, 22 déc. 2026).
-  'mistral-5-nano': { input: 0.105, output: 0.3 },
 }
 /** Modèle inconnu : tarif le plus cher connu (jamais de coût sous-estimé). */
 const FALLBACK_PRICE = PRICES['claude-opus-5-5']
 
 /** claude-haiku-5-5, anthropic/claude-haiku-5.5 → claude-haiku-5-5. */
-export const modelKey = (m: string) => m.replace(/^(anthropic|mistral)\//, '').replace(/\./g, '-')
+export const modelKey = (m: string) => m.replace(/^anthropic\//, '').replace(/\./g, '-')
 
 export const priceOf = (model: string) => PRICES[modelKey(model)] ?? FALLBACK_PRICE
 
