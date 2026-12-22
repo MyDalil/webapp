@@ -1,6 +1,7 @@
 import 'server-only'
 import { getVercelOidcToken } from '@vercel/oidc'
 import { recordAi } from './budget'
+import { MOTS_LIEUX } from '@/platform/referentiel/voix'
 
 /**
  * Transcription d’un vocal (Telegram, WhatsApp, dictée de /admin) par la passerelle IA de Vercel (5 déc. 2026) :
@@ -52,7 +53,7 @@ export async function transcribe(bytes: Uint8Array, mime: string, memberId: numb
         'ai-model-id': model,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime), ...(model === 'openai/gpt-transcribe' ? { providerOptions: { openai: { languages: LANGS } } } : {}) }),
+      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime), ...(model === 'openai/gpt-transcribe' ? { providerOptions: { openai: { languages: LANGS, keywords: MOTS_LIEUX } } } : {}) }),
     })
     if (!r.ok) {
       console.error(`[voix] échec HTTP ${r.status} ${model} : ${(await r.text()).slice(0, 300)}`)

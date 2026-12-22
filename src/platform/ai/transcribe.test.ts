@@ -33,7 +33,7 @@ describe('transcription par la passerelle Vercel (sans clé OpenAI)', () => {
     expect(await transcribe(new Uint8Array([1]), 'audio/ogg', null, 'openai/gpt-transcribe')).toBe('salam')
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect((init.headers as Record<string, string>)['ai-model-id']).toBe('openai/gpt-transcribe')
-    expect(JSON.parse(String(init.body)).providerOptions).toEqual({ openai: { languages: ['fr', 'ar'] } })
+    expect(JSON.parse(String(init.body)).providerOptions).toEqual({ openai: { languages: ['fr', 'ar'], keywords: expect.arrayContaining(['Sétif', 'Saïda', 'Tizi Ouzou']) } })
   })
 
   it('sans Vercel ni clé de passerelle : non configuré, null sans appel', async () => {

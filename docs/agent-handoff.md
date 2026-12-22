@@ -2,6 +2,7 @@
 
 - En ligne sur `main` : #191 (site public en anglais et en arabe), d8a1a51, contrôle après mise en ligne réussi, aucune erreur.
 - Branche `bot/voix` (base preview f65d9ba) : `/voix` dans le bot, comparaison à l’aveugle de Whisper et GPT-Transcribe sur 20 phrases (`remote/voix.ts`). Aucune migration. Le moteur habituel ne change pas.
+- Même branche : correction parlée, villes proches et mots-clés des wilayas (`platform/referentiel/voix.ts`), branchés dans le bot. Reste : écran du site (texte en direct, « C’est bien ça ? », « Changer de ville ») après validation de la maquette par Rad ; puis une seule mise en ligne avec `/voix`.
 - Vérifié en local : types, frontières, tests de `communication`, `ai`, `telegram`. Non vérifié : appel réel à GPT-Transcribe par la passerelle (possible seulement en ligne).
 - Suite : mise en ligne (une par jour au plus), test par Rad et Saïd, puis choix du moteur (`TRANSCRIBE_MODEL_DEFAULT`).
 

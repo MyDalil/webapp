@@ -18,6 +18,7 @@ import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
 import { chooseModel, monthSpentMicros, teamAiCall } from '@/platform/ai'
 import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, photoIntent, resolveAction, textInput } from './parse'
+import { corrigeDictee, villeEntendue } from '@/platform/referentiel/voix'
 import { payloadSessions, type SessionStore } from './sessions'
 import { commandeVoix, vocalTest, voteVoix } from './voix'
 import { understand } from './understand'
@@ -171,8 +172,10 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
     const audio = await msg.voice.load()
     const heard = audio ? await transcribe(audio.bytes, audio.mime) : null
     if (!heard) return reply('Vocal non compris, écrivez votre message.')
-    text = heard
-    if (principal.kind === 'staff') await out.send(`Compris : « ${heard.slice(0, 500)} »`)
+    // « à Saïda, non, à Sétif » : seule la correction reste ; la ville est redite à part pour être vérifiée d’un coup d’œil.
+    text = corrigeDictee(heard).texte
+    const ville = villeEntendue(text)
+    if (principal.kind === 'staff') await out.send(`Compris : « ${text.slice(0, 500)} »${ville ? `\nVille : ${ville.nom}` : ''}`)
   }
 
   if (msg.photo) {
