@@ -11,7 +11,11 @@ export const TICKET_TTL_SEC = 20 * 60
 
 const b64 = (s: string) => Buffer.from(s).toString('base64url')
 const unb64 = (s: string) => Buffer.from(s, 'base64url').toString()
-const mac = (secret: string, scope: string, payload: string) => createHmac('sha256', `otp:${scope}:${secret}`).update(payload).digest('base64url')
+const mac = (secret: string, scope: string, payload: string) => {
+  // Fermé par défaut : une clé vide est connue de tous, elle ne signe et ne vérifie rien.
+  if (!secret) throw new Error('Secret absent : code de connexion désactivé.')
+  return createHmac('sha256', `otp:${scope}:${secret}`).update(payload).digest('base64url')
+}
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 
 /** Code à 6 chiffres (zéros en tête permis). */

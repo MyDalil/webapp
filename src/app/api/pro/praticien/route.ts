@@ -5,7 +5,9 @@ export async function GET() {
   const member = await currentMember()
   if (!member) return fail('Non connecté.', 401)
   const practitioner = await myPractitioner(member)
-  return json({ practitioner, agenda: await practitionerAgenda(member), calendar: practitioner ? myAgendaLinks(practitioner) : null })
+  // La note interne de l’équipe n’est jamais renvoyée au praticien.
+  const { internalNote: _n, verifiedBy: _v, ...safe } = (practitioner ?? {}) as unknown as Record<string, unknown>
+  return json({ practitioner: practitioner ? safe : null, agenda: await practitionerAgenda(member), calendar: practitioner ? await myAgendaLinks(practitioner) : null })
 }
 
 export async function PUT(req: Request) {

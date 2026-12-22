@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { sql } from '@payloadcms/db-postgres'
 import { payload } from '@/platform/http'
+import { siteSecret } from './siteSecret'
 
 /**
  * Limitation de débit native (table `rate_limits` dans Neon, aucun service tiers).
@@ -11,19 +12,19 @@ import { payload } from '@/platform/http'
  */
 type Db = { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }
 
-const fingerprint = (v: string) => createHash('sha256').update(`${process.env.PAYLOAD_SECRET ?? ''}:${v}`).digest('hex').slice(0, 32)
+const fingerprint = async (v: string) => createHash('sha256').update(`${await siteSecret()}:${v}`).digest('hex').slice(0, 32)
 
 /** Empreinte de l’adresse IP du visiteur (derrière le proxy Vercel). */
 export async function clientId() {
   const h = await headers()
   const ip = (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'inconnu'
-  return `ip:${fingerprint(ip)}`
+  return `ip:${await fingerprint(ip)}`
 }
 
 /** Compte un essai ; renvoie le délai d’attente en secondes si la limite est dépassée, sinon 0. */
 export async function hit(bucket: string, who: string, max: number, windowSec: number): Promise<number> {
   const p = await payload()
-  const key = `${bucket}:${who.startsWith('ip:') ? who : fingerprint(who)}`
+  const key = `${bucket}:${who.startsWith('ip:') ? who : await fingerprint(who)}`
   const { rows } = await (p.db as unknown as Db).drizzle.execute(sql`
     INSERT INTO rate_limits (key, count, reset_at) VALUES (${key}, 1, now() + make_interval(secs => ${windowSec}))
     ON CONFLICT (key) DO UPDATE SET
@@ -37,7 +38,7 @@ export async function hit(bucket: string, who: string, max: number, windowSec: n
 /** Lit un compteur sans l’incrémenter (0 si absent ou expiré). Aucun effet de bord. */
 export async function peek(bucket: string, who: string): Promise<number> {
   const p = await payload()
-  const key = `${bucket}:${who.startsWith('ip:') ? who : fingerprint(who)}`
+  const key = `${bucket}:${who.startsWith('ip:') ? who : await fingerprint(who)}`
   const { rows } = await (p.db as unknown as Db).drizzle.execute(sql`SELECT count FROM rate_limits WHERE key = ${key} AND reset_at >= now()`)
   return Number(rows[0]?.count ?? 0)
 }
@@ -45,7 +46,7 @@ export async function peek(bucket: string, who: string): Promise<number> {
 /** Efface un compteur (ex. anti-doublon libéré quand le traitement a échoué, pour qu’un nouvel essai passe). */
 export async function release(bucket: string, who: string): Promise<void> {
   const p = await payload()
-  const key = `${bucket}:${who.startsWith('ip:') ? who : fingerprint(who)}`
+  const key = `${bucket}:${who.startsWith('ip:') ? who : await fingerprint(who)}`
   await (p.db as unknown as Db).drizzle.execute(sql`DELETE FROM rate_limits WHERE key = ${key}`)
 }
 

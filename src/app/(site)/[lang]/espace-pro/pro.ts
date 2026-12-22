@@ -246,7 +246,7 @@ export async function loadPro(member: Member, wanted?: string | null): Promise<P
       planCard('premium', ['Tout le Pro', 'Assistant Premium']),
     ],
     free,
-    agenda: c === 'practitioners' ? myAgendaLinks(doc as never) : null,
+    agenda: c === 'practitioners' ? await myAgendaLinks(doc as never) : null,
     wilayas: WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     activities: ACTIVITIES.map((a) => ({ value: a.value, label: a.label })),
     messagesHref: `/espace-pro/activite?fiche=${cur.key}`,

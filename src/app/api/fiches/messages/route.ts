@@ -48,6 +48,8 @@ export async function POST(req: Request) {
     const owner = x.doc.owner ? ((await p.findByID({ collection: 'members', id: idOf(x.doc.owner), depth: 0, overrideAccess: true }).catch(() => null)) as { email?: string } | null) : null
     if (owner?.email) notify = { to: owner.email, ficheName: String(x.doc.name ?? ''), href: `/espace-pro/activite?fiche=${x.target.collection}:${x.target.id}` }
   } else {
+    // Le professionnel répond : il n’écrit jamais le premier (sinon un compte pro pourrait écrire à n’importe quel membre).
+    if (!(await ficheMessages(x.target, x.memberId, 'pro')).some((d) => d.from === 'member')) return fail('Conversation introuvable.', 404)
     const client = (await p.findByID({ collection: 'members', id: x.memberId, depth: 0, overrideAccess: true }).catch(() => null)) as { email?: string } | null
     if (client?.email && (await espaceById(x.memberId)).notifs.msg) notify = { to: client.email, ficheName: String(x.doc.name ?? ''), href: x.target.collection === 'practitioners' ? '/mon-compte/rendez-vous' : `/adresses/${x.doc.slug ?? ''}` }
   }
