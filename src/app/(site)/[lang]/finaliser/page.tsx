@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { currentMember } from '@/modules/membres'
@@ -14,7 +15,8 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ jeton?
  * Lien envoyé après la création d’un brouillon par le bot (lot J) : jeton vérifié, connexion ou inscription par code email,
  * revendication du brouillon par le membre (rattachement seulement à l’acceptation par l’équipe, « téléphone » si le numéro correspond), puis choix de la formule.
  */
-export default async function Finaliser({ params, searchParams }: Props) {
+async function Finaliser({ params, searchParams }: Props) {
+  const tx = serverTx()
   const { lang: l } = await params
   const lang = isLang(l) ? l : 'fr'
   const jeton = String((await searchParams).jeton ?? '').slice(0, 600)
@@ -28,7 +30,7 @@ export default async function Finaliser({ params, searchParams }: Props) {
     return (
       <section className="auth-page auth-narrow container account-page">
         {head}
-        <p className="auth-msg error">Lien invalide ou expiré. Demandez un nouveau lien à l’équipe DALIL.</p>
+        <p className="auth-msg error">{tx('Lien invalide ou expiré. Demandez un nouveau lien à l’équipe DALIL.')}</p>
       </section>
     )
   const m = await currentMember()
@@ -65,3 +67,5 @@ export default async function Finaliser({ params, searchParams }: Props) {
     </section>
   )
 }
+
+export default withLang(Finaliser)

@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import { categoryLabel, sectorTitle, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
@@ -12,6 +13,7 @@ import { categoryBySlug, categoryPath, wilayaBySlug } from '@/platform/referenti
  * Jamais vide (décision de Rad, 2026-10-26) : sans adresse ici, la catégorie dans tout le pays, puis la rubrique.
  */
 export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: { sector: string; categorie: string; wilaya?: string; lang?: Lang }) {
+  const tx = serverTx()
   const found = categoryBySlug(sector, categorie)
   const w = wilaya ? wilayaBySlug(wilaya) : null
   if (!found || (wilaya && !w)) notFound()
@@ -38,8 +40,8 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
           {here.total
             ? { fr: s.description, en: 'Filter by location or search by name.', ar: 'حدّد الموقع أو ابحث بالاسم.' }[lang]
             : national?.total
-              ? `Pas encore d’adresse « ${category} » dans la wilaya de ${w!.name}. Voici celles du reste du pays.`
-              : `Pas encore d’adresse « ${category} ». Voici les autres adresses de la rubrique ${s.title}.`}
+              ? tx('Pas encore d’adresse « {category} » dans la wilaya de {name}. Voici celles du reste du pays.', { category, name: w!.name })
+              : tx('Pas encore d’adresse « {category} ». Voici les autres adresses de la rubrique {title}.', { category, title: s.title })}
         </p>
         <CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} active={category} wilaya={w ? Number(w.code) : null} />
         <SponsoredList lang={lang} collection="places" wilaya={w ? w.code : null} where={{ category: { equals: category } }} />

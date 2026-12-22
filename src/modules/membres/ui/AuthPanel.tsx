@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useSearchParams } from 'next/navigation'
 import { useLangRouter } from '@/platform/ui/lang'
@@ -52,6 +53,7 @@ const clearDraft = () => {
  * email → code à 6 chiffres reçu par email → (nouveau compte) prénom, nom, téléphone. Aucun mot de passe.
  */
 export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }) {
+  const tx = useTx()
   const router = useLangRouter()
   const params = useSearchParams()
   // Retour après connexion : uniquement une page de DALIL (jamais un autre site).
@@ -151,29 +153,29 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
 
   return (
     <div className="auth-panel otp-panel">
-      <ol className="otp-steps" aria-label="Étapes">
+      <ol className="otp-steps" aria-label={tx('Étapes')}>
         {(['email', 'code', 'profile'] as Step[]).map((s, i) => (
           <li key={s} className={s === step ? 'is-on' : (['email', 'code', 'profile'].indexOf(step) > i ? 'is-done' : '')} aria-current={s === step ? 'step' : undefined} />
         ))}
       </ol>
       {msg && (
         <p className={`auth-msg ${msg.type}`} role={msg.type === 'error' ? 'alert' : 'status'}>
-          {msg.text}
+          {tx(msg.text)}
         </p>
       )}
 
       {step === 'email' && (
         <form onSubmit={sendCode} className="auth-form">
           <label>
-            Votre email
-            <input name="email" type="email" required autoComplete="email" inputMode="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="nom@exemple.com" />
-            <small>Nous vous envoyons un code. Pas de mot de passe à retenir.</small>
+            {tx('Votre email')}
+            <input name="email" type="email" required autoComplete="email" inputMode="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder={tx('nom@exemple.com')} />
+            <small>{tx('Nous vous envoyons un code. Pas de mot de passe à retenir.')}</small>
           </label>
           <button className="button primary auth-submit" disabled={busy || !email}>
-            {busy ? 'Envoi du code…' : 'Continuer'}
+            {busy ? tx('Envoi du code…') : tx('Continuer')}
           </button>
           <p className="otp-legal">
-            En continuant, vous acceptez les <Link href="/conditions-utilisation">conditions d’utilisation</Link> et la <Link href="/confidentialite">politique de confidentialité</Link>.
+            {tx('En continuant, vous acceptez les')}{' '}<Link href="/conditions-utilisation">{tx('conditions d’utilisation')}</Link>{' '}{tx('et la')}{' '}<Link href="/confidentialite">{tx('politique de confidentialité')}</Link>.
           </p>
         </form>
       )}
@@ -187,13 +189,13 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
           }}
         >
           <p className="otp-sent">
-            Consultez votre messagerie à l’adresse <b>{email}</b>.{' '}
+            {tx('Consultez votre messagerie à l’adresse')}{' '}<b>{email}</b>.{' '}
             <button type="button" className="auth-link" onClick={() => (setStep('email'), setMsg(null))}>
-              Modifier
+              {tx('Modifier')}
             </button>
           </p>
           <label className="otp-field">
-            <span>Code à 6 chiffres</span>
+            <span>{tx('Code à 6 chiffres')}</span>
             <input
               ref={codeRef}
               name="code"
@@ -219,52 +221,52 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
             </span>
           </label>
           <MailboxLinks email={email} />
-          <small id="otp-help">Le code est valable 10 minutes. Vérifiez les indésirables. Membre de l’équipe ? Suivez le lien reçu par email.</small>
+          <small id="otp-help">{tx('Le code est valable 10 minutes. Vérifiez les indésirables. Membre de l’équipe ? Suivez le lien reçu par email.')}</small>
           <button className="button primary auth-submit" disabled={busy || code.length !== 6}>
-            {busy ? 'Vérification…' : 'Valider'}
+            {busy ? tx('Vérification…') : tx('Valider')}
           </button>
           <button type="button" className="auth-link" disabled={wait > 0 || busy} onClick={() => sendCode()}>
-            {wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
+            {wait > 0 ? tx('Renvoyer le code dans {wait} s', { wait }) : tx('Renvoyer le code')}
           </button>
         </form>
       )}
 
       {step === 'profile' && (
         <form onSubmit={complete} className="auth-form">
-          <p className="otp-sent">Email vérifié. Encore une étape pour créer votre compte.</p>
-          <div className="otp-kind" role="radiogroup" aria-label="Type de compte">
+          <p className="otp-sent">{tx('Email vérifié. Encore une étape pour créer votre compte.')}</p>
+          <div className="otp-kind" role="radiogroup" aria-label={tx('Type de compte')}>
             <button type="button" role="radio" aria-checked={kind === 'particulier'} onClick={() => setKind('particulier')}>
-              <b>Particulier</b>
-              <small>Rendez-vous, favoris, démarches</small>
+              <b>{tx('Particulier')}</b>
+              <small>{tx('Rendez-vous, favoris, démarches')}</small>
             </button>
             <button type="button" role="radio" aria-checked={kind === 'pro'} onClick={() => setKind('pro')}>
-              <b>Professionnel</b>
-              <small>Fiche, agenda, demandes, avis</small>
+              <b>{tx('Professionnel')}</b>
+              <small>{tx('Fiche, agenda, demandes, avis')}</small>
             </button>
           </div>
           <div className="auth-row">
             <label>
-              Prénom
+              {tx('Prénom')}
               <input name="firstName" required autoComplete="given-name" maxLength={80} autoFocus value={who.firstName} onChange={(e) => setWho({ ...who, firstName: e.target.value })} />
             </label>
             <label>
-              Nom
+              {tx('Nom')}
               <input name="lastName" required autoComplete="family-name" maxLength={80} value={who.lastName} onChange={(e) => setWho({ ...who, lastName: e.target.value })} />
             </label>
           </div>
           <label>
-            Téléphone
+            {tx('Téléphone')}
             <input name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="+213 5 55 00 00 00" maxLength={30} value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} />
-            <small>Utilisé seulement pour vos rendez-vous et demandes.</small>
+            <small>{tx('Utilisé seulement pour vos rendez-vous et demandes.')}</small>
           </label>
           <label className="auth-check">
             <input type="checkbox" name="terms" required checked={who.terms} onChange={(e) => setWho({ ...who, terms: e.target.checked })} />
             <span>
-              J’accepte les <Link href="/conditions-utilisation">conditions d’utilisation</Link> et la <Link href="/confidentialite">politique de confidentialité</Link>.
+              {tx('J’accepte les')}{' '}<Link href="/conditions-utilisation">{tx('conditions d’utilisation')}</Link>{' '}{tx('et la')}{' '}<Link href="/confidentialite">{tx('politique de confidentialité')}</Link>.
             </span>
           </label>
           <button className="button primary auth-submit" disabled={busy}>
-            {busy ? 'Création…' : 'Créer mon compte gratuitement'}
+            {busy ? tx('Création…') : tx('Créer mon compte gratuitement')}
           </button>
         </form>
       )}
@@ -274,29 +276,31 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
 
 /** Bouton vers la boîte de réception de la personne ; fournisseur inconnu : les messageries courantes. */
 function MailboxLinks({ email }: { email: string }) {
+  const tx = useTx()
   const box = mailboxOf(email)
   const boxes = box ? [box] : COMMON_BOXES
   return (
     <div className={`otp-mailbox${box ? '' : ' is-many'}`}>
       {boxes.map((b) => (
         <a key={b.url} className={box ? 'button outline auth-submit' : 'otp-mailbox-link'} href={b.url} target="_blank" rel="noreferrer">
-          {box ? `Ouvrir ${b.label}` : b.label}
+          {box ? tx('Ouvrir {label}', { label: b.label }) : b.label}
         </a>
       ))}
-      {!box && <small>Ouvrez votre messagerie pour lire le code.</small>}
+      {!box && <small>{tx('Ouvrez votre messagerie pour lire le code.')}</small>}
     </div>
   )
 }
 
 /** Nouveau mot de passe depuis le lien reçu par email. */
 export function ResetPassword({ token }: { token: string }) {
+  const tx = useTx()
   const router = useLangRouter()
   const [msg, setMsg] = useState<string | null>(null)
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const password = String(new FormData(e.currentTarget).get('password'))
     const r = await api('/api/members/reset-password', { token, password })
-    if (!r.ok) return setMsg('Lien expiré ou invalide. Recommencez depuis « Mot de passe oublié ».')
+    if (!r.ok) return setMsg(tx('Lien expiré ou invalide. Recommencez depuis « Mot de passe oublié ».'))
     router.push('/mon-compte')
     router.refresh()
   }
@@ -304,11 +308,11 @@ export function ResetPassword({ token }: { token: string }) {
     <form onSubmit={submit} className="auth-form">
       {msg && <p className="auth-msg error">{msg}</p>}
       <label>
-        Nouveau mot de passe
+        {tx('Nouveau mot de passe')}
         <input name="password" type="password" required minLength={10} autoComplete="new-password" />
-        <small>10 caractères minimum.</small>
+        <small>{tx('10 caractères minimum.')}</small>
       </label>
-      <button className="button primary auth-submit">Enregistrer</button>
+      <button className="button primary auth-submit">{tx('Enregistrer')}</button>
     </form>
   )
 }

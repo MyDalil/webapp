@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useLangRouter } from '@/platform/ui/lang'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { shrinkImage } from '@/platform/ui/shrink'
@@ -14,6 +15,7 @@ export type FormInitial = { id: number; values: Values; photos: { id: number; th
  * Photos réduites dans le navigateur. Description avec dictée (champ commun SmartText).
  */
 export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas: { code: number; name: string }[]; initial?: FormInitial; defaultCategory?: string }) {
+  const tx = useTx()
   const router = useLangRouter()
   const v = initial?.values ?? {}
   const [cat, setCat] = useState(String(v.category ?? defaultCategory ?? ''))
@@ -58,18 +60,18 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
     const r = await fetch(initial ? `/api/annonces/${initial.id}` : '/api/annonces', { method: initial ? 'PUT' : 'POST', body: form })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return setError(d.error ?? 'Enregistrement impossible. Réessayez.')
+    if (!r.ok) return setError(d.error ?? tx('Enregistrement impossible. Réessayez.'))
     router.push('/mon-compte?annonce=envoyee#annonces')
   }
 
   const sel = (name: string, list: readonly { value: string; label: string }[], label: string, required = false) => (
     <label>
-      {label}
+      {tx(label)}
       <select name={name} required={required} defaultValue={String(v[name] ?? '')}>
-        <option value="">{required ? 'Choisir…' : 'Non précisé'}</option>
+        <option value="">{required ? tx('Choisir…') : tx('Non précisé')}</option>
         {list.map((x) => (
           <option key={x.value} value={x.value}>
-            {x.label}
+            {tx(x.label)}
           </option>
         ))}
       </select>
@@ -77,9 +79,9 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
   )
   const num = (name: string, label: string, opts: { min?: number; max?: number; hint?: string } = {}) => (
     <label>
-      {label}
+      {tx(label)}
       <input name={name} type="number" inputMode="numeric" min={opts.min ?? 0} max={opts.max} defaultValue={v[name] == null ? '' : String(v[name])} />
-      {opts.hint && <small>{opts.hint}</small>}
+      {opts.hint && <small>{tx(opts.hint)}</small>}
     </label>
   )
 
@@ -87,28 +89,28 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
     <form className="auth-form pro-form classified-form" onSubmit={submit}>
       <div className="auth-row">
         <label>
-          Catégorie
+          {tx('Catégorie')}
           <select name="category" required value={cat} onChange={(e) => setCat(e.target.value)}>
             <option value="" disabled>
-              Choisir…
+              {tx('Choisir…')}
             </option>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {tx(c.label)}
               </option>
             ))}
           </select>
         </label>
         {current && (
           <label>
-            Type
+            {tx('Type')}
             <select key={cat} name="subcategory" required defaultValue={String(v.subcategory ?? '').split(':')[1] ?? ''}>
               <option value="" disabled>
-                Choisir…
+                {tx('Choisir…')}
               </option>
               {current.subs.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {tx(label)}
                 </option>
               ))}
             </select>
@@ -117,8 +119,8 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
       </div>
 
       <label>
-        Titre
-        <input name="title" required minLength={5} maxLength={RULES.titleMax} defaultValue={String(v.title ?? '')} placeholder={cat === 'emploi' ? 'Ex. Vendeur en boutique, Oran centre' : cat === 'vehicules' ? 'Ex. Renault Symbol 2019, 85 000 km' : cat === 'immobilier' ? 'Ex. F3 lumineux près du tramway' : 'Ex. Réfrigérateur Condor, très bon état'} />
+        {tx('Titre')}
+        <input name="title" required minLength={5} maxLength={RULES.titleMax} defaultValue={String(v.title ?? '')} placeholder={cat === 'emploi' ? tx('Ex. Vendeur en boutique, Oran centre') : cat === 'vehicules' ? tx('Ex. Renault Symbol 2019, 85 000 km') : cat === 'immobilier' ? tx('Ex. F3 lumineux près du tramway') : tx('Ex. Réfrigérateur Condor, très bon état')} />
       </label>
 
       {current && (
@@ -126,32 +128,32 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
           {has('deal') && (
             <div className="auth-row">
               {sel('deal', DEALS, 'Transaction', true)}
-              {num('rooms', 'Pièces (F…)', { min: 1, max: 20 })}
-              {num('surface', 'Surface (m²)', { min: 1 })}
+              {num('rooms', tx('Pièces (F…)'), { min: 1, max: 20 })}
+              {num('surface', tx('Surface (m²)'), { min: 1 })}
             </div>
           )}
           {has('furnished') && (
             <label className="auth-check">
-              <input type="checkbox" name="furnished" defaultChecked={v.furnished === true} /> Meublé
+              <input type="checkbox" name="furnished" defaultChecked={v.furnished === true} />{' '}{tx('Meublé')}
             </label>
           )}
           {has('contract') && (
             <div className="auth-row">
               {sel('contract', CONTRACTS, 'Contrat')}
               <label>
-                Secteur d’activité
-                <input name="sector" maxLength={80} defaultValue={String(v.sector ?? '')} placeholder="Ex. Commerce, BTP, santé" />
+                {tx('Secteur d’activité')}
+                <input name="sector" maxLength={80} defaultValue={String(v.sector ?? '')} placeholder={tx('Ex. Commerce, BTP, santé')} />
               </label>
             </div>
           )}
           {has('brand') && (
             <div className="auth-row">
               <label>
-                Marque
+                {tx('Marque')}
                 <input name="brand" maxLength={40} defaultValue={String(v.brand ?? '')} />
               </label>
               <label>
-                Modèle
+                {tx('Modèle')}
                 <input name="model" maxLength={60} defaultValue={String(v.model ?? '')} />
               </label>
               {num('year', 'Année', { min: 1950, max: new Date().getFullYear() + 1 })}
@@ -169,21 +171,21 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
       )}
 
       <label>
-        Description
-        <SmartText multiline value={description} onChange={setDescription} maxLength={RULES.descriptionMax} rows={6} ariaLabel="Description" placeholder="Décrivez clairement : état, conditions, disponibilité. Pas de numéro ici : les personnes intéressées vous écrivent dans DALIL." />
+        {tx('Description')}
+        <SmartText multiline value={description} onChange={setDescription} maxLength={RULES.descriptionMax} rows={6} ariaLabel={tx('Description')} placeholder={tx('Décrivez clairement : état, conditions, disponibilité. Pas de numéro ici : les personnes intéressées vous écrivent dans DALIL.')} />
       </label>
 
       <div className="auth-row">
         <label>
-          {current?.priceLabel ?? 'Prix'} (DA)
+          {current?.priceLabel ?? tx('Prix')}{' '}{tx('(DA)')}
           <input name="price" type="number" inputMode="numeric" min={0} defaultValue={v.price == null ? '' : String(v.price)} disabled={priceMode === 'free' || priceMode === 'on-request'} />
         </label>
         <label>
-          Prix
+          {tx('Prix')}
           <select name="priceMode" value={priceMode} onChange={(e) => setPriceMode(e.target.value)}>
             {PRICE_MODES.map((p) => (
               <option key={p.value} value={p.value}>
-                {p.label}
+                {tx(p.label)}
               </option>
             ))}
           </select>
@@ -192,10 +194,10 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
 
       <div className="auth-row">
         <label>
-          Wilaya
+          {tx('Wilaya')}
           <select name="wilaya" required value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
             <option value="" disabled>
-              Choisir…
+              {tx('Choisir…')}
             </option>
             {wilayas.map((w) => (
               <option key={w.code} value={String(w.code)}>
@@ -205,9 +207,9 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
           </select>
         </label>
         <label>
-          Commune
+          {tx('Commune')}
           <select key={wilaya} name="commune" defaultValue={String(v.commune ?? '')} disabled={!communes.length}>
-            <option value="">Non précisée</option>
+            <option value="">{tx('Non précisée')}</option>
             {communes.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -219,33 +221,33 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
 
       <div className="classified-photos">
         <p>
-          <b>Photos</b> — {RULES.maxPhotos} au plus. La première sert de couverture.
+          <b>{tx('Photos')}</b> — {RULES.maxPhotos}{' '}{tx('au plus. La première sert de couverture.')}
         </p>
         <div className="review-photos">
           {kept.map((p) => (
-            <button key={p.id} type="button" className="review-thumb" style={{ backgroundImage: `url(${p.thumb})` }} aria-label="Retirer la photo" onClick={() => setKept((k) => k.filter((x) => x.id !== p.id))}>
+            <button key={p.id} type="button" className="review-thumb" style={{ backgroundImage: `url(${p.thumb})` }} aria-label={tx('Retirer la photo')} onClick={() => setKept((k) => k.filter((x) => x.id !== p.id))}>
               ×
             </button>
           ))}
           {previews.map((u, i) => (
-            <button key={u} type="button" className="review-thumb" style={{ backgroundImage: `url(${u})` }} aria-label="Retirer la photo" onClick={() => setFiles((f) => f.filter((_, j) => j !== i))}>
+            <button key={u} type="button" className="review-thumb" style={{ backgroundImage: `url(${u})` }} aria-label={tx('Retirer la photo')} onClick={() => setFiles((f) => f.filter((_, j) => j !== i))}>
               ×
             </button>
           ))}
           {room > 0 && (
             <button type="button" className="review-add" onClick={() => picker.current?.click()}>
-              + Ajouter une photo
+              {tx('+ Ajouter une photo')}
             </button>
           )}
         </div>
         <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => addFiles(e.target.files)} />
       </div>
 
-      {cat === 'emploi' && <p className="booking-note">Une offre d’emploi ne demande jamais de paiement au candidat. DALIL refuse toute annonce qui le fait.</p>}
-      <p className="booking-note">{initial ? 'Après modification, l’annonce repasse au contrôle de l’équipe DALIL avant d’être de nouveau visible.' : 'L’équipe DALIL contrôle chaque annonce avant publication. Vous recevez le résultat par email.'}</p>
+      {cat === 'emploi' && <p className="booking-note">{tx('Une offre d’emploi ne demande jamais de paiement au candidat. DALIL refuse toute annonce qui le fait.')}</p>}
+      <p className="booking-note">{initial ? tx('Après modification, l’annonce repasse au contrôle de l’équipe DALIL avant d’être de nouveau visible.') : tx('L’équipe DALIL contrôle chaque annonce avant publication. Vous recevez le résultat par email.')}</p>
       {error && <p className="auth-msg error">{error}</p>}
       <button className="button primary auth-submit" disabled={busy}>
-        {busy ? 'Envoi…' : initial ? 'Enregistrer et renvoyer au contrôle' : 'Déposer l’annonce'}
+        {busy ? tx('Envoi…') : initial ? tx('Enregistrer et renvoyer au contrôle') : tx('Déposer l’annonce')}
       </button>
     </form>
   )

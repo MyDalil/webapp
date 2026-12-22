@@ -1,3 +1,4 @@
+import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import type { Media } from '@/payload-types'
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: 'Déposer une annonce', robots: { ind
 type Props = { searchParams: Promise<{ modifier?: string; categorie?: string }> }
 
 /** Dépôt (ou modification avec « ?modifier=ID ») d’une annonce. Compte connecté obligatoire. */
-export default async function Deposer({ searchParams }: Props) {
+async function Deposer({ searchParams }: Props) {
+  const tx = serverTx()
   const q = await searchParams
   const me = await currentMember()
   if (!me) redirect(`/connexion/particulier?next=${encodeURIComponent(`/annonces/deposer${q.modifier ? `?modifier=${q.modifier}` : q.categorie ? `?categorie=${q.categorie}` : ''}`)}`)
@@ -32,11 +34,13 @@ export default async function Deposer({ searchParams }: Props) {
   const wilayas = WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   return (
     <section className="auth-page container account-page">
-      <p className="eyebrow">Annonces</p>
-      <h1>{initial ? 'Modifier mon annonce.' : 'Déposer une annonce.'}</h1>
-      {!me._verified && <p className="auth-msg error">Confirmez votre adresse email pour déposer une annonce : le lien vous a été envoyé à {me.email}.</p>}
-      <p className="auth-lead">Gratuit. Contrôlée par l’équipe DALIL avant publication. En ligne 45 jours, renouvelable.</p>
+      <p className="eyebrow">{tx('Annonces')}</p>
+      <h1>{initial ? tx('Modifier mon annonce.') : tx('Déposer une annonce.')}</h1>
+      {!me._verified && <p className="auth-msg error">{tx('Confirmez votre adresse email pour déposer une annonce : le lien vous a été envoyé à')}{' '}{me.email}.</p>}
+      <p className="auth-lead">{tx('Gratuit. Contrôlée par l’équipe DALIL avant publication. En ligne 45 jours, renouvelable.')}</p>
       <ClassifiedForm wilayas={wilayas} initial={initial} defaultCategory={q.categorie} />
     </section>
   )
 }
+
+export default withLang(Deposer)

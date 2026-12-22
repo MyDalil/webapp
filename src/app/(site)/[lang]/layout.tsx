@@ -40,6 +40,8 @@ import { notFound } from 'next/navigation'
 import { isLang, LANGS_ALL, type Lang } from '@/platform/i18n'
 import { LangProvider } from '@/platform/ui/lang'
 import { SITE } from '@/platform/site'
+import { clientText, setPageLang } from '@/platform/i18n/site'
+import { SiteTextProvider } from '@/platform/ui/text'
 
 const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -84,6 +86,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function SiteLayout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!isLang(lang)) notFound()
+  setPageLang(lang)
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : undefined} data-theme="light" suppressHydrationWarning>
       <head>
@@ -91,6 +94,7 @@ export default async function SiteLayout({ children, params }: { children: React
       </head>
       <body>
         <LangProvider lang={lang}>
+          <SiteTextProvider text={clientText(lang)}>
           <a className="skip-link" href="#app">
             {{ fr: 'Aller au contenu', en: 'Skip to content', ar: 'انتقل إلى المحتوى' }[lang]}
           </a>
@@ -108,6 +112,7 @@ export default async function SiteLayout({ children, params }: { children: React
           <JoinCircle />
           <LoginDialog />
           <ServiceWorker />
+          </SiteTextProvider>
         </LangProvider>
       </body>
     </html>

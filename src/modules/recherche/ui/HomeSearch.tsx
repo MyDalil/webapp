@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import Link from '@/platform/ui/Link'
 import { useLangRouter } from '@/platform/ui/lang'
@@ -65,6 +66,7 @@ const SUGGESTIONS: [href: string, fr: string, en: string, ar: string, icon: stri
 
 /** Barre de recherche du hero de la maquette, reliée à la recherche guidée du prototype. */
 export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = false }: { lang?: Lang; idBase?: string; autoFocus?: boolean } = {}) {
+  const tx = useTx()
   const u = UI[lang]
   const router = useLangRouter()
   // Téléphone : texte d’exemple court, jamais coupé.
@@ -164,7 +166,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         <Icon name="search" />
       </span>
       <label className="sr-only" htmlFor={idBase}>
-        {u.label}
+        {tx(u.label)}
       </label>
       <input id={idBase} ref={ref} name="search" autoComplete="off" role="combobox" aria-expanded={shown.length > 0} aria-controls={`${idBase}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${idBase}-${active}` : undefined} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onBlur={() => setTimeout(() => setOpen(false), 150)} onFocus={() => setOpen(true)} placeholder={short ? u.short : u.long} />
       <button type="button" className={`search-mic ${listening ? 'recording' : ''}`} aria-pressed={listening} aria-label={listening ? u.stop : u.mic} onClick={mic}>
@@ -213,8 +215,8 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
                   </span>
                 )}
                 <span className="ss-text">
-                  <b>{it.title}</b>
-                  {it.subtitle && <small>{it.subtitle}</small>}
+                  <b>{tx(it.title)}</b>
+                  {it.subtitle && <small>{tx(it.subtitle)}</small>}
                 </span>
                 {it.slot ? <span className="ss-badge">{slotLabel(it.slot, lang)}</span> : it.badge && <span className={`ss-badge${/vérifi|label|rendez-vous|exemple/i.test(it.badge) ? '' : ' is-neutral'}`}>{it.badge}</span>}
               </Link>
@@ -229,7 +231,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
     )}
     </div>
     <p className="xp-suggest">
-      <NearMe inputId={idBase} className="near-me-home" lang={lang} />
+      <NearMe inputId={idBase} className="near-me-home" />
       <span className="sr-only">{u.ex}</span>
       {SUGGESTIONS.map(([href, fr, en, ar, icon]) => (
         <Link key={href} href={href}>

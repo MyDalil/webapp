@@ -1,3 +1,5 @@
+import { pageLang, serverTx, withLang } from '@/platform/i18n/site'
+import { procedureText } from '@/modules/contenus'
 import { HistoryBeacon } from '@/modules/membres/ui'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
@@ -28,7 +30,10 @@ function positionOf(v?: string) {
   return lat >= 18 && lat <= 38 && lng >= -9 && lng <= 12.5 ? { lat, lng } : null
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; pos?: string; w?: string; p?: string }> }) {
+async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; pos?: string; w?: string; p?: string }> }) {
+  const tx = serverTx()
+  /** « Annuaire · Santé & Soins · Alger » : chaque partie est traduite, un nom de lieu reste tel quel. */
+  const parts = (text: string) => text.split(' · ').map((x) => tx(x)).join(' · ')
   const { q = '', pos, w, p: pageParam } = await searchParams
   const query = q.trim().slice(0, 200)
   const position = positionOf(pos)
@@ -46,21 +51,21 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <>
       <HistoryBeacon k="search" text={q.trim()} />
       {r && (
-        <section className="sr" aria-label="Résultats">
+        <section className="sr" aria-label={tx('Résultats')}>
           <header className="sr-head">
-            <p className="sr-eyebrow">{r.unavailable ? 'Recherche momentanément indisponible' : r.total ? 'Résultats' : 'Aucun résultat précis'}</p>
+            <p className="sr-eyebrow">{r.unavailable ? tx('Recherche momentanément indisponible') : r.total ? tx('Résultats') : tx('Aucun résultat précis')}</p>
             <h1>{query.slice(0, 80)}</h1>
             <p className="sr-meta">
-              {r.place ? (r.nearby ? `Près ${/^[aeiouyhàâéèêîïôû]/i.test(r.place) ? 'd’' : 'de '}${r.place}` : `À ${r.place}`) : 'Toute l’Algérie'}
-              {found ? ` · ${found.toLocaleString('fr-FR')} adresse${found > 1 ? 's' : ''}${r.addresses.shown < found ? `, ${r.addresses.shown} affichée${r.addresses.shown > 1 ? 's' : ''}${r.addresses.pages > 1 ? ` (page ${r.addresses.page} sur ${r.addresses.pages})` : ''}` : ''}` : ''}
+              {r.place ? (r.nearby ? tx(/^[aeiouyhàâéèêîïôû]/i.test(r.place) ? 'Près d’{place}' : 'Près de {place}', { place: r.place }) : tx('À {place}', { place: r.place })) : tx('Toute l’Algérie')}
+              {found ? ` · ${tx(found > 1 ? '{n} adresses' : '{n} adresse', { n: found.toLocaleString('fr-FR') })}${r.addresses.shown < found ? `, ${tx(r.addresses.shown > 1 ? '{n} affichées' : '{n} affichée', { n: r.addresses.shown })}${r.addresses.pages > 1 ? ` (${tx('page {n} sur {total}', { n: r.addresses.page, total: r.addresses.pages })})` : ''}` : ''}` : ''}
             </p>
-            {r.unavailable && <p className="sr-hint" role="alert">Une partie de la recherche n’a pas répondu. Ces résultats peuvent être incomplets : réessayez dans un instant.</p>}
-            {!r.total && !r.unavailable && <p className="sr-hint">Aucune correspondance exacte. Vérifiez l’orthographe, essayez un mot plus court, ou parcourez les rubriques ci-dessous.</p>}
+            {r.unavailable && <p className="sr-hint" role="alert">{tx('Une partie de la recherche n’a pas répondu. Ces résultats peuvent être incomplets : réessayez dans un instant.')}</p>}
+            {!r.total && !r.unavailable && <p className="sr-hint">{tx('Aucune correspondance exacte. Vérifiez l’orthographe, essayez un mot plus court, ou parcourez les rubriques ci-dessous.')}</p>}
             <div className="sr-actions">
-              <NearMe text={query} label={position ? 'Actualiser ma position' : 'Autour de moi'} className="sr-pill" />
+              <NearMe text={query} label={position ? tx('Actualiser ma position') : tx('Autour de moi')} className="sr-pill" />
               {r.intent.target !== 'recherche' && (
                 <Link className="sr-pill is-primary" href={r.intent.url}>
-                  Affiner : {r.intent.chips.join(' · ')}
+                  {tx('Affiner :')}{' '}{r.intent.chips.map((c) => tx(c)).join(' · ')}
                 </Link>
               )}
             </div>
@@ -68,8 +73,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
           {r.spread && (
             <div className="sr-block">
-              <p className="sr-note">Plusieurs lieux portent ce nom. Précisez la wilaya :</p>
-              <nav className="sr-scroll" aria-label="Préciser la wilaya">
+              <p className="sr-note">{tx('Plusieurs lieux portent ce nom. Précisez la wilaya :')}</p>
+              <nav className="sr-scroll" aria-label={tx('Préciser la wilaya')}>
                 {r.spread.map((s) => (
                   <Link key={s.wilaya} className="sr-chip" href={`/recherche?q=${encodeURIComponent(`${query} ${s.name}`)}`}>
                     {s.name} <small>{s.count}</small>
@@ -80,11 +85,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           )}
 
           {pistes && (
-            <nav className="sr-block sr-scroll" aria-label={pistes.title}>
+            <nav className="sr-block sr-scroll" aria-label={tx(pistes.title)}>
               {pistes.hits.map((h) => (
                 <Link key={`${h.type}:${h.id}`} href={h.url} className="sr-chip is-piste">
-                  <b>{h.title}</b>
-                  {h.subtitle && <small>{h.subtitle}</small>}
+                  <b>{tx(procedureText(h.title, pageLang()))}</b>
+                  {h.subtitle && <small>{h.subtitle ? parts(h.subtitle) : null}</small>}
                 </Link>
               ))}
             </nav>
@@ -108,10 +113,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                         <Icon name={ICON[h.type] ?? 'pin'} />
                       </span>
                       <span className="sr-text">
-                        <b>{h.title}</b>
+                        <b>{tx(procedureText(h.title, pageLang()))}</b>
                         <small>
-                          {h.subtitle}
-                          {h.badge && !/^(À vérifier|En vérification)$/.test(h.badge) && <em className={h.badge === 'Exemple' || h.badge === 'Démo' ? 'is-example' : ''}> · {h.badge}</em>}
+                          {h.subtitle ? parts(h.subtitle) : null}
+                          {h.badge && !/^(À vérifier|En vérification)$/.test(h.badge) && <em className={h.badge === 'Exemple' || h.badge === 'Démo' ? 'is-example' : ''}> · {tx(h.badge)}</em>}
                           {h.partenaire && h.partnerLabel && (
                             <em>
                               {' · '}
@@ -131,20 +136,20 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               return (
                 <section key={g.key} className="sr-group">
                   <h2>
-                    {g.title}
-                    {r.nearby && g.key === 'adresse' && <small> · les plus proches d’abord</small>}
+                    {tx(g.title)}
+                    {r.nearby && g.key === 'adresse' && <small>{' '}{tx('· les plus proches d’abord')}</small>}
                   </h2>
                   <ul className="sr-list">{rows(first)}</ul>
                   {more.length > 0 && (
                     <details className="sr-more">
-                      <summary>Afficher {more.length} de plus</summary>
+                      <summary>{tx('Afficher')}{' '}{more.length}{' '}{tx('de plus')}</summary>
                       <ul className="sr-list">{rows(more)}</ul>
                     </details>
                   )}
                   {g.key === 'adresse' && r.addresses.pages > 1 && (
-                    <nav className="sr-actions" aria-label="Pages des adresses">
-                      {r.addresses.page > 1 && <Link className="sr-pill" href={pageHref(r.addresses.page - 1)}>‹ Adresses précédentes</Link>}
-                      {r.addresses.page < r.addresses.pages && <Link className="sr-pill is-primary" href={pageHref(r.addresses.page + 1)}>Adresses suivantes ›</Link>}
+                    <nav className="sr-actions" aria-label={tx('Pages des adresses')}>
+                      {r.addresses.page > 1 && <Link className="sr-pill" href={pageHref(r.addresses.page - 1)}>{tx('‹ Adresses précédentes')}</Link>}
+                      {r.addresses.page < r.addresses.pages && <Link className="sr-pill is-primary" href={pageHref(r.addresses.page + 1)}>{tx('Adresses suivantes ›')}</Link>}
                     </nav>
                   )}
                 </section>
@@ -161,3 +166,5 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     </>
   )
 }
+
+export default withLang(SearchPage)

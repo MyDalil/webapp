@@ -6,6 +6,8 @@ export const ROUTE_ALIASES = [
   ['/mot-de-passe-oublie', '/connexion'],
   ['/compte', '/mon-compte'],
   ['/professionnels/espace', '/espace-pro'],
+  // Ancienne page du prototype : une seule page de conditions (22 déc. 2026).
+  ['/conditions', '/conditions-utilisation'],
   // Même démarche décrite trois fois (22 déc. 2026) : une seule fiche reste.
   ['/demarches/legalisation-documents-mae', '/demarches/legalisation-documents-tasdik'],
   ['/demarches/legalisation-par-la-poste-tasdik', '/demarches/legalisation-documents-tasdik'],

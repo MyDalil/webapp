@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { L } from '@/platform/shell/dashboard/textCore'
 import { redirect } from 'next/navigation'
@@ -10,7 +11,7 @@ export const generateMetadata = ({ params }: P): Promise<Metadata> => dashMeta(p
 export const dynamic = 'force-dynamic'
 
 /** Mes favoris (maquette RendezVous, page « fav »). */
-export default async function Page({ params }: P) {
+async function Page({ params }: P) {
   const lang = await pageLang(params)
   const m = await currentMember()
   if (!m) redirect(inLang(lang, '/connexion/particulier?next=/mon-compte/favoris'))
@@ -22,3 +23,5 @@ export default async function Page({ params }: P) {
     </EspaceShell>
   )
 }
+
+export default withLang(Page)

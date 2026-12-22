@@ -1,11 +1,13 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useState, type FormEvent } from 'react'
 import { proofHeaders } from '@/platform/security/proofClient'
 import { gateFocus, requireMember } from '@/platform/ui/memberGate'
 
 /** Demande d’accompagnement (liste d’attente tant que l’offre n’est pas ouverte). Aucun paiement ici. */
 export function RequestForm({ pack, waitlist, persons = 1 }: { pack: string; waitlist: boolean; persons?: number }) {
+  const tx = useTx()
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [msg, setMsg] = useState('')
 
@@ -15,47 +17,47 @@ export function RequestForm({ pack, waitlist, persons = 1 }: { pack: string; wai
     const fd = Object.fromEntries(new FormData(form))
     if (!(await requireMember())) return
     setState('loading')
-    setMsg('Envoi en cours…')
+    setMsg(tx('Envoi en cours…'))
     try {
       const r = await fetch('/api/accompagnement', { method: 'POST', headers: await proofHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ ...fd, pack, persons }) })
       const j = await r.json()
-      if (!r.ok || j?.ok !== true) throw new Error(j?.error ?? 'Envoi impossible.')
+      if (!r.ok || j?.ok !== true) throw new Error(j?.error ?? tx('Envoi impossible.'))
       setState('success')
-      setMsg(j.waitlist ? 'C’est noté : nous vous écrivons dès l’ouverture. Rien à payer aujourd’hui.' : 'Demande reçue : un conseiller vous contacte pour fixer votre appel.')
+      setMsg(j.waitlist ? tx('C’est noté : nous vous écrivons dès l’ouverture. Rien à payer aujourd’hui.') : tx('Demande reçue : un conseiller vous contacte pour fixer votre appel.'))
       form.reset()
     } catch (err) {
       setState('error')
-      setMsg(err instanceof Error ? err.message : 'Une erreur est survenue.')
+      setMsg(err instanceof Error ? err.message : tx('Une erreur est survenue.'))
     }
   }
 
   return (
     <form className="ac-form" onSubmit={onSubmit} onFocusCapture={gateFocus} aria-busy={state === 'loading'}>
       <label>
-        Nom
+        {tx('Nom')}
         <input name="name" required maxLength={120} autoComplete="name" />
       </label>
       <label>
-        Email
+        {tx('Email')}
         <input name="email" type="email" required autoComplete="email" />
       </label>
       <label>
-        Téléphone ou WhatsApp <small>(facultatif)</small>
+        {tx('Téléphone ou WhatsApp')}{' '}<small>{tx('(facultatif)')}</small>
         <input name="phone" type="tel" maxLength={30} autoComplete="tel" />
       </label>
       <label>
-        Pays de résidence <small>(facultatif)</small>
+        {tx('Pays de résidence')}{' '}<small>{tx('(facultatif)')}</small>
         <input name="country" maxLength={80} autoComplete="country-name" />
       </label>
       <label className="is-wide">
-        Votre situation <small>(facultatif)</small>
+        {tx('Votre situation')}{' '}<small>{tx('(facultatif)')}</small>
         <textarea name="message" rows={4} maxLength={3000} />
       </label>
       <button type="submit" className="sr-pill is-primary" disabled={state === 'loading' || state === 'success'}>
-        {waitlist ? 'M’inscrire sur la liste d’attente' : 'Envoyer ma demande'}
+        {waitlist ? tx('M’inscrire sur la liste d’attente') : tx('Envoyer ma demande')}
       </button>
       <small role="status" className={state === 'error' ? 'form-error' : state === 'success' ? 'form-success' : ''}>
-        {msg || 'Vos coordonnées servent seulement à vous recontacter pour cet accompagnement.'}
+        {msg || tx('Vos coordonnées servent seulement à vous recontacter pour cet accompagnement.')}
       </small>
     </form>
   )

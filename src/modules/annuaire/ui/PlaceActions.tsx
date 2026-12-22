@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect } from 'react'
 import { ACTION_LABELS, contactActions, shareMessage, whatsappShareUrl } from '@/platform/seo/share'
 import { sendMetric, sendViewOnce, type BeaconTarget } from '@/platform/metrics/beacon'
@@ -28,6 +29,7 @@ export function PlaceActions({
   /** À passer seulement si la page n’affiche pas déjà son bouton Itinéraire. */
   directions?: string | null
 }) {
+  const tx = useTx()
   const lang = useLang()
   const key = target ? `${target.collection}:${target.id}` : ''
   useEffect(() => {
@@ -59,7 +61,7 @@ export function PlaceActions({
       </button>
       {contactActions({ phone, whatsapp, directions }, lang).map((a) => (
         <a key={a.kind} className="button outline" href={a.href} data-metric={a.kind} onClick={() => sendMetric(target, a.kind as 'call' | 'whatsapp' | 'directions')} {...(a.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
-          {a.label}
+          {tx(a.label)}
         </a>
       ))}
     </>

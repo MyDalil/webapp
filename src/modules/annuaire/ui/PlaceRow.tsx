@@ -1,4 +1,5 @@
 import Link from '@/platform/ui/Link'
+import { CategoryName, Tx } from '@/platform/ui/text'
 import { Visual } from '@/platform/ui/Visual'
 import { categoryPhoto } from '../listings'
 import { SaveButton } from '@/modules/membres/ui'
@@ -41,17 +42,17 @@ export function PlaceRow({ p, distance }: { p: PlaceRowData; distance?: string |
       )}
       <Link className="place-main" href={`/adresses/${p.slug}`}>
         <span className="place-type">
-          {p.category} · {p.city}
+          <CategoryName>{p.category}</CategoryName> · {p.city}
           {distance ? ` · ${distance}` : ''}
         </span>
         <h3>{p.name}</h3>
         <p hidden={!p.sectorTitle && p.status !== 'verified' && p.status !== 'labelled'}>
-          {p.sectorTitle}
+          {p.sectorTitle && <CategoryName>{p.sectorTitle}</CategoryName>}
           {/* Statut public : seulement une vérification acquise. « À vérifier » reste interne (/admin). */}
           {(p.status === 'verified' || p.status === 'labelled') && (
             <>
               {p.sectorTitle ? ' · ' : ''}
-              <b className={`status-${p.status}`}>{PLACE_STATUS[p.status]}</b>
+              <b className={`status-${p.status}`}><Tx>{PLACE_STATUS[p.status]}</Tx></b>
             </>
           )}
         </p>
@@ -101,7 +102,7 @@ export function PlaceCards({ places }: { places: PlaceRowData[] }) {
               <span className="dm-card-text">
                 <b>{p.name}</b>
                 <small>
-                  {p.category} · {p.city}
+                  <CategoryName>{p.category}</CategoryName> · {p.city}
                 </small>
               </span>
             </Link>

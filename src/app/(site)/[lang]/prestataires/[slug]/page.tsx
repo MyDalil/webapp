@@ -1,3 +1,5 @@
+import { LOCALE } from '@/platform/shell/dashboard/textCore'
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { HistoryBeacon } from '@/modules/membres/ui'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
@@ -60,16 +62,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const verifiedOn = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
+  new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
 
 const date = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', {
+  new Intl.DateTimeFormat(LOCALE[pageLang()], {
     month: 'long',
     year: 'numeric',
     timeZone: 'Africa/Algiers',
   }).format(new Date(iso))
 
 async function ProviderPage({ params }: Props) {
+  const tx = serverTx()
   const { slug, lang } = await params
   const p = await getProvider(slug, isLang(lang) ? lang : undefined)
   if (!p) notFound()
@@ -98,11 +101,11 @@ async function ProviderPage({ params }: Props) {
     p.languages?.length && { label: 'Langues', value: p.languages.map(languageLabel).join(', ') },
     p.experienceYears && {
       label: 'Expérience',
-      value: `${p.experienceYears} an${p.experienceYears > 1 ? 's' : ''}`,
+      value: tx(p.experienceYears > 1 ? '{n} ans' : '{n} an', { n: p.experienceYears }),
     },
     c.missionsDone && {
       label: 'Missions',
-      value: `${c.missionsDone} réalisée${c.missionsDone > 1 ? 's' : ''} via DALIL`,
+      value: tx(c.missionsDone > 1 ? '{n} réalisées via DALIL' : '{n} réalisée via DALIL', { n: c.missionsDone }),
     },
   ].filter((f): f is { label: string; value: string } => Boolean(f && f.value))
   const checks = [
@@ -146,8 +149,8 @@ async function ProviderPage({ params }: Props) {
     <div className="pl">
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.displayName} />
-      <nav className="pl-crumbs" aria-label="Fil d’Ariane">
-        <Link href="/services">Services</Link>
+      <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
+        <Link href="/services">{tx('Services')}</Link>
         {p.categories?.[0] && (
           <>
             {' '}
@@ -165,46 +168,42 @@ async function ProviderPage({ params }: Props) {
           {p.demo &&
             (example ? (
               <p className="praticien-notice">
-                Fiche d’exemple : elle montre à quoi ressemble un prestataire DALIL. Les demandes
-                sont désactivées. Elle disparaît dès qu’un vrai prestataire rejoint cette catégorie.
+                {tx('Fiche d’exemple : elle montre à quoi ressemble un prestataire DALIL. Les demandes sont désactivées. Elle disparaît dès qu’un vrai prestataire rejoint cette catégorie.')}
               </p>
             ) : (
               <p className="praticien-notice">
-                Fiche de démonstration : envoyez une demande pour tester, aucune mission n’aura
-                lieu.
+                {tx('Fiche de démonstration : envoyez une demande pour tester, aucune mission n’aura lieu.')}
               </p>
             ))}
 
           {p.bio && (
             <section className="pl-section">
-              <h2>Présentation</h2>
+              <h2>{tx('Présentation')}</h2>
               <p className="pl-text">{p.bio}</p>
             </section>
           )}
 
           <section className="pl-section">
-            <h2>Prestations et tarifs</h2>
+            <h2>{tx('Prestations et tarifs')}</h2>
             <ul className="provider-offers is-large">
               {c.offers.map((o) => (
                 <li key={o.activity}>
-                  <span>{o.label}</span>
+                  <span>{tx(o.label)}</span>
                   <b>{o.priceLabel}</b>
                 </li>
               ))}
             </ul>
             <small className="muted-line">
-              Prix indicatifs déclarés par le prestataire, confirmés ensemble avant la mission. À
-              régler directement au prestataire{p.payment ? ` (${p.payment})` : ''} : DALIL
-              n’encaisse rien.
+              {tx('Prix indicatifs déclarés par le prestataire, confirmés ensemble avant la mission. À régler directement au prestataire')}{p.payment ? ` (${p.payment})` : ''}{' '}{tx(': DALIL n’encaisse rien.')}
             </small>
           </section>
 
           <section className="pl-section">
-            <h2>En bref</h2>
+            <h2>{tx('En bref')}</h2>
             <ul className="pl-facts">
               {facts.map((f) => (
                 <li key={f.label}>
-                  <span>{f.label}</span>
+                  <span>{tx(f.label)}</span>
                   <b>{f.value}</b>
                 </li>
               ))}
@@ -212,7 +211,7 @@ async function ProviderPage({ params }: Props) {
           </section>
 
           <section className="pl-section">
-            <h2>Avis{reviews.length ? ` (${reviews.length})` : ''}</h2>
+            <h2>{tx('Avis')}{reviews.length ? ` (${reviews.length})` : ''}</h2>
             {reviews.length ? (
               <ul className="review-list">
                 {reviews.map((r) => (
@@ -235,44 +234,43 @@ async function ProviderPage({ params }: Props) {
                             target="_blank"
                             rel="noopener"
                             {...lazyBg(ph.thumb ?? ph.full)}
-                            aria-label="Voir la photo en grand"
+                            aria-label={tx('Voir la photo en grand')}
                           />
                         ))}
                       </div>
                     )}
                     {r.reply && (
                       <p className="review-reply">
-                        Réponse de {p.displayName} : {r.reply}
+                        {tx('Réponse de')}{' '}{p.displayName} : {r.reply}
                       </p>
                     )}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="muted-line">Pas encore d’avis.</p>
+              <p className="muted-line">{tx('Pas encore d’avis.')}</p>
             )}
             <small className="muted-line">
-              Avis vérifiés : seuls les clients d’une mission réalisée via DALIL peuvent en laisser
-              un.
+              {tx('Avis vérifiés : seuls les clients d’une mission réalisée via DALIL peuvent en laisser un.')}
             </small>
           </section>
 
           <footer className="pl-sources">
-            <span>Informations déclarées par le prestataire, contrôlées par DALIL.</span>
-            <Link href="/feedback">Signaler une erreur</Link>
+            <span>{tx('Informations déclarées par le prestataire, contrôlées par DALIL.')}</span>
+            <Link href="/feedback">{tx('Signaler une erreur')}</Link>
           </footer>
         </div>
 
         <aside className="pl-side">
           <div className="pl-card pl-id">
             <span className="pl-tag">
-              {cats[0] ?? 'Services'} · {wilaya ?? 'Algérie'}
+              {cats[0] ?? tx('Services')} · {wilaya ?? tx('Algérie')}
             </span>
             <h1>{p.displayName}</h1>
             <p className="pl-alt">
               {c.rating
-                ? `★ ${c.rating.toLocaleString('fr-FR', { minimumFractionDigits: 1 })} · ${c.reviews} avis vérifié${c.reviews > 1 ? 's' : ''}`
-                : 'Nouveau sur DALIL'}
+                ? `★ ${c.rating.toLocaleString('fr-FR', { minimumFractionDigits: 1 })} · ${tx(c.reviews > 1 ? '{n} avis vérifiés' : '{n} avis vérifié', { n: c.reviews })}`
+                : tx('Nouveau sur DALIL')}
             </p>
             <p className={`pl-status is-${c.checks.identity ? 'verified' : 'checking'}`}>
               {checks.join(' · ')}
@@ -288,16 +286,16 @@ async function ProviderPage({ params }: Props) {
               <PlaceActions name={p.displayName} target={p.demo ? null : { collection: 'providers', id: p.id }} />
               {!p.demo && <LeadFormSlot collection="providers" id={p.id} />}
             </div>
-            {claimable && <ClaimLink label="Vous êtes ce prestataire ? Gérez cette fiche gratuitement" href="/espace-pro?espace=services" />}
+            {claimable && <ClaimLink label={tx('Vous êtes ce prestataire ? Gérez cette fiche gratuitement')} href="/espace-pro?espace=services" />}
           </div>
           <div className="pl-book">
             <Suspense>
               {example ? (
                 <div className="pl-card">
-                  <h2>Fiche d’exemple</h2>
-                  <p className="muted-line">Les demandes sont désactivées sur cette fiche.</p>
+                  <h2>{tx('Fiche d’exemple')}</h2>
+                  <p className="muted-line">{tx('Les demandes sont désactivées sur cette fiche.')}</p>
                   <Link className="button primary" href="/espace-pro?espace=services">
-                    Vous êtes prestataire ? Rejoindre DALIL
+                    {tx('Vous êtes prestataire ? Rejoindre DALIL')}
                   </Link>
                 </div>
               ) : (

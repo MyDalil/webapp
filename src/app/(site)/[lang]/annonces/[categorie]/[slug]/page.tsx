@@ -1,3 +1,6 @@
+import { BackArrow } from '@/platform/ui/text'
+import { LOCALE } from '@/platform/shell/dashboard/textCore'
+import { pageLang, serverTx } from '@/platform/i18n/site'
 import { HistoryBeacon } from '@/modules/membres/ui'
 import { isLang } from '@/platform/i18n'
 import type { Metadata } from 'next'
@@ -19,8 +22,8 @@ import { withSectionGate } from '@/platform/ui/SectionGate'
 export const dynamic = 'force-dynamic'
 type Props = { params: Promise<{ categorie: string; slug: string; lang: string }> }
 
-const day = (iso: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
-const since = (iso: string) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
+const day = (iso: string) => new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
+const since = (iso: string) => new Intl.DateTimeFormat(LOCALE[pageLang()], { month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang } = await params
@@ -34,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function AnnoncePage({ params }: Props) {
+  const tx = serverTx()
   const { categorie, slug, lang } = await params
   const a = await getClassified(slug, isLang(lang) ? lang : undefined)
   if (!a || a.category !== categorie) notFound()
@@ -68,28 +72,28 @@ async function AnnoncePage({ params }: Props) {
       {jsonLd && <JsonLd data={jsonLd} />}
       <HistoryBeacon k="view" text={a.title} />
       <Link className="back-link" href={back}>
-        ← {categoryLabel(a.category)}
+        <BackArrow /> {tx(categoryLabel(a.category))}
       </Link>
       {a.mine && a.status !== 'published' && (
         <p className="praticien-notice">
-          Votre annonce n’est pas visible : {a.statusLabel.toLowerCase()}. <Link href="/mon-compte#annonces">Mes annonces</Link>
+          {tx('Votre annonce n’est pas visible :')}{' '}{a.statusLabel.toLowerCase()}. <Link href="/mon-compte#annonces">{tx('Mes annonces')}</Link>
         </p>
       )}
       <div className="praticien-layout">
         <div className="praticien-main">
           <Gallery photos={a.gallery} title={a.title} />
           <header className="classified-head">
-            <span className={`chip ${a.example ? 'chip-example' : ''}`}>{a.example ? `Exemple · ${a.subLabel}` : a.subLabel}</span>
-            <h1>{a.title}</h1>
+            <span className={`chip ${a.example ? 'chip-example' : ''}`}>{a.example ? tx('Exemple · {subLabel}', { subLabel: a.subLabel }) : a.subLabel}</span>
+            <h1>{tx(a.title)}</h1>
             <p className="classified-price">{a.price}</p>
             <p className="muted-line">
               {a.place}
-              {a.publishedAt ? ` · publiée le ${day(a.publishedAt)}` : ''}
+              {a.publishedAt ? tx(' · publiée le {publishedAt}', { publishedAt: day(a.publishedAt) }) : ''}
             </p>
           </header>
           {!!a.facts.length && (
             <section className="account-block praticien-facts">
-              <h2>Caractéristiques</h2>
+              <h2>{tx('Caractéristiques')}</h2>
               <dl>
                 {a.facts.map(([k, v]) => (
                   <div key={k} style={{ display: 'contents' }}>
@@ -101,15 +105,15 @@ async function AnnoncePage({ params }: Props) {
             </section>
           )}
           <section className="account-block">
-            <h2>Description</h2>
-            <p className="praticien-bio">{a.description}</p>
+            <h2>{tx('Description')}</h2>
+            <p className="praticien-bio">{tx(a.description)}</p>
           </section>
           <section className="account-block classified-safety">
-            <h2>Sécurité</h2>
+            <h2>{tx('Sécurité')}</h2>
             <ul>
-              <li>Ne payez jamais à l’avance sans avoir vu le bien ou rencontré la personne.</li>
-              <li>Rencontrez-vous dans un lieu public. Vérifiez les papiers d’un véhicule ou d’un logement.</li>
-              {a.category === 'emploi' && <li>Un employeur sérieux ne demande jamais d’argent à un candidat.</li>}
+              <li>{tx('Ne payez jamais à l’avance sans avoir vu le bien ou rencontré la personne.')}</li>
+              <li>{tx('Rencontrez-vous dans un lieu public. Vérifiez les papiers d’un véhicule ou d’un logement.')}</li>
+              {a.category === 'emploi' && <li>{tx('Un employeur sérieux ne demande jamais d’argent à un candidat.')}</li>}
             </ul>
             {!a.mine && !a.example && a.status === 'published' && <ReportForm id={a.id} />}
           </section>
@@ -118,7 +122,7 @@ async function AnnoncePage({ params }: Props) {
           <section className="account-block classified-seller">
             <h2>{a.author.name}</h2>
             <p className="muted-line">
-              {a.author.kind === 'pro' ? 'Professionnel' : 'Particulier'} · membre depuis {since(a.author.since)}
+              {a.author.kind === 'pro' ? tx('Professionnel') : tx('Particulier')}{' '}{tx('· membre depuis')}{' '}{since(a.author.since)}
             </p>
             {/* Pas de téléphone public : les échanges passent par la messagerie DALIL (règle du module annonces). */}
             {a.status === 'published' && !a.example && (
@@ -129,18 +133,18 @@ async function AnnoncePage({ params }: Props) {
           </section>
           {a.example ? (
             <section className="account-block classified-example">
-              <h2>Annonce d’exemple</h2>
-              <p>Elle montre à quoi ressemble une annonce DALIL. Elle ne peut pas être contactée et disparaît dès qu’une vraie annonce est publiée dans ce type.</p>
+              <h2>{tx('Annonce d’exemple')}</h2>
+              <p>{tx('Elle montre à quoi ressemble une annonce DALIL. Elle ne peut pas être contactée et disparaît dès qu’une vraie annonce est publiée dans ce type.')}</p>
               <Link className="button primary" href={`/annonces/deposer?categorie=${a.category}`}>
-                Déposer une vraie annonce
+                {tx('Déposer une vraie annonce')}
               </Link>
             </section>
           ) : a.mine ? (
             <section className="account-block">
-              <h2>C’est votre annonce</h2>
-              <p className="muted-line">Les messages reçus sont dans votre espace.</p>
+              <h2>{tx('C’est votre annonce')}</h2>
+              <p className="muted-line">{tx('Les messages reçus sont dans votre espace.')}</p>
               <Link className="button primary" href="/mon-compte#annonces">
-                Mes annonces et messages
+                {tx('Mes annonces et messages')}
               </Link>
             </section>
           ) : (

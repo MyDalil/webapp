@@ -1,3 +1,5 @@
+import { BackArrow } from '@/platform/ui/text'
+import { serverTx } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
@@ -32,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function City({ params }: Props) {
+  const tx = serverTx()
   const w = wilayaBySlug((await params).slug)
   if (!w) notFound()
   const [places, counts] = await Promise.all([getWilayaPlaces(w.name), getPlaceCounts()])
@@ -52,12 +55,12 @@ async function City({ params }: Props) {
         <div className="xp-hero-shade" />
         <div className="xp-hero-content container">
           <Link className="back-link inverse" href="/annuaire">
-            ← Annuaire
+            <BackArrow /> {tx('Annuaire')}
           </Link>
-          <p className="eyebrow inverse">Wilaya {String(w.code).padStart(2, '0')}</p>
+          <p className="eyebrow inverse">{tx('Wilaya')}{' '}{String(w.code).padStart(2, '0')}</p>
           <h1>{w.name}</h1>
           <p className="xp-lead">
-            {total.toLocaleString('fr-FR')} lieu{total > 1 ? 'x' : ''} à découvrir, classés selon la règle DALIL.
+            {tx(total > 1 ? '{n} lieux à découvrir, classés selon la règle DALIL.' : '{n} lieu à découvrir, classé selon la règle DALIL.', { n: total.toLocaleString('fr-FR') })}
           </p>
         </div>
         {hero.credit && <small className="xp-credit">{hero.credit}</small>}
@@ -67,14 +70,14 @@ async function City({ params }: Props) {
           <div className="container">
             <div className="section-head" data-reveal>
               <div>
-                <h2>{category}</h2>
+                <h2>{tx(category)}</h2>
                 <p>
-                  {inCategory(category, list.length).toLocaleString('fr-FR')} lieu{inCategory(category, list.length) > 1 ? 'x' : ''}
+                  {tx(inCategory(category, list.length) > 1 ? '{n} lieux' : '{n} lieu', { n: inCategory(category, list.length).toLocaleString('fr-FR') })}
                 </p>
               </div>
             </div>
           </div>
-          <PlacePanel places={list.slice(0, visit(list) ? 8 : 4)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? `Les ${inCategory(category, list.length).toLocaleString('fr-FR')} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
+          <PlacePanel places={list.slice(0, visit(list) ? 8 : 4)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? tx('Les {n} adresses « {category} »', { n: inCategory(category, list.length).toLocaleString('fr-FR'), category: tx(category) }) : tx('{category} : voir sur la carte', { category: tx(category) }) } : undefined} />
         </section>
       ))}
     </div>

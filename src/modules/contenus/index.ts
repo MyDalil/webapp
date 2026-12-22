@@ -7,6 +7,7 @@ export { guideView, GUIDE_VISUALS, type GuideView, type GuideVisual, type GuideS
 export { HUBS, hubByRoute, type Hub, type HubCard } from './hubs'
 export { THEMES, themeByKey, type Theme, type ThemeKey } from './officiel/themes'
 export { listPlatforms, listProcedures, listRepresentations, procedureBySlug, themesWithContent } from './officiel/queries'
+export { procedureText } from './officiel/traduire'
 export { reindexProcedures, reindexRepresentations } from './officiel/search'
 export { topicsOf } from './officiel/topics'
 export { actions as contenusActions } from './actions'

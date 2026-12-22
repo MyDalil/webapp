@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLangRouter } from '@/platform/ui/lang'
 import { useScrolledAway } from '@/platform/ui/scrolledAway'
@@ -42,6 +43,7 @@ const sentence = (it: Intent) => (it.target === 'recherche' ? `Résultats pour �
  * page, pré-remplie. Rien ne se fait sans un clic de la personne.
  */
 export function Assistant() {
+  const tx = useTx()
   const router = useLangRouter()
   const path = usePath()
   const A = ASSIST[useLang()]
@@ -144,7 +146,7 @@ export function Assistant() {
     e?.preventDefault()
     if (listening) return stopListening()
     const q = (forced ?? text).trim()
-    if (!q) return toast('Posez votre question à DALIL')
+    if (!q) return toast(tx('Posez votre question à DALIL'))
     // Réponse à une question de DALIL : on la joint à la demande précédente.
     const full = context ? `${context} ${q}` : q
     setBusy(true)
@@ -152,7 +154,7 @@ export function Assistant() {
     const r = await fetch('/api/ia/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: full, page, wilaya: wilaya?.code ?? null }) })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return toast(d.error ?? 'DALIL n’a pas pu traiter la demande.')
+    if (!r.ok) return toast(d.error ?? tx('DALIL n’a pas pu traiter la demande.'))
     const it = d.intent as Intent | null
     if (!it) return
     setIntent(it)
@@ -230,13 +232,13 @@ export function Assistant() {
       </button>
       <form className={`assistant-bar is-chat${listening ? ' is-listening' : ''}${text.trim() ? ' has-text' : ''}`} onSubmit={submit}>
         {panel && turns.length > 0 && (
-          <div className="assistant-card assistant-panel" role="dialog" aria-label="Conversation avec DALIL">
+          <div className="assistant-card assistant-panel" role="dialog" aria-label={tx('Conversation avec DALIL')}>
             <div className="assistant-panel-head">
               <strong>DALIL</strong>
               <button type="button" className="assistant-link" onClick={reset}>
-                Nouvelle demande
+                {tx('Nouvelle demande')}
               </button>
-              <button type="button" className="assistant-close" aria-label="Fermer la conversation" onClick={() => setPanel(false)}>
+              <button type="button" className="assistant-close" aria-label={tx('Fermer la conversation')} onClick={() => setPanel(false)}>
                 ×
               </button>
             </div>
@@ -246,7 +248,7 @@ export function Assistant() {
                   <p className="assistant-me">{t.q}</p>
                   {t.intent.question ? (
                     <div className="assistant-reply">
-                      <p className="assistant-q">{t.intent.question}</p>
+                      <p className="assistant-q">{tx(t.intent.question)}</p>
                       {i === turns.length - 1 && (t.intent.options?.length ? (
                         <div className="assistant-options">
                           {t.intent.options.map((o) => (
@@ -256,7 +258,7 @@ export function Assistant() {
                           ))}
                         </div>
                       ) : (
-                        <small>Répondez dans la barre, puis envoyez.</small>
+                        <small>{tx('Répondez dans la barre, puis envoyez.')}</small>
                       ))}
                     </div>
                   ) : (
@@ -268,8 +270,8 @@ export function Assistant() {
                             <li key={h.url}>
                               <button type="button" onClick={() => go({ ...t.intent, url: h.url })}>
                                 <small>{KIND[h.type] ?? h.type}{h.badge ? ` · ${h.badge}` : ''}</small>
-                                <b>{h.title}</b>
-                                {h.subtitle && <span>{h.subtitle}</span>}
+                                <b>{tx(h.title)}</b>
+                                {h.subtitle && <span>{tx(h.subtitle)}</span>}
                               </button>
                             </li>
                           ))}
@@ -277,7 +279,7 @@ export function Assistant() {
                       )}
                       <div className="assistant-actions">
                         <button type="button" className="button primary" onClick={() => go(t.intent)}>
-                          {t.hits.length ? 'Tous les résultats' : 'Voir les résultats'}
+                          {t.hits.length ? tx('Tous les résultats') : tx('Voir les résultats')}
                         </button>
                         {i === turns.length - 1 && (
                           <button
@@ -288,7 +290,7 @@ export function Assistant() {
                               inputRef.current?.focus()
                             }}
                           >
-                            Modifier
+                            {tx('Modifier')}
                           </button>
                         )}
                       </div>
@@ -300,18 +302,18 @@ export function Assistant() {
           </div>
         )}
         {focused && !panel && (sugg.length > 0 || (!text.trim() && !turns.length)) && (
-          <div className="assistant-card assistant-sugg" role="listbox" aria-label="Propositions">
+          <div className="assistant-card assistant-sugg" role="listbox" aria-label={tx('Propositions')}>
             {sugg.length ? (
               sugg.map((h) => (
                 <button key={h.url} type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => router.push(h.url)}>
                   <small>{KIND[h.type] ?? h.type}</small>
-                  <b>{h.title}</b>
-                  {h.subtitle && <span>{h.subtitle}</span>}
+                  <b>{tx(h.title)}</b>
+                  {h.subtitle && <span>{tx(h.subtitle)}</span>}
                 </button>
               ))
             ) : (
               <div className="assistant-examples">
-                <small>Exemples :</small>
+                <small>{tx('Exemples :')}</small>
                 {examples.map((x) => (
                   <button key={x} type="button" className="assistant-option" onMouseDown={(e) => e.preventDefault()} onClick={() => submit(undefined, x)}>
                     {x}
@@ -322,7 +324,7 @@ export function Assistant() {
           </div>
         )}
         <label className="sr-only" htmlFor="assistant-input">
-          Que recherchez-vous ?
+          {tx('Que recherchez-vous ?')}
         </label>
         <input
           id="assistant-input"
@@ -348,7 +350,7 @@ export function Assistant() {
             <i />
           </span>
         )}
-        <button className={`dock-icon ${listening ? 'recording' : ''}`} type="button" aria-pressed={listening} aria-label={listening ? 'Arrêter la dictée' : 'Parler à DALIL'} onClick={mic} disabled={busy}>
+        <button className={`dock-icon ${listening ? 'recording' : ''}`} type="button" aria-pressed={listening} aria-label={listening ? tx('Arrêter la dictée') : tx('Parler à DALIL')} onClick={mic} disabled={busy}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="3" width="6" height="12" rx="3" />
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />

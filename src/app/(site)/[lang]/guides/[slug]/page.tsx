@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
@@ -33,6 +34,7 @@ const NO_COUNT = new Set(['administrations-services-publics'])
 
 /** Guide pratique au format « application » (même modèle que les fiches de démarche). Contenu : prototype validé. */
 async function GuidePage({ params }: Props) {
+  const tx = serverTx()
   const { slug } = await params
   const g = await guideView(slug)
   if (!g) notFound()
@@ -53,42 +55,42 @@ async function GuidePage({ params }: Props) {
     <article className="xp g-page">
       <XpHero compact photo={v.photo ? PHOTOS[v.photo].src : undefined} credit={v.photo ? PHOTOS[v.photo].credit : null} eyebrow={g.label} title={g.title} lead={g.lead} back={{ href: '/guides', label: 'Tous les guides' }}>
         <span className="dm-fav is-light">
-          <FavoriteButton itemType="guide" itemKey={slug} label={g.title} />
+          <FavoriteButton itemType="guide" itemKey={slug} label={tx(g.title)} />
         </span>
       </XpHero>
       <GuideTabs tabs={tabs} />
       <div className="container xp-narrow xp-body">
-      <section className="sr-group" id="etapes" aria-label="Étape par étape">
-        <h2>En {g.steps.length} étapes</h2>
+      <section className="sr-group" id="etapes" aria-label={tx('Étape par étape')}>
+        <h2>{tx('En')}{' '}{g.steps.length}{' '}{tx('étapes')}</h2>
         <ol className="sr-steps g-steps swipe">
           {g.steps.map((s, i) => (
             <li key={s} style={{ ['--rc' as string]: TONES[i % TONES.length] }}>
               <b aria-hidden="true">{i + 1}</b>
-              <small>{s}</small>
+              <small>{tx(s)}</small>
             </li>
           ))}
         </ol>
         {g.disclosure && (
           <p className="g-note">
             <Icon name="shield" />
-            {g.disclosure}
+            {tx(g.disclosure)}
           </p>
         )}
       </section>
       {categories.length > 0 && (
-        <section className="sr-group" id="adresses" aria-label="Adresses DALIL">
+        <section className="sr-group" id="adresses" aria-label={tx('Adresses DALIL')}>
           <div className="g-head">
-            <h2>Trouver une adresse</h2>
+            <h2>{tx('Trouver une adresse')}</h2>
             {main && (
               <Link href={`/annuaire/${main.slug}`} className="g-more">
-                Tout {main.title} ›
+                {tx('Tout')}{' '}{tx(main.title)} ›
               </Link>
             )}
           </div>
           <CategoryGrid items={categories.map(({ sector, category, n }) => ({ sector: sector.slug, category, n: NO_COUNT.has(sector.slug) ? undefined : n }))} all={main ? { href: `/annuaire/${main.slug}`, n: counted || undefined } : undefined} />
           {top && top.places.length > 0 && (
             <>
-              <h3 className="g-sub">À découvrir</h3>
+              <h3 className="g-sub">{tx('À découvrir')}</h3>
               <PlaceCards places={top.places} />
             </>
           )}
@@ -96,22 +98,22 @@ async function GuidePage({ params }: Props) {
       )}
       <div className="g-cta">
         <div>
-          <h2>Votre situation est particulière&#8239;?</h2>
-          <p>Construisez votre parcours, ou signalez une information à compléter.</p>
+          <h2>{tx('Votre situation est particulière ?')}</h2>
+          <p>{tx('Construisez votre parcours, ou signalez une information à compléter.')}</p>
         </div>
         <div className="dm-actions">
           <Link href="/onboarding" className="sr-pill is-primary">
-            <IconLabel label="Construire mon parcours" icon="pin" />
+            <IconLabel label={tx('Construire mon parcours')} icon="pin" />
           </Link>
           <Link href="/proposer" className="sr-pill">
-            <IconLabel label="Signaler une information à compléter" icon="clipboard" />
+            <IconLabel label={tx('Signaler une information à compléter')} icon="clipboard" />
           </Link>
         </div>
       </div>
 
       {others.length > 0 && (
-        <section className="sr-group" aria-label="Autres guides">
-          <h2>Dans la même rubrique</h2>
+        <section className="sr-group" aria-label={tx('Autres guides')}>
+          <h2>{tx('Dans la même rubrique')}</h2>
           <ul className="dm-cards g-guides swipe">
             {others.map((o) => {
               const ov = GUIDE_VISUALS[o.slug] ?? { icon: 'file', tone: 'vert' as const }
@@ -121,11 +123,11 @@ async function GuidePage({ params }: Props) {
                     <span className="dm-card-media">
                       <Visual photo={ov.photo} icon={ov.icon} tone={ov.tone} />
                       <span className="dm-card-overlay">
-                        <b>{o.title}</b>
+                        <b>{tx(o.title)}</b>
                       </span>
                     </span>
                     <span className="dm-card-text">
-                      <small>{o.summary}</small>
+                      <small>{tx(o.summary)}</small>
                     </span>
                   </Link>
                 </li>

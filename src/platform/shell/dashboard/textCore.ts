@@ -18,6 +18,10 @@ export const fill = (s: string, vars?: Record<string, string | number>) => (vars
 /** Traducteur : texte de la langue demandée, sinon le français (jamais de texte vide). */
 export const makeT = (dict?: DashText | null): TFn => (fr, vars) => fill(dict?.[fr] || fr, vars)
 
+/** Prix affiché : montant inchangé, mots traduits (« 45 000 DA / mois · négociable »). */
+const PRICE_WORDS = /\/ mois|\/ nuit|\/h|négociable|Prix à convenir|Prix sur demande|Salaire à discuter|Gratuit|le forfait|la séance|par meuble|DA/g
+export const priceText = (s: string, tx: TFn) => s.replace(PRICE_WORDS, (m) => tx(m))
+
 /** Langue des dates et heures : français et arabe d’Algérie (mois « جانفي », chiffres latins), anglais britannique (jour avant le mois). */
 export const LOCALE: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-DZ' }
 export const TZ = 'Africa/Algiers'

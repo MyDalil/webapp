@@ -1,3 +1,10 @@
+# Reprise — 22 décembre 2026, fin (anglais, arabe, mise en ligne)
+
+- En ligne sur `main` : #189 (fiches, démarches, recherche, référencement, vitesse), CI verte, sauvegarde relue avant.
+- Branche `bot/langues` (base preview 6512ee7) : pages publiques en anglais et en arabe (`platform/i18n/siteText.ts`, `tx`), 87 démarches traduites (`officiel/data/traductions.json`), plan du site trilingue, `/conditions` redirigée. Aucune migration, aucune écriture en base.
+- Vérifié en local : types, frontières, 929 tests, build, lecture automatique de 43 pages en anglais et en arabe (aucune erreur d’affichage), contrôle visuel à 375 et 1440 px.
+- Suite : mentions légales (identité de l’éditeur, Rad) ; 3 327 mosquées « nom à compléter » (Saïd) ; 20 démarches sans étapes (lien vers la page officielle) ; bloc lancement.
+
 # Reprise — 22 décembre 2026, nuit (audit « peigne fin »)
 
 - Demande de Rad : audit complet du projet et du site, puis « fais tout […] finis tous ces points ».

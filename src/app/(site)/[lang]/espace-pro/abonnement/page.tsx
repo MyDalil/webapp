@@ -1,3 +1,4 @@
+import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { L } from '@/platform/shell/dashboard/textCore'
 import { redirect } from 'next/navigation'
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
  * Abonnement (maquette ProEspace, page « abo ») : formules, mise en avant, historique. « Demander l’abonnement »
  * ouvre le choix existant (paiement en ligne Chargily ou reçu ; l’équipe valide).
  */
-export default async function Abonnement({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ fiche?: string }> }) {
+async function Abonnement({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ fiche?: string }> }) {
   const { fiche } = await searchParams
   const lang = await proLang(params)
   const m = await currentMember()
@@ -30,3 +31,5 @@ export default async function Abonnement({ params, searchParams }: { params: Pro
     />
   )
 }
+
+export default withLang(Abonnement)

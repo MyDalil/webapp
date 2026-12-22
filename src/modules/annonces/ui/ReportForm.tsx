@@ -1,9 +1,11 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { useState } from 'react'
 
 /** Signaler une annonce : arnaque, contenu interdit, déjà vendue. Transmis à l’équipe DALIL. */
 export function ReportForm({ id }: { id: number }) {
+  const tx = useTx()
   const [reason, setReason] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -14,22 +16,22 @@ export function ReportForm({ id }: { id: number }) {
     const d = await r.json().catch(() => ({}))
     if (!r.ok) {
       setState('idle')
-      return setError(d.error ?? 'Envoi impossible.')
+      return setError(d.error ?? tx('Envoi impossible.'))
     }
     setState('done')
   }
-  if (state === 'done') return <p className="muted-line">Merci. L’équipe DALIL examine ce signalement.</p>
+  if (state === 'done') return <p className="muted-line">{tx('Merci. L’équipe DALIL examine ce signalement.')}</p>
   return (
     <details className="classified-report">
-      <summary>Signaler cette annonce</summary>
+      <summary>{tx('Signaler cette annonce')}</summary>
       <form onSubmit={submit} className="auth-form">
         <label>
-          Le problème
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} rows={3} required minLength={5} placeholder="Arnaque, paiement demandé d’avance, contenu interdit, déjà vendue…" />
+          {tx('Le problème')}
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} rows={3} required minLength={5} placeholder={tx('Arnaque, paiement demandé d’avance, contenu interdit, déjà vendue…')} />
         </label>
         {error && <p className="auth-msg error">{error}</p>}
         <button className="button outline" disabled={state === 'busy'}>
-          Envoyer le signalement
+          {tx('Envoyer le signalement')}
         </button>
       </form>
     </details>

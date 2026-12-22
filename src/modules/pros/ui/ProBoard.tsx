@@ -1,3 +1,4 @@
+import { serverTx } from '@/platform/i18n/site'
 import Link from '@/platform/ui/Link'
 import type { Lang } from '@/platform/i18n'
 import { shortLink } from './parcours'
@@ -21,12 +22,13 @@ const LEAD: Record<string, string> = { devis: 'Devis', preinscription: 'Préinsc
  * kit « Vérifié sur DALIL » (seulement si vérifié) et lien court. Lecture seule, rendu serveur.
  */
 export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
+  const tx = serverTx()
   const day = (v: string | null) => (v ? new Date(v).toLocaleDateString(lang === 'ar' ? 'ar-DZ' : lang === 'en' ? 'en-GB' : 'fr-FR') : '—')
   const active = board.subscriptions.find((s) => s.status === 'active')
   return (
     <>
       <section className="account-block" id="abonnement">
-        <h2>Abonnement</h2>
+        <h2>{tx('Abonnement')}</h2>
         {board.subscriptions.length ? (
           board.subscriptions.slice(0, 5).map((s) => (
             <div key={String(s.id)} className={`pro-status ${s.status === 'active' ? 'pro-published' : 'pro-pending'}`}>
@@ -35,16 +37,16 @@ export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
               </b>
               <span>
                 {SUB_STATUS[s.status] ?? s.status}
-                {s.status === 'active' && ` — du ${day(s.startsAt)} au ${day(s.endsAt)}, renouvellement avant le ${day(s.endsAt)}`}
+                {s.status === 'active' && tx(' — du {startsAt} au {endsAt}, renouvellement avant le {v2}', { startsAt: day(s.startsAt), endsAt: day(s.endsAt), v2: day(s.endsAt) })}
               </span>
             </div>
           ))
         ) : (
-          <p className="muted-line">Formule gratuite. La consultation reste gratuite pour le public.</p>
+          <p className="muted-line">{tx('Formule gratuite. La consultation reste gratuite pour le public.')}</p>
         )}
         <div className="button-row">
           <Link className="button outline" href="/espace-pro/abonnement">
-            {active ? 'Changer ou renouveler' : t('Choisir ma formule', lang)}
+            {active ? tx('Changer ou renouveler') : t('Choisir ma formule', lang)}
           </Link>
           <Link className="button outline" href="/inscrire">
             {t('Inscrire mon activité', lang)}
@@ -53,7 +55,7 @@ export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
       </section>
 
       <section className="account-block" id="revendications">
-        <h2>Revendications</h2>
+        <h2>{tx('Revendications')}</h2>
         {board.claims.length ? (
           <ul className="account-facts">
             {board.claims.map((c) => (
@@ -63,13 +65,13 @@ export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
             ))}
           </ul>
         ) : (
-          <p className="muted-line">Aucune revendication. Sur la fiche de votre établissement, suivez « Vous êtes ce professionnel ? ».</p>
+          <p className="muted-line">{tx('Aucune revendication. Sur la fiche de votre établissement, suivez « Vous êtes ce professionnel ? ».')}</p>
         )}
       </section>
 
       {board.leads && (
         <section className="account-block" id="demandes">
-          <h2>Demandes reçues</h2>
+          <h2>{tx('Demandes reçues')}</h2>
           {board.leads.length ? (
             <ul className="account-facts">
               {board.leads.map((l) => (
@@ -79,26 +81,26 @@ export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
               ))}
             </ul>
           ) : (
-            <p className="muted-line">Aucune demande pour le moment.</p>
+            <p className="muted-line">{tx('Aucune demande pour le moment.')}</p>
           )}
         </section>
       )}
 
       {board.stats && (
         <section className="account-block" id="statistiques">
-          <h2>Statistiques (30 jours)</h2>
+          <h2>{tx('Statistiques (30 jours)')}</h2>
           <ul className="account-facts">
-            <li>Vues : {board.stats.views}</li>
-            <li>Appels : {board.stats.calls}</li>
-            <li>WhatsApp : {board.stats.whatsapp}</li>
-            <li>Itinéraires : {board.stats.directions}</li>
+            <li>{tx('Vues :')}{' '}{board.stats.views}</li>
+            <li>{tx('Appels :')}{' '}{board.stats.calls}</li>
+            <li>{tx('WhatsApp :')}{' '}{board.stats.whatsapp}</li>
+            <li>{tx('Itinéraires :')}{' '}{board.stats.directions}</li>
           </ul>
         </section>
       )}
 
       {board.targets.some((x) => x.published) && (
         <section className="account-block" id="liens">
-          <h2>Vos liens</h2>
+          <h2>{tx('Vos liens')}</h2>
           {board.targets
             .filter((x) => x.published && x.slug)
             .map((x) => (
@@ -107,7 +109,7 @@ export function ProBoard({ board, lang }: { board: Board; lang: Lang }) {
                 {x.verified && (
                   <>
                     {' '}
-                    · Kit « Vérifié sur DALIL » : <a href={`/api/kit/${x.collection}/${x.slug}?format=visuel`} download>visuel</a> · <a href={`/api/kit/${x.collection}/${x.slug}?format=qr`} download>QR code</a>
+                    {tx('· Kit « Vérifié sur DALIL » :')}{' '}<a href={`/api/kit/${x.collection}/${x.slug}?format=visuel`} download>visuel</a> · <a href={`/api/kit/${x.collection}/${x.slug}?format=qr`} download>{tx('QR code')}</a>
                   </>
                 )}
               </p>

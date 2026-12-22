@@ -1,5 +1,6 @@
 'use client'
 
+import { useTx } from '@/platform/ui/text'
 import { getAccount } from '@/platform/ui/memberHint'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -46,6 +47,7 @@ type Theme = 'light' | 'dark'
 
 /** `search` : recherche de l’en-tête sur ordinateur, fournie par la mise en page (le socle n’importe aucun module). */
 export function Header({ search }: { search?: React.ReactNode } = {}) {
+  const tx = useTx()
   const path = usePath()
   const [menu, setMenu] = useState<Menu>(null)
   const [slides, setSlides] = useState<Record<string, Slide[]> | null>(null)
@@ -186,7 +188,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
           </span>
           <span className="brand-text">
             <span className="brand-word">DALIL</span>
-            <span className="brand-tagline">Guide &amp; Services</span>
+            <span className="brand-tagline">{tx('Guide & Services')}</span>
           </span>
         </Link>
 
@@ -202,7 +204,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
                 onClick={() => setMenu(menu === r.key ? null : r.key)}
                 onPointerEnter={(e) => hoverOpen(r.key, e)}
               >
-                {r.label}
+                {tx(r.label)}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="m4 6 4 4 4-4" />
                 </svg>
@@ -218,12 +220,12 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
                             </span>
                             <span className="mega2-text">
                               <strong>
-                                {title}
+                                {tx(title)}
                                 <svg viewBox="0 0 16 16" aria-hidden="true">
                                   <path d="m6 4 4 4-4 4" />
                                 </svg>
                               </strong>
-                              <small>{sub}</small>
+                              <small>{tx(sub)}</small>
                             </span>
                           </Link>
                         </li>
@@ -253,7 +255,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
             <div className="utility-menu language-menu" data-menu="language" hidden={menu !== 'language'}>
               {LANGS.map((l) => (
                 <a key={l.code} href={langPath(l.code as Lang, path)} hrefLang={l.code} role="button" data-language={l.code} onClick={() => chooseLang(l)}>
-                  <span>{l.flag}</span> {l.label} {l.code === lang && <b>✓</b>}
+                  <span>{l.flag}</span> {tx(l.label)} {l.code === lang && <b>✓</b>}
                 </a>
               ))}
             </div>
@@ -356,7 +358,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
                         </span>
                         <span className="nav-sheet-txt">
                           <b>{r.sheet}</b>
-                          <small>{r.hint}</small>
+                          <small>{tx(r.hint)}</small>
                         </span>
                         <svg className="nav-sheet-chev" viewBox="0 0 24 24" aria-hidden="true">
                           <path d="m6 9 6 6 6-6" />
@@ -365,7 +367,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
                       <div id={`sheet-${r.key}`} className="nav-sheet-sub" hidden={!open}>
                         {r.entries.map(([href, , title]) => (
                           <Link key={title} href={href} onClick={close}>
-                            {title}
+                            {tx(title)}
                             <span aria-hidden="true">›</span>
                           </Link>
                         ))}
@@ -427,6 +429,7 @@ export function Header({ search }: { search?: React.ReactNode } = {}) {
 
 /** Carte « à la une » du méga-menu : photo d’une fiche DALIL, lieu, titre, flèche ; points pour changer de photo (jamais automatique). */
 function Feature({ rubric, slides, onGo, t }: { rubric: Rubric; slides: Slide[]; onGo: () => void; t: ReturnType<typeof shellText> }) {
+  const tx = useTx()
   const [i, setI] = useState(0)
   const s = slides[i] ?? slides[0]
   const href = rubric.key === 'decouvrir' && s ? s.href : rubric.feature.href
@@ -440,7 +443,7 @@ function Feature({ rubric, slides, onGo, t }: { rubric: Rubric; slides: Slide[];
           </span>
         )}
         <Link className="mega2-feature-link" href={href} onClick={onGo}>
-          <strong>{rubric.feature.title}</strong>
+          <strong>{tx(rubric.feature.title)}</strong>
         </Link>
         {slides.length > 1 && (
           <div className="mega2-dots" role="group" aria-label={t.featurePhotos}>
