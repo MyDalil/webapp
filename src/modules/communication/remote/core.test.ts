@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ActionDef, Principal } from '@/platform/actions/types'
-import { verifyCallback } from '@/platform/telegram/callback'
+import { signCallback, verifyCallback } from '@/platform/telegram/callback'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/platform/mail', () => ({ SITE: 'https://www.mydalil.com' }))
@@ -343,6 +343,19 @@ describe('confirmation universelle : bouton ET lien signé', () => {
     expect(without.text).toContain('/reponse 3')
     expect(without.buttons).toBeUndefined()
     expect(reportFollowUp({ summary: 'ok' })).toBeNull()
+  })
+})
+
+describe('test de la voix', () => {
+  it('/voix démarre pour l’équipe ; un visiteur n’y a pas accès ; un vote sans test est refusé sans action', async () => {
+    const t = setup()
+    await handleInbound(payload, msg('111', { text: '/voix' }), t.deps, t.out)
+    expect(t.sent[0].text).toContain('Test de la voix : 20 phrases')
+    await handleInbound(payload, msg('999', { text: '/voix' }), t.deps, t.out)
+    expect(t.sent[1].text).not.toContain('Test de la voix')
+    await handleInbound(payload, msg('222', { callback: signCallback('v', '1-1') }), t.deps, t.out)
+    expect(t.sent[2].text).toContain('Test terminé')
+    expect(t.calls).toEqual([])
   })
 })
 

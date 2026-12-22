@@ -190,11 +190,15 @@ export function Assistant() {
   function mic() {
     if (listening) return stopListening()
     const base = text
+    // « à Saïda, non, à Sétif » : corrigé en direct ici aussi (règles chargées au premier appui sur le micro).
+    let corrige = (t: string) => t
+    void import('@/platform/referentiel/voix').then((m) => (corrige = (t) => m.corrigeDictee(t).texte), () => {})
     dictation.current = startDictation({
       lang,
-      onLive: (t) => setText([base.trim(), t].filter(Boolean).join(' ')),
+      onLive: (t) => setText([base.trim(), corrige(t)].filter(Boolean).join(' ')),
       onError: (m) => toast(m),
-      onDone: async (t) => {
+      onDone: async (said) => {
+        const t = corrige(said)
         setListening(false)
         dictation.current = null
         if (!t) return setText(base)

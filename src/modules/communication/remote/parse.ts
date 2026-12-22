@@ -7,6 +7,7 @@ import type { ActionDef, Principal } from '@/platform/actions/types'
 export type RemoteCommand =
   | { kind: 'start' }
   | { kind: 'aide' }
+  | { kind: 'voix'; args: string }
   | { kind: 'action'; cmd: CommandName; args: string }
   | { kind: 'publier'; ref: string }
   | { kind: 'rejeter'; ref: string; motif: string }
@@ -62,6 +63,7 @@ export function parseRemote(raw: string, botName?: string): RemoteCommand {
   const arg = rest.join(' ').trim()
   if (cmd === 'start') return { kind: 'start' }
   if (cmd === 'aide' || cmd === 'help') return { kind: 'aide' }
+  if (cmd === 'voix') return { kind: 'voix', args: arg.slice(0, 40) }
   if ((SIMPLE as readonly string[]).includes(cmd)) {
     if (!arg && ['chercher', 'fiche', 'brouillon', 'traduire', 'restaurer'].includes(cmd)) return { kind: 'erreur', message: `Texte manquant. Exemple : /${cmd} ${cmd === 'chercher' ? 'pharmacie de garde Oran' : '…'}` }
     return { kind: 'action', cmd: cmd as CommandName, args: arg.slice(0, 3000) }
@@ -215,6 +217,7 @@ export const AIDE_EQUIPE = [
   '/signalement texte reçu — corriger une fiche signalée (seulement les champs fautifs, en brouillon)',
   '/reponse 12 nom@exemple.com — adresse du signaleur du signalement n° 12',
   '/bilan — bilan du jour · /semaine — ce qui s’est passé en 7 jours · /travaux — mes travaux en cours (tous canaux) · /oubli — clore le fil et repartir de zéro',
+  '/voix — comparer deux moteurs de voix sur 20 phrases · /voix fin — résultat',
   'Message libre : l’agent enchaîne les étapes (chercher, lire, préparer). Le travail se reprend dans Claude, ChatGPT ou Gemini (MCP équipe).',
   'Toute écriture crée un brouillon. Publication et envois : bouton ou lien signé, comptes patron et admin seulement.',
 ].join('\n')
