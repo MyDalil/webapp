@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { confirmRef, readConfirmRef } from '@/platform/telegram/callback'
-import { BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, slots, type Query } from './core'
+import { BACKUP_EVERY_DAYS, BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, slots, type Query } from './core'
 
 /** Base factice : une table « places » (2 lignes) et une table technique jamais sauvegardée. */
 const fake: Query = async (text) => {
@@ -62,4 +63,15 @@ describe('backupNeeded (21 déc. 2026 : pas de relecture sans changement)', () =
   })
   it('fait la copie du mois', () => expect(backupNeeded({ ...base, moisCourant: '2027-01' }).raison).toBe('copie du mois'))
   it('sauvegarde la première fois', () => expect(backupNeeded({ ...base, precedente: null }).utile).toBe(true))
+
+  // Décision de Rad (22 déc. 2026) : copie hebdomadaire seulement avant le lancement. `LAUNCHED = true` fait échouer ce
+  // test tant que la copie quotidienne n’est pas remise : impossible de l’oublier.
+  it('au lancement, la sauvegarde redevient quotidienne', () => {
+    const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8')
+    const lance = /LAUNCHED = true/.test(src('../../app/robots.ts'))
+    const quotidienne = /DAILY = \[[^\]]*'sauvegarde'/.test(src('../../taches.ts'))
+    expect(/LAUNCHED = (true|false)/.test(src('../../app/robots.ts'))).toBe(true)
+    if (lance) expect({ quotidienne, rythme: BACKUP_EVERY_DAYS }).toEqual({ quotidienne: true, rythme: 1 })
+    else expect({ quotidienne, rythme: BACKUP_EVERY_DAYS }).toEqual({ quotidienne: false, rythme: 7 })
+  })
 })
