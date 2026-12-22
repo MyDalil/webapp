@@ -9,7 +9,7 @@ export function previousFromAudit(changes: unknown): { ok: true; data: Record<st
     if (typeof before === 'string' && before.length === 301 && before.endsWith('…')) truncated.push(k)
     else data[k] = before ?? null
   }
-  if (truncated.length) return { ok: false, reason: `Restauration impossible : le journal ne garde pas la valeur complète de ${truncated.join(', ')}. Utilisez la sauvegarde quotidienne.` }
+  if (truncated.length) return { ok: false, reason: `Restauration impossible : le journal ne garde pas la valeur complète de ${truncated.join(', ')}. Utilisez la dernière sauvegarde.` }
   if (!Object.keys(data).length) return { ok: false, reason: 'Le journal ne contient pas les valeurs précédentes.' }
   return { ok: true, data }
 }
