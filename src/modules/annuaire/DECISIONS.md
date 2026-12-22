@@ -115,3 +115,22 @@ Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entr�
 
 - 2026-12-11 (Rad) — appliquer le prototype carte urbaine validé sur preview et main si coût et performances préservés. Même fournisseur OpenFreeMap, mêmes sources vectorielles, aucune dépendance ni requête serveur ajoutée. Bâtiments 2D, axes hiérarchisés, quatre icônes calculées localement, commerces progressifs au zoom. Conserver les lieux patrimoniaux et religieux, les langues, les repères exacts/approximatifs, clusters et itinéraires.
 - 2026-12-11 — fiche d’un établissement inscrit (compte rattaché) : téléphone et WhatsApp masqués sur la page publique (gardés en base) ; `specialHours` affichés sous les horaires ; `messagingEnabled` (désactivée par défaut) ouvre la messagerie sur la fiche. Vues par photo comptées dans `metrics_daily` (collection `media`).
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résultats. Le lien d’itinéraire du repli nécessite un point exact. Localiser les commandes principales et conserver la langue des liens.
+
+## 2026-12-19 — Fiches propres (demande de Rad après l’audit Muse)
+- **Noms** : `tidyName` (`platform/referentiel/accents.ts`, testé) dans `splitPlaceName` — première lettre et nom après « Dr / Pr / Me » en majuscule ; nom tout en minuscules mis en forme mot à mot (sigles connus en capitales, petits mots en minuscules) ; espaces et guillemets en trop retirés. Rien d’inventé. Migration `20261219_100000_noms_adresses_propres` (fiches, versions, index de recherche ; slug inchangé).
+- **Adresses** : `cleanAddress` (testé) — « anywhere », pays seul, nom de la ville ou de la wilaya → vide ; appliqué au crochet `prepare` et par la même migration.
+- **Doublons** : seulement même nom + même ville à moins de 150 m (62 fiches sur preview). Le même nom loin (« Pharmacie », « Dentiste ») n’est pas un doublon. La fiche la plus complète reste et reçoit les coordonnées manquantes ; l’autre passe en brouillon avec motif, restaurable (`20261219_101000_doublons_proches`, `down`).
+- **Compteurs** : `getPlaceCounts` en une requête, avec `wilayaCategory` ; la page d’une wilaya affiche le même total que l’accueil (avant : 600, taille de la liste chargée).
+- **Vitrine des wilayas** : lieu des secteurs `VISIT_SECTORS` seulement (jamais une administration) ; toutes les wilayas qui ont des lieux (avant : 53 sur 69) ; sans photo, fond vert DALIL (`.city-tile-img.is-plain`).
+- **Fiche** : « Fiche gérée par l’établissement » quand elle est revendiquée.
+- **Non traité, décision de Rad ou Saïd** : 3 327 mosquées « nom à compléter » (import voulu en octobre, Vie musulmane = Saïd).
+
+- 2026-12-22 — **Doublon mis de côté : redirection permanente** vers la fiche gardée (`keptPlaceSlug`, note `Doublon mis de côté`), au lieu de « page introuvable ». Raison : les liens existants et leur poids chez Google sont gardés. Compte exact : 58 fiches (et non 62), dont une dizaine de vrais doublons ; les autres sont des mosquées « nom à compléter » très proches, à trancher.
+- 2026-12-22 (Rad, « peigne fin ») — 8 461 fiches corrigées par `20261222_190000_peigne_fin_fiches` (règles pures : `cleaning.ts`) : numéros d’urgence composables (17, 1055, 1023), une seule écriture par ville (3 438 → 1 886), exploitants arabes nommés en français, sites et adresses illisibles, catégories écrites dans le nom, numéros étrangers retirés. 149 doublons (même nom, catégorie, wilaya et téléphone, moins de 2 km) mis de côté : leur adresse redirige (`duplicates.ts`). Erreur corrigée du lot du 19 déc. : trois lieux de catégories différentes n’étaient pas des doublons. Copie de chaque valeur dans `sauvegardes.places_peigne_fin_20261222` ; `down` vérifié à l’identique.
+- 2026-12-22 — listes plus légères : `listCard` (ni couverture, ni crédit, ni score), 60 adresses affichées puis « Voir plus », `weekendPool` (8 lieux par wilaya et catégorie). Week-end : 914 → 164 Ko ; annuaire : 693 → 391 Ko.
+- 2026-12-22 — photo de pompiers réservée à la protection civile (`categoryPhoto(catégorie, nom)`) : un commissariat sans photo reçoit le pictogramme.

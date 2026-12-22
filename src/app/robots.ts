@@ -2,8 +2,9 @@ import type { MetadataRoute } from 'next'
 import { ROBOTS_DISALLOW } from '@/modules/recherche'
 import { SITE } from '@/platform/site'
 
-// Preview et branches de test : jamais indexées.
-export const dynamic = 'force-dynamic'
+// Preview et branches de test : jamais indexées (`VERCEL_ENV` est fixé au build). Page statique : aucune fonction ni base
+// à chaque passage de robot (22 déc. 2026 : adresse la plus appelée du site, avec des coupures de connexion à la base).
+export const dynamic = 'force-static'
 
 // Robots d’outils SEO et aspirateurs : beaucoup de pages lues, aucun visiteur en retour (quota CPU Vercel dépassé le 2026-10-29).
 // Offre gratuite Vercel (25 nov. 2026) : les robots d’entraînement des IA (lecture en masse, aucun visiteur) sont aussi exclus ;

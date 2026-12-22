@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
-import { getShowcase, getWilayaPlaces, wilayaBySlug, type PlaceCard } from '@/modules/annuaire'
+import { VISIT_SECTORS, getPlaceCounts, getShowcase, getWilayaPlaces, wilayaBySlug, type PlaceCard } from '@/modules/annuaire'
 import { PlacePanel } from '@/modules/annuaire/ui'
 import { categoryPath } from '@/platform/referentiel/slug'
 import { SECTORS } from '@/platform/referentiel/catalog'
@@ -9,7 +10,7 @@ import { withSectionGate } from '@/platform/ui/SectionGate'
 
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string; lang: string }> }
 
 export async function generateStaticParams() {
   const { cities } = await getShowcase()
@@ -17,18 +18,33 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const w = wilayaBySlug((await params).slug)
-  return w ? { title: `${w.name} — que voir, que faire`, description: `Les lieux à découvrir dans la wilaya de ${w.name}, avec leurs sources et leur statut de vérification.` } : {}
+  const { slug, lang } = await params
+  const w = wilayaBySlug(slug)
+  if (!w) return {}
+  const L = asLang(lang)
+  const de = /^[AEIOUYÀÂÉÈÊÎÔÛ]/i.test(w.name) ? 'd’' : 'de '
+  const text = {
+    fr: { title: `${w.name} — que voir, que faire`, description: `Les lieux à découvrir dans la wilaya ${de}${w.name}, avec leurs sources et leur statut de vérification.` },
+    en: { title: `${w.name} — what to see and do`, description: `Places to discover in the wilaya of ${w.name}, with their sources and verification status.` },
+    ar: { title: `${w.name} — ماذا ترى وماذا تفعل`, description: `أماكن للاكتشاف في ولاية ${w.name}، مع مصادرها وحالة التحقق منها.` },
+  }[L]
+  return ficheMetadata({ lang: L, path: `/villes/${slug}`, ...text, image: '/og.png' })
 }
 
 async function City({ params }: Props) {
   const w = wilayaBySlug((await params).slug)
   if (!w) notFound()
-  const places = await getWilayaPlaces(w.name)
+  const [places, counts] = await Promise.all([getWilayaPlaces(w.name), getPlaceCounts()])
   if (!places.length) notFound()
-  const hero = places[0]
+  // Totaux réels de la wilaya (même chiffre que l’accueil), pas la taille de la liste chargée (600 au plus).
+  const total = counts.wilaya[w.name] ?? places.length
+  const inCategory = (c: string, shown: number) => counts.wilayaCategory[w.name]?.[c] ?? shown
+  const hero = places.find((p) => VISIT_SECTORS.includes(p.sector) && p.cover && !p.cover.includes('/images/lieu')) ?? places[0]
   const groups = new Map<string, PlaceCard[]>()
   for (const p of places) groups.set(p.category, [...(groups.get(p.category) ?? []), p])
+  // Les lieux à visiter d’abord (8 par catégorie), puis les services utiles (4) : la suite est derrière « voir tout ».
+  const visit = (list: PlaceCard[]) => VISIT_SECTORS.includes(list[0].sector)
+  const ordered = [...groups.entries()].sort((a, b) => Number(visit(b[1])) - Number(visit(a[1])))
   return (
     <div className="xp">
       <section className="xp-hero xp-hero-city">
@@ -41,24 +57,24 @@ async function City({ params }: Props) {
           <p className="eyebrow inverse">Wilaya {String(w.code).padStart(2, '0')}</p>
           <h1>{w.name}</h1>
           <p className="xp-lead">
-            {places.length} lieu{places.length > 1 ? 'x' : ''} à découvrir, classés selon la règle DALIL.
+            {total.toLocaleString('fr-FR')} lieu{total > 1 ? 'x' : ''} à découvrir, classés selon la règle DALIL.
           </p>
         </div>
         {hero.credit && <small className="xp-credit">{hero.credit}</small>}
       </section>
-      {[...groups.entries()].map(([category, list]) => (
+      {ordered.map(([category, list]) => (
         <section key={category} className="section">
           <div className="container">
             <div className="section-head" data-reveal>
               <div>
                 <h2>{category}</h2>
                 <p>
-                  {list.length} lieu{list.length > 1 ? 'x' : ''}
+                  {inCategory(category, list.length).toLocaleString('fr-FR')} lieu{inCategory(category, list.length) > 1 ? 'x' : ''}
                 </p>
               </div>
             </div>
           </div>
-          <PlacePanel places={list.slice(0, 8)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: list.length > 8 ? `Les ${list.length} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
+          <PlacePanel places={list.slice(0, visit(list) ? 8 : 4)} more={SECTORS.find((x) => x.slug === list[0]?.sector)?.categories.includes(category) ? { href: categoryPath(list[0].sector, category, w.code), label: inCategory(category, list.length) > 8 ? `Les ${inCategory(category, list.length).toLocaleString('fr-FR')} adresses « ${category} »` : `${category} : voir sur la carte` } : undefined} />
         </section>
       ))}
     </div>

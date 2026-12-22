@@ -77,6 +77,19 @@ export function OfficialProcedure({ p }: { p: Procedure }) {
           </section>
         )}
 
+        {/* Ni étapes ni pièces vérifiées : on le dit, et on ouvre la page officielle (jamais une liste inventée). */}
+        {!p.steps?.length && !p.documents?.length && p.sources?.[0] && (
+          <div className="op-cta">
+            <div>
+              <b>Étapes et pièces : sur la page officielle</b>
+              <small>DALIL ne les a pas encore vérifiées. La page de l’administration donne la liste à jour.</small>
+            </div>
+            <a className="sr-pill is-primary" href={p.sources[0].url} target="_blank" rel="noopener noreferrer">
+              Ouvrir la page officielle ↗
+            </a>
+          </div>
+        )}
+
         {!!(p.forms?.length || p.laws?.length) && (
           <section className="sr-group" aria-label="Documents officiels">
             <h2>Formulaires et textes officiels</h2>

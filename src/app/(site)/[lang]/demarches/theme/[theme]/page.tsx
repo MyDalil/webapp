@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
 import Link from '@/platform/ui/Link'
 import { DEMARCHES, THEMES, listProcedures, themeByKey, topicsOf } from '@/modules/contenus'
@@ -8,7 +9,7 @@ import { Icon } from '@/platform/ui/Icon'
 import { PHOTOS } from '@/platform/referentiel/photos'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-type Props = { params: Promise<{ theme: string }> }
+type Props = { params: Promise<{ theme: string; lang: string }> }
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 export const generateStaticParams = () => THEMES.map((t) => ({ theme: t.key }))
 
@@ -17,8 +18,9 @@ const FEATURED: Record<string, string[]> = { identite: ['passeport'], entreprise
 const HERO: Record<string, keyof typeof PHOTOS> = { identite: 'passeport', 'consulaire-diaspora': 'ambassade', entreprise: 'epices', 'education-diplomes': 'universite', sante: 'pharmacie' }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = themeByKey((await params).theme)
-  return t ? { title: `${t.label} — démarches en Algérie`, description: `${t.lead} Liens directs vers les sites officiels, pièces, coûts et sources datées.` } : {}
+  const { theme, lang } = await params
+  const t = themeByKey(theme)
+  return t ? ficheMetadata({ lang: asLang(lang), path: `/demarches/theme/${t.key}`, title: `${t.label} — démarches en Algérie`, description: `${t.lead} Liens directs vers les sites officiels, pièces, coûts et sources datées.`, image: '/og.png' }) : {}
 }
 
 /** Toutes les démarches d’un thème : en ligne d’abord, chacune avec son lien direct vers le site officiel. */

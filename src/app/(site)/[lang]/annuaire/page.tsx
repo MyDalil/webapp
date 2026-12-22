@@ -1,13 +1,10 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { SECTORS } from '@/platform/referentiel/catalog'
-import { searchPlaces } from '@/modules/annuaire'
+import { listCard, searchPlaces } from '@/modules/annuaire'
 import { Directory } from '@/modules/annuaire/ui'
 
-export const metadata: Metadata = {
-  title: 'Annuaire & Adresses',
-  description: 'Des lieux utiles et des professionnels présentés avec des critères lisibles, secteur par secteur.',
-}
+export const generateMetadata = pageMetadata('/annuaire')
 
 /** Rafraîchi à chaque enregistrement dans /admin ; filet de sécurité toutes les 5 minutes. */
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
@@ -21,7 +18,7 @@ export default async function AnnuairePage() {
         <h1>Trouvez une adresse qui vous correspond.</h1>
         <p>Des lieux utiles et des professionnels présentés avec des critères lisibles. Choisissez un secteur ou recherchez directement.</p>
       </section>
-      <Directory places={places} total={total} sectors={SECTORS.map(({ slug, title, categories }) => ({ slug, title, categories }))} />
+      <Directory places={places.map(listCard)} total={total} sectors={SECTORS.map(({ slug, title, categories }) => ({ slug, title, categories }))} />
       {/* Cartes secteurs du prototype (même balisage), générées depuis le catalogue pour rester synchronisées. */}
       <div className="legacy">
         <section className="shell discovery-grid">

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { searchPlaces } from '@/modules/annuaire'
 import { DEMARCHES, GUIDE_VISUALS, OFFICIAL_SITES, OFFICIAL_SITES_CHECKED, THEMES, listPlatforms, themesWithContent } from '@/modules/contenus'
@@ -14,10 +14,7 @@ import { MicButton } from '@/platform/ui/MicButton'
 import { ThemeRails } from '@/modules/contenus/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-export const metadata: Metadata = {
-  title: 'Démarches en Algérie',
-  description: 'Passeport, changement de résidence, auto-entrepreneur, administrations, ambassades : les étapes, les pièces et les sites officiels, sources datées.',
-}
+export const generateMetadata = pageMetadata('/demarches')
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 
 /** Photo de chaque entrée « essentielle » : seulement une photo qui montre le sujet. */

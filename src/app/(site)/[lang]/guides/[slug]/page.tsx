@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { GUIDE_VISUALS, guideView } from '@/modules/contenus'
@@ -16,14 +17,15 @@ import { Visual } from '@/platform/ui/Visual'
 import { XpHero } from '@/platform/ui/Xp'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string; lang: string }> }
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
 export const dynamicParams = false
 export const generateStaticParams = () => GUIDES.map((g) => ({ slug: g.slug }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const g = await guideView((await params).slug)
-  return g ? { title: `${g.title}`, description: g.lead } : {}
+  const { slug, lang } = await params
+  const g = await guideView(slug)
+  return g ? ficheMetadata({ lang: asLang(lang), path: `/guides/${slug}`, type: 'article', title: `${g.title}`, description: g.lead, image: '/og.png' }) : {}
 }
 
 /** Pas de compteurs sur les listes Administrations (décision de Rad, oct. 2026). */

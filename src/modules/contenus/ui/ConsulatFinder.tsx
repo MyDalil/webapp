@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { dialNumber } from '@/platform/phone'
 import { Icon, IconLabel } from '@/platform/ui/Icon'
 import { MicButton } from '@/platform/ui/MicButton'
 
@@ -51,7 +52,7 @@ export function ConsulatFinder({ reps }: { reps: Rep[] }) {
                     </a>
                   )}
                   {r.phone && (
-                    <a className="sr-pill" href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>
+                    <a className="sr-pill" href={`tel:${dialNumber(r.phone) ?? ''}`}>
                       <IconLabel label={r.phone} icon="phone" />
                     </a>
                   )}

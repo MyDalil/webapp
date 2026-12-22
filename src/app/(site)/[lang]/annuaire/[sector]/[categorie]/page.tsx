@@ -1,7 +1,7 @@
-import { isLang } from '@/platform/i18n'
+import { categoryLabel, isLang, sectorTitle } from '@/platform/i18n'
 import type { Metadata } from 'next'
 import { categoryBySlug, categoryPath } from '@/platform/referentiel/slug'
-import { SITE } from '@/platform/mail'
+import { asLang, ficheMetadata } from '@/platform/seo/metadata'
 import { CategoryPage } from './CategoryPage'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
@@ -12,14 +12,23 @@ export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà 
 export const generateStaticParams = async () => []
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { sector, categorie } = await params
+  const { sector, categorie, lang } = await params
   const f = categoryBySlug(sector, categorie)
   if (!f) return {}
-  return {
-    title: `${f.category} en Algérie — ${f.sector.title}`,
-    description: `${f.category} dans toutes les wilayas d’Algérie : adresses, contacts et statut de vérification DALIL.`,
-    alternates: { canonical: `${SITE}${categoryPath(f.sector.slug, f.category)}` },
-  }
+  const L = asLang(lang)
+  const c = categoryLabel(f.category, L)
+  const s = sectorTitle(f.sector.title, L)
+  return ficheMetadata({
+    lang: L,
+    path: categoryPath(f.sector.slug, f.category),
+    image: '/og.png',
+    title: { fr: `${c} en Algérie — ${s}`, en: `${c} in Algeria — ${s}`, ar: `${c} في الجزائر — ${s}` }[L],
+    description: {
+      fr: `${c} dans toutes les wilayas d’Algérie : adresses, contacts et statut de vérification DALIL.`,
+      en: `${c} in every wilaya of Algeria: addresses, contact details and DALIL verification status.`,
+      ar: `${c} في كل ولايات الجزائر: العناوين ومعلومات الاتصال وحالة التحقق من دليل.`,
+    }[L],
+  })
 }
 
 async function Page({ params }: Props) {

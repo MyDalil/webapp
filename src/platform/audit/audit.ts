@@ -14,13 +14,6 @@ export type AuditEntry = { action: string; summary: string; target?: string; tar
 
 const environment = () => (process.env.VERCEL_ENV === 'production' ? 'production' : process.env.VERCEL_ENV === 'preview' ? 'preview' : 'development')
 
-/** Identifiant réservé par l’appelant pour la prochaine ligne (ex. : notification liée) ; utilisé une seule fois. */
-export function reserveActionId(req: PayloadRequest): string {
-  const id = newActionId()
-  req.context = { ...(req.context ?? {}), actionId: id }
-  return id
-}
-
 /** Collections bruyantes ou techniques : pas de ligne d’audit automatique. */
 const SKIP = new Set(['audit-log', 'visitor-sessions', 'ai-usage', 'error-logs', 'payload-preferences', 'payload-migrations', 'payload-locked-documents', 'payload-jobs'])
 /** Champs jamais recopiés dans le journal. */

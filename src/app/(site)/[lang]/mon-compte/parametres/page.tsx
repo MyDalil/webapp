@@ -1,19 +1,22 @@
 import type { Metadata } from 'next'
+import { L } from '@/platform/shell/dashboard/textCore'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { currentMember } from '@/modules/sante'
 import { EspaceShell, Settings } from '@/modules/membres/ui'
 import { payload } from '@/platform/http'
-import { loadEspace } from '../espace'
+import { loadEspace, dashMeta, inLang, pageLang } from '../espace'
 
-export const metadata: Metadata = { title: 'Paramètres', robots: { index: false } }
+type P = { params: Promise<{ lang: string }> }
+export const generateMetadata = ({ params }: P): Promise<Metadata> => dashMeta(params, L('Paramètres'))
 export const dynamic = 'force-dynamic'
 
 /** Paramètres du compte particulier (maquette Parametres). */
-export default async function Page() {
+export default async function Page({ params }: P) {
+  const lang = await pageLang(params)
   const m = await currentMember()
-  if (!m) redirect('/connexion/particulier?next=/mon-compte/parametres')
-  const e = await loadEspace(m)
+  if (!m) redirect(inLang(lang, '/connexion/particulier?next=/mon-compte/parametres'))
+  const e = await loadEspace(m, lang)
   // Newsletter : l’abonnement existant (collection « subscribers »), confirmé et non désinscrit.
   const p = await payload()
   const sub = (await p.find({ collection: 'subscribers', where: { email: { equals: m.email.toLowerCase() } }, limit: 1, depth: 0, overrideAccess: true }).catch(() => ({ docs: [] }))).docs[0] as { confirmedAt?: string | null; unsubscribedAt?: string | null } | undefined

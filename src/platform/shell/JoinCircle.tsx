@@ -5,6 +5,7 @@ import Link from '@/platform/ui/Link'
 import { useEffect, useState } from 'react'
 import { shellText } from '../i18n'
 import { useLang, usePath } from '../ui/lang'
+import { useScrolledAway } from '../ui/scrolledAway'
 
 /** Cercle « Créer mon compte gratuitement » : suit la navigation tant que le visiteur n’a pas de compte. */
 export function JoinCircle() {
@@ -12,18 +13,7 @@ export function JoinCircle() {
   const t = shellText(useLang())
   const [hidden, setHidden] = useState(false)
   // Mobile : le cercle s’efface quand on descend (lecture) et revient quand on remonte.
-  const [away, setAway] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      if (Math.abs(y - last) < 8) return
-      setAway(y > last && y > 120)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  const away = useScrolledAway()
   // Relu à chaque changement de page, comme l’en-tête : après l’inscription (AuthPanel → /mon-compte), le cercle disparaît.
   useEffect(() => {
     getAccount()

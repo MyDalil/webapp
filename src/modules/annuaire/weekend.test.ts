@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { selectWeekend, weekendWindow, type WeekendEvent, type WeekendPlace } from './weekend'
+import { selectWeekend, weekendPool, weekendWindow, type WeekendEvent, type WeekendPlace } from './weekend'
 
 // Mercredi 21 octobre 2026, 10:00 à Alger (UTC+1). Le week-end algérien : vendredi 23 et samedi 24.
 const now = new Date('2026-10-21T09:00:00Z')
@@ -69,5 +69,18 @@ describe('sélection « Que faire ce week-end ? »', () => {
     const f = selectWeekend({ events, places, filters: { family: true }, now })
     expect(f.places).toEqual([])
     expect(f.placesHidden).toBe(true)
+  })
+})
+
+describe('lieux envoyés au téléphone', () => {
+  const many = Array.from({ length: 30 }, (_, i) => pl(`musee-${i}`, 'Musées', i % 2 ? 'Oran' : 'Alger'))
+  it('8 lieux au plus par wilaya et catégorie, jamais une catégorie qu’aucun filtre ne montre', () => {
+    const pool = weekendPool([...places, ...many])
+    expect(slugs(pool)).not.toContain('banque')
+    expect(pool.filter((p) => p.wilaya === 'Oran' && p.category === 'Musées')).toHaveLength(8)
+  })
+  it('la sélection affichée est la même qu’avec toutes les fiches', () => {
+    for (const filters of [{}, { type: 'culture' }, { wilaya: 31, distance: 'wilaya' as const }, { type: 'nature', wilaya: 16, distance: '250' as const }])
+      expect(slugs(selectWeekend({ events, places: weekendPool([...places, ...many]), filters, now }).places)).toEqual(slugs(selectWeekend({ events, places: [...places, ...many], filters, now }).places))
   })
 })

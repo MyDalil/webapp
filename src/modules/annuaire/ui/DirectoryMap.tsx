@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLang } from '@/platform/ui/lang'
+import { langPath } from '@/platform/i18n'
 import * as maplibregl from 'maplibre-gl'
 import { urbanMapStyle, installUrbanPoi } from './urbanMapStyle'
 import { directionsUrl } from '../directions'
@@ -142,6 +144,8 @@ function camera(list: Pin[], zoom?: number): { center: [number, number]; zoom: n
 }
 
 export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number }) {
+  const locale = useLang()
+  const [unavailable, setUnavailable] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
   const data = useRef<GeoJSON.FeatureCollection>(toGeoJSON(places))
@@ -171,7 +175,15 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
     // Worker servi depuis public/ (copié au build) : sans lui, aucune tuile ne se dessine.
     maplibregl.setWorkerUrl(`/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`)
     // Caméra posée dès la création, à partir des adresses : un seul jeu de tuiles, aucun recadrage au chargement.
-    const m = new maplibregl.Map({ container: box.current, maxZoom: 19, maxPitch: 0, ...camera(places, zoom), scrollZoom: false, touchZoomRotate: true, dragRotate: false, touchPitch: false, attributionControl: { compact: true } })
+    let m: MLMap
+    try {
+      m = new maplibregl.Map({ container: box.current, maxZoom: 19, maxPitch: 0, ...camera(places, zoom), scrollZoom: false, touchZoomRotate: true, dragRotate: false, touchPitch: false, attributionControl: { compact: true } })
+    } catch (error) {
+      // Certains navigateurs refusent WebGL2. La liste et la fiche doivent rester utilisables.
+      if (!(error instanceof Error) || !/webgl|GPUInitialization/i.test(error.name + error.message)) throw error
+      setUnavailable(true)
+      return
+    }
     m.touchZoomRotate.disableRotation()
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
     let lang = initialLang()
@@ -206,7 +218,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
       const exact = p.exact === true || p.exact === 'true'
       new maplibregl.Popup({ offset: 14, closeButton: false })
         .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-        .setHTML(`<a class="map-popup" href="/adresses/${encodeURIComponent(p.slug)}"><small>${escape(p.category)} · ${escape(p.city)}</small><strong>${escape(p.name)}</strong>${exact ? '' : '<em>Position approximative</em>'}</a>`)
+        .setHTML(`<a class="map-popup" href="${langPath(locale, '/adresses/' + encodeURIComponent(p.slug))}"><small>${escape(p.category)} · ${escape(p.city)}</small><strong>${escape(p.name)}</strong>${exact ? '' : '<em>Position approximative</em>'}</a>`)
         .addTo(m)
     })
     for (const id of ['clusters', 'place']) {
@@ -244,5 +256,16 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
     pin(m, places)
   }, [places, zoom])
 
+  if (unavailable) {
+    const pin = places.length === 1 && places[0].exact ? places[0].pos : null
+    return (
+      <div className="leaflet-box map-unavailable" role="status">
+        <p>{{ fr: 'Carte indisponible sur ce navigateur.', en: 'Map unavailable in this browser.', ar: 'الخريطة غير متاحة في هذا المتصفح.' }[locale]}</p>
+        {pin && <a className="button outline" href={directionsUrl(pin)} target="_blank" rel="noopener noreferrer">
+          {{ fr: 'Ouvrir l’itinéraire', en: 'Open directions', ar: 'عرض الاتجاهات' }[locale]}
+        </a>}
+      </div>
+    )
+  }
   return <div ref={box} className="leaflet-box" />
 }

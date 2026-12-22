@@ -1,3 +1,19 @@
+# Reprise — 22 décembre 2026, nuit (audit « peigne fin »)
+
+- Demande de Rad : audit complet du projet et du site, puis « fais tout […] finis tous ces points ».
+- En ligne sur `main` : #186 (un seul secret de signature, sauvegardes relues). Sauvegarde du 22 déc. 13 h 26 UTC : 124 tables, 145 170 lignes, relue à l’identique.
+- Branche `bot/peigne-fin` (base preview e0ee694, `main` compris) : fiches (`20261222_190000_peigne_fin_fiches`), démarches (`20261222_200000_demarches_etapes`), référencement des pages fixes, pages allégées, mobile, code et fichiers morts retirés, dépendances à jour.
+- Vérifié en local : base reconstruite depuis zéro (toutes les migrations), `down` des fiches identique à l’état d’avant, `pnpm check`, 920 tests, build, contrôle visuel à 375 et 1440 px.
+- Essai local d’un site complet : PostgreSQL 16 et `postgresql-16-postgis-3` (paquets Ubuntu), puis `pnpm payload migrate && pnpm migrate:data && pnpm search:index && pnpm build`.
+- Suite : textes encore en français sur les pages anglaises et arabes ; mentions légales (identité de l’éditeur, Rad) ; 3 327 mosquées « nom à compléter » (Saïd) ; bloc lancement (pare-feu, `LAUNCHED`, sauvegarde quotidienne).
+
+# Reprise — 22 décembre 2026, soir (doublons, restauration)
+
+- Demande de Rad : deux corrections sur preview seulement, puis audit complet en lecture seule (rien d’autre avant sa validation du rapport).
+- Branche `bot/restauration-et-doublons` (PR #185, base preview a6d3d69) : `keptPlaceSlug` (redirection 308 d’un doublon vers la fiche gardée, jamais pour une mosquée « nom à compléter ») ; restauration : `dalil_deferred_data` vidée dans la même transaction.
+- Vérifié : `pnpm check`, 884 tests ; CI : sauvegarde puis restauration sur base neuve, 0 import en attente.
+- Attend Rad : contrôle visuel de #159, #160, #171, #179 sur preview, preuve de la sauvegarde de la nuit, puis son « ok » pour `main`.
+
 # Reprise — 22 décembre 2026 (IA du bot, sauvegarde, contrôle)
 
 - Demande de Rad : « corrige tous les points » + pas de sauvegarde quotidienne avant le lancement. Branche `bot/ia-sauvegarde-controle` (base preview acd5a31).
@@ -5,6 +21,15 @@
 - Vercel : `BACKUP_SECRET` créée (production). Ancienne équipe `soualjawab1-6994` : abonnement Pro annulé ; Vercel refuse de supprimer la dernière équipe gratuite d’un compte, elle reste vide.
 - Preview : au plus une mise en ligne d’ici le 1er janvier (transfert Neon de `dalil-db` : 3,9 Go sur 5).
 - Attend Rad : nouvelle `ANTHROPIC_API_KEY` dans Vercel (production et preview), puis remise en ligne ; contrôle visuel de #159, #160, #171 et #179 sur preview avant `main`.
+
+# Reprise — 19 décembre 2026 (fiches propres, audit Muse)
+
+- Demande de Rad : « corrige tout ce qu’on s’est dit » (audit public Muse + constats du 19 déc.). Branche `claude/fiches-propres` (base preview 0776e17).
+- Code : recherche (tous les mots d’abord, démarche avant adresses, une pastille par métier, « pharmacie de garde »), noms (`tidyName`), adresses (`cleanAddress`), doublons proches (brouillon, restaurable), compteurs réels des wilayas, vitrine des wilayas, « Fiche gérée par l’établissement ». Détails : `annuaire/DECISIONS.md`, `recherche/DECISIONS.md`.
+- Migrations de données : `20261219_100000_noms_adresses_propres`, `20261219_101000_doublons_proches` (différées, `pnpm migrate:data`).
+- Vérifié en local : `pnpm check` OK ; Vitest annuaire, recherche, référentiel, search (23 fichiers) OK ; simulation des noms sur 1 728 noms réels de la base preview. Non vérifié en local : build, Playwright (CI).
+- Déjà corrigé sur preview, en attente de `main` : filtre de spécialité de /praticiens et bouton « Voir la fiche » sans numéro (#171).
+- Attend Rad : maquette des médecins à confirmer ; mentions légales (identité de l’éditeur) ; 3 327 mosquées « nom à compléter » (Saïd).
 
 # Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
 
@@ -587,3 +612,7 @@
 ## 2026-12-17 — point 21 (CI) et point 38 (crédit IA)
 - Point 21 : la base de test de la CI n'est plus un « service » GitHub (échec immédiat si Docker Hub refuse) ; étape dédiée, même image `postgis/postgis:16-3.4`, 5 essais avec attente croissante, attente de la fin d'initialisation de PostGIS.
 - Point 38 : ancienne équipe `soualjawab1-6994` — crédit IA restant 14,93 $ (expire 1 an après l'achat), prochaine facture 22,28 $ le 25 déc. 2026.
+
+## 2026-12-17 — PR #161 reprise (parcours) sans la refonte de la coque
+- Repris : connexion par code (erreurs de saisie), spécialité recherchée (sante), annonces réelles séparées des exemples, carte et itinéraire lisibles sans WebGL2, raccourci passeport, textes historiques corrigés, libellés traduits des catégories.
+- Laissé de côté (règle 1, refonte visuelle sans validation de Rad) : `public.css`, `tokens.css`, en-tête, cercle d'inscription, assistant déplacé dans l'en-tête. Toujours sur la branche `fix/parcours-lancement-1212`.

@@ -109,7 +109,14 @@ export function localIntent(text: string, defaults: { wilaya?: string | null } =
   const filtres = { commune: commune?.name, wilaya: wilaya?.name ?? (commune ? undefined : (defaults.wilaya ?? undefined)) }
   const act = ACTIVITIES.find((a) => all(a.label))
   if (act) return intentFrom({ texte: text, page: 'services', filtres: { ...filtres, activite: act.value } }, text)
+  // Tous les mots d’une catégorie de l’annuaire (« pharmacie de garde » → Pharmacies) passent avant un service trouvé
+  // par un seul mot (« garde » → Garde d’enfants) : audit Muse, 19 déc. 2026. Mots comptés sans liste d’exclusion.
+  const raw = (s: string) => norm(s).split(/[^a-z0-9\u0600-\u06ff]+/).filter((w) => w.length > 3)
+  const seenAll = new Set(raw(text).map(stem))
+  const allRaw = (label: string) => raw(label).length > 0 && raw(label).every((w) => seenAll.has(stem(w)))
   const cat = CATEGORIES.find((c) => any(c.label))
+  const placeAll = SECTORS.flatMap((s) => s.categories.map((c) => ({ s, c }))).find(({ c }) => allRaw(c))
+  if (cat && placeAll && !allRaw(cat.label)) return intentFrom({ texte: text, page: 'annuaire', filtres: { ...filtres, secteur: placeAll.s.slug, categorie: placeAll.c } }, text)
   if (cat) return intentFrom({ texte: text, page: 'services', filtres: { ...filtres, categorie: cat.value } }, text)
   const spec = SPECIALTIES.find((s) => any(s.label))
   if (spec) return intentFrom({ texte: text, page: 'praticiens', filtres: { ...filtres, specialite: spec.value } }, text)

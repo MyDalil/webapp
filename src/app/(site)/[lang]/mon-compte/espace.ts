@@ -11,54 +11,68 @@ import { WILAYAS } from '@/platform/referentiel/catalog'
 import { rubricOf } from '@/platform/shell/nav'
 import type { RubricKey } from '@/platform/shell/dashboard/icons'
 import { payload } from '@/platform/http'
+import type { Metadata } from 'next'
+import { isLang, langPath, type Lang } from '@/platform/i18n'
+import { dashText } from '@/platform/i18n/interface'
+import { L, cap, fmtDate, makeT, type TFn } from '@/platform/shell/dashboard/textCore'
 
 /**
  * Tableau de bord particulier (maquettes validées par Rad le 11 déc. 2026) : la page assemble les données des métiers
  * (santé, services, annonces, messages, annuaire) au format de l’interface. Aucune donnée d’exemple.
  */
-const TZ = 'Africa/Algiers'
-const f = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, ...o }).format(new Date(iso))
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const dayAbbr = (iso: string) => f(iso, { weekday: 'short' }).replace('.', '').slice(0, 3).toUpperCase()
-const num = (iso: string) => f(iso, { day: 'numeric' })
-const hour = (iso: string) => f(iso, { hour: '2-digit', minute: '2-digit' })
-const shortDate = (iso: string) => `${cap(f(iso, { weekday: 'short' }))} ${f(iso, { day: 'numeric', month: 'short', year: 'numeric' })}`
-const shortDay = (iso: string) => `${f(iso, { weekday: 'short' })} ${f(iso, { day: 'numeric', month: 'short' })}`
-const longDate = (iso: string) => cap(f(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
-const chip = (iso: string) => f(iso, { day: 'numeric', month: 'short' })
+/** Dates et heures dans la langue de la page (fuseau d’Alger) : jamais d’état partagé entre deux requêtes. */
+const dates = (lang: Lang) => {
+  const f = (iso: string, o: Intl.DateTimeFormatOptions) => fmtDate(lang, iso, o)
+  const hour = (iso: string) => f(iso, { hour: '2-digit', minute: '2-digit' })
+  const chip = (iso: string) => f(iso, { day: 'numeric', month: 'short' })
+  return {
+    f,
+    hour,
+    chip,
+    dayAbbr: (iso: string) => (lang === 'ar' ? f(iso, { weekday: 'short' }) : f(iso, { weekday: 'short' }).replace('.', '').slice(0, 3).toUpperCase()),
+    num: (iso: string) => f(iso, { day: 'numeric' }),
+    shortDate: (iso: string) => `${cap(f(iso, { weekday: 'short' }))} ${f(iso, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+    shortDay: (iso: string) => `${f(iso, { weekday: 'short' })} ${f(iso, { day: 'numeric', month: 'short' })}`,
+    longDate: (iso: string) => cap(f(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
+  }
+}
 const ymd = (iso: string) => new Date(new Date(iso).getTime() + 3600e3).toISOString().slice(0, 10)
-const when = (iso: string) => {
-  const d = ymd(iso)
+/** Langue de la page : libellés (Neon, puis copie du code) et dates. */
+type X = { t: TFn; lang: Lang; d: ReturnType<typeof dates> }
+const when = (iso: string, { t, d }: X) => {
+  const day = ymd(iso)
   const today = ymd(new Date().toISOString())
   const yesterday = ymd(new Date(Date.now() - 864e5).toISOString())
-  return d === today ? hour(iso) : d === yesterday ? 'Hier' : chip(iso)
+  return day === today ? d.hour(iso) : day === yesterday ? t('Hier') : d.chip(iso)
 }
 
 /* ——— Rendez-vous ——— */
 const past = (a: AppointmentView) => Date.parse(a.end) < Date.now()
-function rdvStatus(a: AppointmentView): { status: string; tone: EspaceItem['tone']; steps: number; group: string } {
-  if (a.status === 'cancelled') return { status: 'Annulé', tone: 'grey', steps: 0, group: 'annule' }
-  if (a.status === 'no_show') return { status: 'Non honoré', tone: 'grey', steps: 0, group: 'passe' }
-  if (a.status === 'completed' || past(a)) return { status: 'Honoré', tone: 'green', steps: 3, group: 'passe' }
-  return { status: 'Confirmé', tone: 'blue', steps: 2, group: 'avenir' }
+/** Statut réel du rendez-vous (« Non honoré » marqué par le praticien, sinon « Honoré » une fois passé). */
+function rdvStatus(a: AppointmentView, t: TFn): { status: string; tone: EspaceItem['tone']; steps: number; group: string } {
+  if (a.status === 'cancelled') return { status: t('Annulé'), tone: 'grey', steps: 0, group: 'annule' }
+  if (a.status === 'no_show') return { status: t('Non honoré'), tone: 'grey', steps: 0, group: 'passe' }
+  if (a.status === 'completed' || past(a)) return { status: t('Honoré'), tone: 'green', steps: 3, group: 'passe' }
+  return { status: t('Confirmé'), tone: 'blue', steps: 2, group: 'avenir' }
 }
 const drName = (a: AppointmentView) => (a.practitioner.name + (a.specialtyLabel ? `, ${a.specialtyLabel.toLowerCase()}` : ''))
-const where = (a: AppointmentView) => (a.mode === 'visio' ? 'en visio' : 'au cabinet')
+const where = (a: AppointmentView, t: TFn) => (a.mode === 'visio' ? t('en visio') : t('au cabinet'))
 
-async function rdvItems(member: Member, list: AppointmentView[], threads: Awaited<ReturnType<typeof ficheThreads>>): Promise<EspaceItem[]> {
+async function rdvItems(member: Member, list: AppointmentView[], threads: Awaited<ReturnType<typeof ficheThreads>>, { t, d }: X): Promise<EspaceItem[]> {
+  const { dayAbbr, hour, longDate, num, shortDate, shortDay } = d
   const allowed = new Map<number, boolean>()
   for (const id of new Set(list.map((a) => a.practitionerId))) allowed.set(id, await canRequestPractitioner(member.id, id).catch(() => false))
   return list.map((a) => {
-    const s = rdvStatus(a)
+    const s = rdvStatus(a, t)
     const minutes = Math.round((Date.parse(a.end) - Date.parse(a.start)) / 60000)
     const upcoming = s.group === 'avenir'
     const facts = [
-      { label: 'Date', value: longDate(a.start) },
-      { label: 'Heure', value: hour(a.start) },
-      ...(upcoming ? [{ label: 'Pour', value: a.forName || 'Moi' }] : []),
-      ...(upcoming && a.motif ? [{ label: 'Motif', value: `${a.motif}, ${minutes} min` }] : []),
-      { label: 'Consultation', value: a.mode === 'visio' ? 'En visio' : ['Au cabinet', a.practitioner.city].filter(Boolean).join(', ') },
-      ...(upcoming ? [a.mode === 'visio' ? { label: 'Lien de la visio', value: 'Envoyé avant la consultation' } : { label: 'Annulation', value: `Jusqu’à ${a.cancelNoticeHours} h avant` }] : []),
+      { label: t('Date'), value: longDate(a.start) },
+      { label: t('Heure'), value: hour(a.start) },
+      ...(upcoming ? [{ label: t('Pour'), value: a.forName || t('Moi') }] : []),
+      ...(upcoming && a.motif ? [{ label: t('Motif'), value: t('{motif}, {n} min', { motif: a.motif, n: minutes }) }] : []),
+      { label: t('Consultation'), value: a.mode === 'visio' ? t('En visio') : [t('Au cabinet'), a.practitioner.city].filter(Boolean).join(', ') },
+      ...(upcoming ? [a.mode === 'visio' ? { label: t('Lien de la visio'), value: t('Envoyé avant la consultation') } : { label: t('Annulation'), value: t('Jusqu’à {n} h avant', { n: a.cancelNoticeHours }) }] : []),
     ]
     const hasThread = threads.asMember.some((t) => t.target.collection === 'practitioners' && t.target.id === a.practitionerId)
     const canWrite = Boolean(allowed.get(a.practitionerId))
@@ -67,10 +81,10 @@ async function rdvItems(member: Member, list: AppointmentView[], threads: Awaite
       id: `rdv-${a.id}`,
       group: s.group,
       title: drName(a),
-      sub: `${shortDate(a.start)}, ${hour(a.start)}, ${where(a)}`,
+      sub: `${shortDate(a.start)}, ${hour(a.start)}, ${where(a, t)}`,
       status: s.status,
       tone: s.tone,
-      tag: a.demo ? 'Démo' : undefined,
+      tag: a.demo ? t('Démo') : undefined,
       day: dayAbbr(a.start),
       num: num(a.start),
       steps: s.steps,
@@ -79,14 +93,14 @@ async function rdvItems(member: Member, list: AppointmentView[], threads: Awaite
       waitlist: upcoming && a.canWaitlist ? { url: `/api/rdv/${a.id}/attente`, on: a.waitlist } : null,
       thread:
         upcoming || hasThread || canWrite
-          ? { sys: [`Rendez-vous confirmé, ${shortDay(a.createdAt)}`], ...(hasThread || canWrite ? { get: `/api/fiches/messages?c=practitioners&id=${a.practitionerId}` } : {}), ...(canWrite ? { post: `/api/fiches/messages?c=practitioners&id=${a.practitionerId}`, key: 'body' as const, compose: 'Envoyer une demande' } : {}) }
+          ? { sys: [t('Rendez-vous confirmé, {date}', { date: shortDay(a.createdAt) })], ...(hasThread || canWrite ? { get: `/api/fiches/messages?c=practitioners&id=${a.practitionerId}` } : {}), ...(canWrite ? { post: `/api/fiches/messages?c=practitioners&id=${a.practitionerId}`, key: 'body' as const, compose: t('Envoyer une demande') } : {}) }
           : null,
       actions: upcoming
         ? [
-            ...(a.mode === 'cabinet' && addr ? [{ label: 'Itinéraire', kind: 'p' as const, href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}` }] : []),
-            ...(a.canCancel ? [{ label: 'Annuler le rendez-vous', kind: 'd' as const, post: { url: `/api/rdv/${a.id}/annuler`, body: { by: 'patient' }, confirm: 'Annuler le rendez-vous ?' } }] : []),
+            ...(a.mode === 'cabinet' && addr ? [{ label: t('Itinéraire'), kind: 'p' as const, href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}` }] : []),
+            ...(a.canCancel ? [{ label: t('Annuler le rendez-vous'), kind: 'd' as const, post: { url: `/api/rdv/${a.id}/annuler`, body: { by: 'patient' }, confirm: t('Annuler le rendez-vous ?') } }] : []),
           ]
-        : [{ label: 'Reprendre rendez-vous', kind: 'p' as const, href: `/praticiens/${a.practitioner.slug}` }],
+        : [{ label: t('Reprendre rendez-vous'), kind: 'p' as const, href: `/praticiens/${a.practitioner.slug}` }],
       date: a.start,
     }
   })
@@ -94,41 +108,42 @@ async function rdvItems(member: Member, list: AppointmentView[], threads: Awaite
 
 /* ——— Demandes (missions) ——— */
 const MISSION: Record<string, { status: string; tone: EspaceItem['tone']; steps: number; group: string }> = {
-  requested: { status: 'En attente', tone: 'wait', steps: 1, group: 'cours' },
-  accepted: { status: 'Acceptée', tone: 'violet', steps: 2, group: 'cours' },
-  declined: { status: 'Déclinée', tone: 'grey', steps: 0, group: 'fini' },
-  expired: { status: 'Sans réponse', tone: 'grey', steps: 0, group: 'fini' },
-  cancelled: { status: 'Annulée', tone: 'grey', steps: 0, group: 'fini' },
-  completed: { status: 'Terminée', tone: 'green', steps: 3, group: 'fini' },
+  requested: { status: L('En attente'), tone: 'wait', steps: 1, group: 'cours' },
+  accepted: { status: L('Acceptée'), tone: 'violet', steps: 2, group: 'cours' },
+  declined: { status: L('Déclinée'), tone: 'grey', steps: 0, group: 'fini' },
+  expired: { status: L('Sans réponse'), tone: 'grey', steps: 0, group: 'fini' },
+  cancelled: { status: L('Annulée'), tone: 'grey', steps: 0, group: 'fini' },
+  completed: { status: L('Terminée'), tone: 'green', steps: 3, group: 'fini' },
 }
-function demItems(list: MissionView[]): EspaceItem[] {
+function demItems(list: MissionView[], { t, d }: X): EspaceItem[] {
+  const { shortDay } = d
   return list.map((m) => {
     const s = MISSION[m.status] ?? MISSION.requested
-    const sub = m.status === 'accepted' ? `${m.provider.name}, intervention le ${shortDay(m.start)}` : m.status === 'completed' ? `${m.provider.name}, terminée le ${shortDay(m.completedAt ?? m.end)}` : `${m.provider.name}, envoyée le ${shortDay(m.createdAt)}`
-    const sys = [`Demande envoyée, ${shortDay(m.createdAt)}`]
-    if (m.respondedAt && (m.status === 'accepted' || m.status === 'completed')) sys.push(`Demande acceptée, ${shortDay(m.respondedAt)}`)
-    if (m.status === 'completed') sys.push(`Mission terminée, ${shortDay(m.completedAt ?? m.end)}`)
+    const sub = m.status === 'accepted' ? t('{nom}, intervention le {date}', { nom: m.provider.name, date: shortDay(m.start) }) : m.status === 'completed' ? t('{nom}, terminée le {date}', { nom: m.provider.name, date: shortDay(m.completedAt ?? m.end) }) : t('{nom}, envoyée le {date}', { nom: m.provider.name, date: shortDay(m.createdAt) })
+    const sys = [t('Demande envoyée, {date}', { date: shortDay(m.createdAt) })]
+    if (m.respondedAt && (m.status === 'accepted' || m.status === 'completed')) sys.push(t('Demande acceptée, {date}', { date: shortDay(m.respondedAt) }))
+    if (m.status === 'completed') sys.push(t('Mission terminée, {date}', { date: shortDay(m.completedAt ?? m.end) }))
     const open = m.status === 'requested' || m.status === 'accepted' || m.status === 'completed'
     return {
       id: `dem-${m.id}`,
       group: s.group,
-      title: m.activityLabel,
+      title: t(m.activityLabel),
       sub,
-      status: s.status,
+      status: t(s.status),
       tone: s.tone,
-      tag: m.demo ? 'Exemple' : undefined,
+      tag: m.demo ? t('Exemple') : undefined,
       steps: s.steps,
       facts: [
-        { label: 'Prestataire', value: m.provider.name },
-        { label: 'Wilaya', value: m.providerWilaya ?? m.communeName ?? '' },
-        { label: 'Langues', value: m.providerLanguages.join(', ') },
-        { label: 'Prix', value: m.estimate ?? 'À convenir' },
+        { label: t('Prestataire'), value: m.provider.name },
+        { label: t('Wilaya'), value: m.providerWilaya ?? m.communeName ?? '' },
+        { label: t('Langues'), value: m.providerLanguages.join(', ') },
+        { label: t('Prix'), value: m.estimate ?? t('À convenir') },
       ].filter((x) => x.value),
-      thread: { sys, get: `/api/services/missions/${m.id}/messages`, ...(open && m.messaging ? { post: `/api/services/missions/${m.id}/messages`, key: 'body' as const, compose: 'Écrire au prestataire' } : {}) },
+      thread: { sys, get: `/api/services/missions/${m.id}/messages`, ...(open && m.messaging ? { post: `/api/services/missions/${m.id}/messages`, key: 'body' as const, compose: t('Écrire au prestataire') } : {}) },
       actions: [
-        ...(m.canReview ? [{ label: 'Laisser un avis', kind: 'p' as const, href: `/missions/${m.id}` }] : []),
-        ...(m.canCancel ? [{ label: 'Annuler la demande', kind: 'd' as const, post: { url: `/api/services/missions/${m.id}`, body: { action: 'cancel' }, confirm: 'Annuler la demande ?' } }] : []),
-        ...(s.group === 'fini' ? [{ label: 'Refaire une demande', kind: 'g' as const, href: `/prestataires/${m.provider.slug}` }] : []),
+        ...(m.canReview ? [{ label: t('Laisser un avis'), kind: 'p' as const, href: `/missions/${m.id}` }] : []),
+        ...(m.canCancel ? [{ label: t('Annuler la demande'), kind: 'd' as const, post: { url: `/api/services/missions/${m.id}`, body: { action: 'cancel' }, confirm: t('Annuler la demande ?') } }] : []),
+        ...(s.group === 'fini' ? [{ label: t('Refaire une demande'), kind: 'g' as const, href: `/prestataires/${m.provider.slug}` }] : []),
       ],
       date: m.start,
     }
@@ -137,14 +152,15 @@ function demItems(list: MissionView[]): EspaceItem[] {
 
 /* ——— Annonces ——— */
 const ANN: Record<string, { status: string; tone: EspaceItem['tone']; steps: number; group: string }> = {
-  pending: { status: 'En vérification', tone: 'wait', steps: 1, group: 'verif' },
-  published: { status: 'Publiée', tone: 'pink', steps: 3, group: 'ligne' },
-  rejected: { status: 'Refusée', tone: 'red', steps: 0, group: 'archive' },
-  expired: { status: 'Expirée', tone: 'grey', steps: 0, group: 'archive' },
-  closed: { status: 'Retirée', tone: 'grey', steps: 0, group: 'archive' },
+  pending: { status: L('En vérification'), tone: 'wait', steps: 1, group: 'verif' },
+  published: { status: L('Publiée'), tone: 'pink', steps: 3, group: 'ligne' },
+  rejected: { status: L('Refusée'), tone: 'red', steps: 0, group: 'archive' },
+  expired: { status: L('Expirée'), tone: 'grey', steps: 0, group: 'archive' },
+  closed: { status: L('Retirée'), tone: 'grey', steps: 0, group: 'archive' },
 }
 type Classif = Awaited<ReturnType<typeof myClassifieds>>
-function annItems(c: Classif): EspaceItem[] {
+function annItems(c: Classif, { t, d }: X): EspaceItem[] {
+  const { f } = d
   return c.mine.map((a) => {
     const s = ANN[a.status] ?? ANN.pending
     const conv = c.conversations.find((x) => x.role === 'seller' && x.classified.id === a.id)
@@ -154,25 +170,25 @@ function annItems(c: Classif): EspaceItem[] {
       group: s.group,
       title: a.title,
       sub: a.price,
-      status: s.status,
+      status: t(s.status),
       tone: s.tone,
-      tag: a.example ? 'Exemple' : undefined,
+      tag: a.example ? t('Exemple') : undefined,
       steps: s.steps,
       facts: [
-        { label: 'Prix', value: a.price },
-        { label: 'Catégorie', value: [a.categoryLabel, a.subLabel].filter(Boolean).join(', ') },
-        ...(a.status === 'published' && a.publishedAt ? [{ label: 'Publiée le', value: f(a.publishedAt, { day: 'numeric', month: 'long', year: 'numeric' }) }] : []),
-        ...(a.status === 'published' ? [{ label: 'Messages', value: String(a.conversations) }] : []),
-        ...(a.rejectionReason ? [{ label: 'Refusée', value: a.rejectionReason }] : []),
+        { label: t('Prix'), value: a.price },
+        { label: t('Catégorie'), value: [a.categoryLabel, a.subLabel].filter(Boolean).join(', ') },
+        ...(a.status === 'published' && a.publishedAt ? [{ label: t('Publiée le'), value: f(a.publishedAt, { day: 'numeric', month: 'long', year: 'numeric' }) }] : []),
+        ...(a.status === 'published' ? [{ label: t('Messages'), value: String(a.conversations) }] : []),
+        ...(a.rejectionReason ? [{ label: t('Refusée'), value: a.rejectionReason }] : []),
       ],
-      thread: conv ? { sys: [], get: `/api/annonces/${a.id}/messages?contact=${conv.buyerId}`, post: `/api/annonces/${a.id}/messages?contact=${conv.buyerId}`, key: 'text' as const, compose: 'Répondre à l’acheteur' } : null,
+      thread: conv ? { sys: [], get: `/api/annonces/${a.id}/messages?contact=${conv.buyerId}`, post: `/api/annonces/${a.id}/messages?contact=${conv.buyerId}`, key: 'text' as const, compose: t('Répondre à l’acheteur') } : null,
       actions: live
         ? [
-            { label: 'Modifier', kind: 'p' as const, href: `/annonces/deposer?modifier=${a.id}` },
-            ...(a.status === 'published' ? [{ label: 'Voir l’annonce', kind: 'g' as const, href: a.href }] : []),
-            { label: 'Retirer l’annonce', kind: 'd' as const, post: { url: `/api/annonces/${a.id}`, body: { action: 'close' }, confirm: 'Retirer l’annonce ?' } },
+            { label: t('Modifier'), kind: 'p' as const, href: `/annonces/deposer?modifier=${a.id}` },
+            ...(a.status === 'published' ? [{ label: t('Voir l’annonce'), kind: 'g' as const, href: a.href }] : []),
+            { label: t('Retirer l’annonce'), kind: 'd' as const, post: { url: `/api/annonces/${a.id}`, body: { action: 'close' }, confirm: t('Retirer l’annonce ?') } },
           ]
-        : [{ label: 'Déposer une annonce', kind: 'p' as const, href: '/annonces/deposer' }],
+        : [{ label: t('Déposer une annonce'), kind: 'p' as const, href: '/annonces/deposer' }],
       date: a.publishedAt ?? new Date().toISOString(),
     }
   })
@@ -189,7 +205,9 @@ async function ficheNames(ids: { collection: string; id: number }[]) {
   return out
 }
 
-export async function loadEspace(member: Member) {
+export async function loadEspace(member: Member, pageLang: Lang = 'fr') {
+  const text = await dashText(pageLang)
+  const x: X = { t: makeT(text), lang: pageLang, d: dates(pageLang) }
   const session = await readSession()
   const espace = espaceOf(member as { space?: unknown })
   const [appointments, missions, classifieds, threads] = await Promise.all([
@@ -236,12 +254,15 @@ export async function loadEspace(member: Member) {
     badges,
     unread,
     messagesHref: (msgs.find((m) => m.unread) ?? msgs[0])?.href ?? '/mon-compte/demandes',
+    text,
   }
-  const rdv = await rdvItems(member, appointments, threads)
-  return { base, rdv, dem: demItems(missions), ann: annItems(classifieds), msgs, session }
+  const rdv = await rdvItems(member, appointments, threads, x)
+  return { base, rdv, dem: demItems(missions, x), ann: annItems(classifieds, x), msgs, session, x }
 }
 
 export async function loadHome(e: Awaited<ReturnType<typeof loadEspace>>): Promise<HomeData> {
+  const { t } = e.x
+  const { chip, hour } = e.x.d
   const now = new Date().toISOString()
   const upcoming = e.rdv.filter((r) => r.group === 'avenir').sort((a, b) => a.date.localeCompare(b.date))
   const next = upcoming[0]
@@ -250,7 +271,7 @@ export async function loadHome(e: Awaited<ReturnType<typeof loadEspace>>): Promi
   const d = e.dem.find((x) => x.group === 'cours') ?? latest(e.dem)
   const a = e.ann.find((x) => x.group !== 'archive') ?? e.ann[0]
   const card = (rubric: RubricKey, href: string, it: (typeof e.rdv)[number] | undefined, empty: string) =>
-    it ? { rubric, href: `${href}?id=${it.id}`, date: chip(it.date), title: it.title, sub: it.sub, status: it.status, tone: it.tone, tag: it.tag, steps: it.steps } : { rubric, href: empty === 'Prendre rendez-vous' ? '/praticiens' : empty === 'Trouver un prestataire' ? '/services' : '/annonces/deposer', empty }
+    it ? { rubric, href: `${href}?id=${it.id}`, date: chip(it.date), title: it.title, sub: it.sub, status: it.status, tone: it.tone, tag: it.tag, steps: it.steps } : { rubric, href: empty === 'Prendre rendez-vous' ? '/praticiens' : empty === 'Trouver un prestataire' ? '/services' : '/annonces/deposer', empty: t(empty) }
   let near: Place[] = []
   if (e.base.wilaya.code) {
     const { places } = await searchPlaces({ wilaya: String(e.base.wilaya.code) }, 4).catch(() => ({ places: [] }))
@@ -258,9 +279,9 @@ export async function loadHome(e: Awaited<ReturnType<typeof loadEspace>>): Promi
   }
   return {
     next: next ? { day: next.day ?? '', num: next.num ?? '', text: `${hour(next.date)}, ${next.title.split(',')[0]}`, href: `/mon-compte/rendez-vous?id=${next.id}` } : null,
-    cards: [card('sante', '/mon-compte/rendez-vous', r, 'Prendre rendez-vous'), card('services', '/mon-compte/demandes', d, 'Trouver un prestataire'), card('annonces', '/mon-compte/annonces', a, 'Déposer une annonce')],
-    events: [...e.rdv.filter((x) => x.group !== 'annule').map((x) => ({ date: ymd(x.date), kind: 'c' as const })), ...e.dem.filter((x) => x.status === 'Acceptée' || x.status === 'Terminée').map((x) => ({ date: ymd(x.date), kind: 'i' as const }))],
-    messages: e.msgs.slice(0, 3).map((m) => ({ ...m, at: when(m.at) })),
+    cards: [card('sante', '/mon-compte/rendez-vous', r, L('Prendre rendez-vous')), card('services', '/mon-compte/demandes', d, L('Trouver un prestataire')), card('annonces', '/mon-compte/annonces', a, L('Déposer une annonce'))],
+    events: [...e.rdv.filter((x) => x.group !== 'annule').map((x) => ({ date: ymd(x.date), kind: 'c' as const })), ...e.dem.filter((x) => x.status === t('Acceptée') || x.status === t('Terminée')).map((x) => ({ date: ymd(x.date), kind: 'i' as const }))],
+    messages: e.msgs.slice(0, 3).map((m) => ({ ...m, at: when(m.at, e.x) })),
     near,
     today: now,
   }
@@ -274,16 +295,28 @@ export const placeRow = (p: { name: string; category: string; city: string; sect
 })
 
 /** Favoris (espace du membre) rangés par rubrique, avec la catégorie et la ville des adresses. */
-export async function loadFavs(session: Awaited<ReturnType<typeof readSession>>) {
+export async function loadFavs(session: Awaited<ReturnType<typeof readSession>>, t: TFn = makeT(null)) {
   const favs = session?.state.favorites ?? []
   const listings = favs.filter((x) => x.itemType === 'listing').map((x) => x.itemKey)
   const cards = listings.length ? await cardsBySlugs(listings).catch(() => []) : []
   const out: Fav[] = favs.map((x) => {
     const c = cards.find((k) => k.slug === x.itemKey)
     const rubric: RubricKey = x.itemType === 'practitioner' ? 'sante' : x.itemType === 'provider' ? 'services' : c ? ((rubricOf(`/annuaire/${c.sector}`) ?? 'vivre') as RubricKey) : ((rubricOf(x.path) ?? 'vivre') as RubricKey)
-    const second = c?.pos ? { label: 'Itinéraire', href: `https://www.google.com/maps/dir/?api=1&destination=${c.pos[0]},${c.pos[1]}` } : x.itemType === 'provider' ? { label: 'Envoyer une demande', href: `${x.path}#demande` } : undefined
-    return { key: `${x.itemType}:${x.itemKey}`, type: x.itemType, name: x.label, meta: c ? [c.category, c.city].filter(Boolean).join(', ') : '', rubric, href: x.path, second }
+    const second = c?.pos ? { label: t('Itinéraire'), href: `https://www.google.com/maps/dir/?api=1&destination=${c.pos[0]},${c.pos[1]}` } : x.itemType === 'provider' ? { label: t('Envoyer une demande'), href: `${x.path}#demande` } : undefined
+    return { id: x.id, key: `${x.itemType}:${x.itemKey}`, type: x.itemType, name: x.label, meta: c ? [c.category, c.city].filter(Boolean).join(', ') : '', rubric, href: x.path, second }
   })
-  const lists = (session?.state.collections ?? []).map((l) => ({ id: l.id, name: l.name, count: (session?.state.items ?? []).filter((i) => i.collectionId === l.id).length }))
+  const lists = (session?.state.collections ?? []).map((l) => ({ id: l.id, name: l.name, favs: (session?.state.items ?? []).filter((i) => i.collectionId === l.id && favs.some((x) => x.id === i.favoriteId)).map((i) => i.favoriteId) }))
   return { favs: out.reverse(), lists }
 }
+
+/** Langue de la page (/x, /en/x, /ar/x). */
+export const pageLang = async (params: Promise<{ lang: string }>): Promise<Lang> => {
+  const { lang } = await params
+  return isLang(lang) ? lang : 'fr'
+}
+/** Titre de l’onglet dans la langue de la page ; pages de compte jamais indexées. */
+export async function dashMeta(params: Promise<{ lang: string }>, title: string): Promise<Metadata> {
+  return { title: makeT(await dashText(await pageLang(params)))(title), robots: { index: false } }
+}
+/** Lien interne dans la langue de la page (redirections). */
+export const inLang = (lang: Lang, href: string) => langPath(lang, href)

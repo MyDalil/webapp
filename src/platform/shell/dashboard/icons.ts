@@ -1,3 +1,5 @@
+import { L } from './textCore'
+
 /** Pictogrammes des maquettes des tableaux de bord (11 déc. 2026), tracés 24 × 24. */
 export const I = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -37,12 +39,12 @@ export const I = {
 
 /** Rubriques : couleurs vives et teintes des maquettes. */
 export const RUBRIC = {
-  sante: { color: '#2F6BFF', tint: 'var(--sante)', label: 'Santé' },
-  services: { color: '#7C3AED', tint: 'var(--services)', label: 'Services' },
-  annonces: { color: '#DB2777', tint: 'var(--annonces)', label: 'Annonces' },
-  musulmane: { color: '#0F9D58', tint: 'var(--musulmane)', label: 'Vie musulmane' },
-  decouvrir: { color: '#EA580C', tint: 'var(--decouvrir)', label: 'Découvrir' },
-  vivre: { color: '#CA8A04', tint: 'var(--pratique)', label: 'Vie pratique' },
+  sante: { color: '#2F6BFF', tint: 'var(--sante)', label: L('Santé') },
+  services: { color: '#7C3AED', tint: 'var(--services)', label: L('Services') },
+  annonces: { color: '#DB2777', tint: 'var(--annonces)', label: L('Annonces') },
+  musulmane: { color: '#0F9D58', tint: 'var(--musulmane)', label: L('Vie musulmane') },
+  decouvrir: { color: '#EA580C', tint: 'var(--decouvrir)', label: L('Découvrir') },
+  vivre: { color: '#CA8A04', tint: 'var(--pratique)', label: L('Vie pratique') },
 } as const
 export type RubricKey = keyof typeof RUBRIC
 

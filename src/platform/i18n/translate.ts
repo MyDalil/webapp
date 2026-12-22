@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { revalidatePath } from 'next/cache'
 import { callClaude } from '@/platform/ai/claude'
 import { recordAi, staffAiGate } from '@/platform/ai/budget'
-import { pendingFields, translatePrompt, translatableFields, translatedPaths, TARGET_LANGS, type TargetLang } from './core'
+import { acceptUi, pendingFields, sourceHash, translatePrompt, translatableFields, translatedPaths, uiPrompt, TARGET_LANGS, type TargetLang } from './core'
 
 export type TranslateResult = {
   collection: string
@@ -75,6 +75,64 @@ async function translateFields(payload: Payload, collection: string, doc: Record
       else await payload.create({ collection: 'translations', data, overrideAccess: true, context: ctx })
       out.traduits.push({ field: t.field, lang })
     }
+  }
+  return out
+}
+
+export type InterfaceReport = { traduits: number; restants: number; arret?: 'ia-non-configuree' | 'plafond-atteint' | 'echec-ia' | 'temps-ecoule' }
+/** Libellés par appel : un lot court garde des réponses complètes et rapides. */
+const UI_BATCH = 60
+
+/**
+ * Libellés des tableaux de bord (11 déc. 2026) : chaque libellé sans traduction dans Neon est traduit par Claude Haiku
+ * (`uiPrompt`, même consigne que les fiches), par lots, puis gardé dans `translations` (« interface », statut « auto »).
+ * Rejouable : rien n’est retraduit ; une traduction relue par l’équipe n’est jamais remplacée. S’arrête au plafond de
+ * l’IA, au budget de temps, ou à une réponse inutilisable.
+ */
+export async function translateInterface(payload: Payload, opts: { budgetMs?: number; now?: () => number } = {}): Promise<InterfaceReport> {
+  const { UI_COLLECTION, UI_DOC, interfaceRows, resetDashText, uiLabels } = await import('./interface')
+  const now = opts.now ?? Date.now
+  const deadline = now() + (opts.budgetMs ?? 60_000)
+  const out: InterfaceReport = { traduits: 0, restants: 0 }
+  const labels = uiLabels()
+  try {
+    for (const lang of TARGET_LANGS) {
+      const have = await interfaceRows(lang, payload, true)
+      const todo = labels.filter((l) => !have.has(l))
+      for (let i = 0; i < todo.length; i += UI_BATCH) {
+        if (out.arret) {
+          out.restants += todo.length - i
+          break
+        }
+        if (now() >= deadline) {
+          out.arret = 'temps-ecoule'
+          out.restants += todo.length - i
+          break
+        }
+        const gate = await staffAiGate()
+        if (!gate.ok) {
+          out.arret = gate.reason === 'off' ? 'ia-non-configuree' : 'plafond-atteint'
+          out.restants += todo.length - i
+          break
+        }
+        const batch = todo.slice(i, i + UI_BATCH)
+        const r = await callClaude(uiPrompt(lang), JSON.stringify(batch), 6000, 45_000)
+        if (!r?.text) {
+          out.arret = 'echec-ia'
+          out.restants += todo.length - i
+          break
+        }
+        await recordAi('translate', null, r).catch(() => {})
+        const ok = acceptUi(batch, r.text)
+        for (const [fr, text] of ok) {
+          await payload.create({ collection: 'translations', data: { collection: UI_COLLECTION, docId: UI_DOC, field: fr, lang, text, sourceHash: sourceHash(fr), status: 'auto' }, overrideAccess: true, context: { skipAudit: true } }).catch(() => null)
+          out.traduits++
+        }
+        out.restants += batch.length - ok.size
+      }
+    }
+  } finally {
+    resetDashText()
   }
   return out
 }

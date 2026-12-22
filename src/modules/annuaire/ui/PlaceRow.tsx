@@ -87,7 +87,7 @@ export function PlaceCards({ places }: { places: PlaceRowData[] }) {
   return (
     <ul className="dm-cards place-cards swipe">
       {places.map((p) => {
-        const src = placeholderOf(p.photo) ? categoryPhoto(p.category)?.src : p.photo
+        const src = placeholderOf(p.photo) ? categoryPhoto(p.category, p.name)?.src : p.photo
         const [icon] = SECTOR_VISUAL[p.sector ?? ''] ?? ['pin']
         return (
           <li key={p.slug} className="dm-card">

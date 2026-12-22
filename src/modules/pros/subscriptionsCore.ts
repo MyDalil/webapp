@@ -7,7 +7,6 @@ export type SubscriptionTarget = (typeof SUBSCRIPTION_TARGETS)[number]
 export const SUBSCRIPTION_PLANS = ['pro_mensuel', 'pro_annuel', 'premium_mensuel', 'premium_annuel'] as const
 export type SubscriptionPlan = (typeof SUBSCRIPTION_PLANS)[number]
 export const SUBSCRIPTION_STATUSES = ['en_attente', 'active', 'expiree', 'annulee'] as const
-export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 export type PlanLevel = 'gratuit' | 'pro' | 'premium'
 
 export const PLAN_LABEL: Record<SubscriptionPlan, string> = { pro_mensuel: 'Pro — mensuel', pro_annuel: 'Pro — annuel', premium_mensuel: 'Premium — mensuel', premium_annuel: 'Premium — annuel' }

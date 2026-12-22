@@ -22,8 +22,6 @@ export const ADMIN_NAV: readonly { group: string; slugs: readonly string[] }[] =
 
 const POSITION = new Map(ADMIN_NAV.flatMap((s, i) => s.slugs.map((slug, j) => [slug, { group: s.group, rank: i * 100 + j }] as const)))
 
-/** Catégorie et rang d’un écran ; un écran absent de la carte va en fin de menu, dans sa catégorie d’origine. */
-export const navPlace = (slug: string) => POSITION.get(slug)
 
 function place<T extends CollectionConfig | GlobalConfig>(items: T[]): T[] {
   return items

@@ -34,7 +34,6 @@ export const isAdvisorUser = (user: unknown) => hasRole(user, ['conseiller'])
 export const isMember = (user: unknown): user is { id: number; collection: 'members'; kind: 'particulier' | 'pro'; email: string } =>
   !!user && (user as { collection?: string }).collection === 'members'
 
-export const isPatron: Access = ({ req: { user } }) => isPatronUser(user)
 export const isAdmin: Access = ({ req: { user } }) => isAdminUser(user)
 export const isStaff: Access = ({ req: { user } }) => isStaffUser(user)
 /** Administration ou conseiller d’accompagnement. */

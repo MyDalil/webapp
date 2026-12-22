@@ -17,7 +17,6 @@ export const CATEGORIES = [
   { value: 'materiel', label: 'Matériel' },
   { value: 'autre', label: 'Autre' },
 ] as const
-export type Categorie = (typeof CATEGORIES)[number]['value']
 export const categorieLabel = (v: string) => CATEGORIES.find((c) => c.value === v)?.label ?? v
 
 export type Depense = {

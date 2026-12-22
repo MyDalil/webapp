@@ -6,18 +6,21 @@ import Link from '@/platform/ui/Link'
 import { useLangRouter } from '@/platform/ui/lang'
 import { I, RUBRIC, ST, type RubricKey } from '@/platform/shell/dashboard/icons'
 import { Svg } from '@/platform/shell/dashboard/Svg'
+import { useT } from '@/platform/shell/dashboard/text'
+import { L } from '@/platform/shell/dashboard/textCore'
 import type { Action, Item, Thread } from './types'
 
 const PAGES = {
-  rdv: { title: 'Mes rendez-vous', action: ['Prendre un rendez-vous', '/praticiens'], key: 'sante', steps: ['Réservé', 'Confirmé', 'Honoré'], groups: [['avenir', 'À venir'], ['passe', 'Passés'], ['annule', 'Annulés']] },
-  dem: { title: 'Mes demandes', action: ['Envoyer une demande', '/services'], key: 'services', steps: ['Envoyée', 'Acceptée', 'Terminée'], groups: [['cours', 'En cours'], ['fini', 'Terminées']] },
-  ann: { title: 'Mes annonces', action: ['Déposer une annonce', '/annonces/deposer'], key: 'annonces', steps: ['Envoyée', 'Vérifiée', 'Publiée'], groups: [['ligne', 'En ligne'], ['verif', 'En vérification'], ['archive', 'Archivées']] },
+  rdv: { title: L('Mes rendez-vous'), action: [L('Prendre un rendez-vous'), '/praticiens'], key: 'sante', steps: [L('Réservé'), L('Confirmé'), L('Honoré')], groups: [['avenir', L('À venir')], ['passe', L('Passés')], ['annule', L('Annulés')]] },
+  dem: { title: L('Mes demandes'), action: [L('Envoyer une demande'), '/services'], key: 'services', steps: [L('Envoyée'), L('Acceptée'), L('Terminée')], groups: [['cours', L('En cours')], ['fini', L('Terminées')]] },
+  ann: { title: L('Mes annonces'), action: [L('Déposer une annonce'), '/annonces/deposer'], key: 'annonces', steps: [L('Envoyée'), L('Vérifiée'), L('Publiée')], groups: [['ligne', L('En ligne')], ['verif', L('En vérification')], ['archive', L('Archivées')]] },
 } as const
 
 type Msg = { id: number; mine?: boolean; from: string; body: string }
 
 /** Fil d’échanges : messages système, messages reçus et envoyés, champ d’envoi quand il est permis. */
-export function ThreadBox({ thread, title = 'Échanges' }: { thread: Thread; title?: string }) {
+export function ThreadBox({ thread, title = L('Échanges') }: { thread: Thread; title?: string }) {
+  const t = useT()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -38,17 +41,17 @@ export function ThreadBox({ thread, title = 'Échanges' }: { thread: Thread; tit
     const r = await fetch(thread.post, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [thread.key ?? 'body']: text }) }).catch(() => null)
     const d = r ? await r.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!r || !r.ok) return setError(d.error ?? 'Envoi impossible.')
+    if (!r || !r.ok) return setError(d.error ?? t('Envoi impossible.'))
     setText('')
     void load()
   }
   if (!thread.sys.length && !msgs.length && !thread.post) return null
   return (
     <div className="db-thread">
-      <b>{title}</b>
-      {thread.sys.map((t) => (
-        <span key={t} className="sys">
-          {t}
+      <b>{t(title)}</b>
+      {thread.sys.map((x) => (
+        <span key={x} className="sys">
+          {x}
         </span>
       ))}
       {msgs.map((m) => (m.from === 'system' ? <span key={m.id} className="sys">{m.body}</span> : <span key={m.id} className={m.mine ? 'me' : 'them'}>{m.body}</span>))}
@@ -61,10 +64,10 @@ export function ThreadBox({ thread, title = 'Échanges' }: { thread: Thread; tit
           }}
         >
           <label className="sr" htmlFor={`compose-${thread.post}`}>
-            {thread.compose}
+            {t(thread.compose ?? '')}
           </label>
-          <input id={`compose-${thread.post}`} value={text} onChange={(e) => setText(e.target.value)} placeholder={thread.compose} maxLength={2000} />
-          <button type="submit" aria-label="Envoyer" disabled={busy}>
+          <input id={`compose-${thread.post}`} value={text} onChange={(e) => setText(e.target.value)} placeholder={t(thread.compose ?? '')} maxLength={2000} />
+          <button type="submit" aria-label={t('Envoyer')} disabled={busy}>
             <Svg d={I.send} size={16} width={2} />
           </button>
         </form>
@@ -76,27 +79,28 @@ export function ThreadBox({ thread, title = 'Échanges' }: { thread: Thread; tit
 
 /** Bouton d’action : lien, ou appel d’API (annulation…) puis rafraîchissement. */
 export function ActionButton({ a, onDone }: { a: Action; onDone: () => void }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const cls = `db-btn${a.kind === 'd' ? ' danger' : a.kind === 'g' ? ' ghost' : ''}`
-  if (a.href) return a.href.startsWith('http') ? <a className={cls} href={a.href} target="_blank" rel="noopener noreferrer">{a.label}</a> : <Link className={cls} href={a.href}>{a.label}</Link>
+  if (a.href) return a.href.startsWith('http') ? <a className={cls} href={a.href} target="_blank" rel="noopener noreferrer">{t(a.label)}</a> : <Link className={cls} href={a.href}>{t(a.label)}</Link>
   return (
     <button
       className={cls}
       type="button"
       disabled={busy}
       onClick={async () => {
-        if (a.post?.confirm && !window.confirm(a.post.confirm)) return
+        if (a.post?.confirm && !window.confirm(t(a.post.confirm))) return
         setBusy(true)
         const r = await fetch(a.post!.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a.post!.body ?? {}) }).catch(() => null)
         setBusy(false)
         if (r && !r.ok) {
           const d = await r.json().catch(() => ({}))
-          window.alert(d.error ?? 'Action impossible.')
+          window.alert(d.error ?? t('Action impossible.'))
         }
         onDone()
       }}
     >
-      {a.label}
+      {t(a.label)}
     </button>
   )
 }
@@ -123,6 +127,7 @@ function Lead({ it, page, big = false }: { it: Item; page: keyof typeof PAGES; b
 /** Mes rendez-vous, Mes demandes, Mes annonces (maquette RendezVous) : filtres, liste et détail. */
 export function ListView({ page, items }: { page: keyof typeof PAGES; items: Item[] }) {
   const cfg = PAGES[page]
+  const t = useT()
   const router = useLangRouter()
   const params = useSearchParams()
   const wanted = params.get('id')
@@ -145,10 +150,10 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
 
   return (
     <>
-      <h1 className="sr">{cfg.title}</h1>
+      <h1 className="sr">{t(cfg.title)}</h1>
       {!open && (
         <div className="db-topbar">
-          <div role="tablist" aria-label="Filtrer" className="sx">
+          <div role="tablist" aria-label={t('Filtrer')} className="sx">
             {cfg.groups.map(([g, label]) => (
               <button
                 key={g}
@@ -161,14 +166,14 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
                   setSel(null)
                 }}
               >
-                {label}
+                {t(label)}
                 <small>{items.filter((i) => i.group === g).length}</small>
               </button>
             ))}
           </div>
           <Link className="db-btn" href={cfg.action[1]}>
             <Svg d={I.plus} size={13} width={2.2} />
-            {cfg.action[0]}
+            {t(cfg.action[0])}
           </Link>
         </div>
       )}
@@ -200,14 +205,14 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
               <Svg d={I.chev} size={18} width={2} />
             </button>
           ))}
-          {list.length === 0 && <p className="db-empty">Rien ici pour le moment.</p>}
+          {list.length === 0 && <p className="db-empty">{t('Rien ici pour le moment.')}</p>}
         </div>
         {cur && (
           <section className={`db-card db-detail${open ? '' : ' db-hidecompact'}`} style={{ ['--sc' as string]: color }}>
             {open && (
               <button className="db-back rb db-onlycompact" type="button" onClick={() => setOpen(false)}>
                 <Svg d={I.back} size={16} width={2} />
-                {cfg.title}
+                {t(cfg.title)}
               </button>
             )}
             <div className="db-dh">
@@ -224,12 +229,12 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
               </div>
             </div>
             {cur.steps > 0 && (
-              <div className="db-stepper" aria-label="Étapes">
+              <div className="db-stepper" aria-label={t('Étapes')}>
                 {cfg.steps.map((label, k) => (
                   <div key={label}>
                     <span className={k < cur.steps ? 'done' : k === cur.steps && cur.steps < 3 ? 'now' : ''}>
                       <i>{k < cur.steps && <Svg d={I.check} size={12} stroke="#fff" width={3.2} />}</i>
-                      <em>{label}</em>
+                      <em>{t(label)}</em>
                     </span>
                     {k < 2 && <span className={`line${k < cur.steps - 1 ? ' on' : ''}`} />}
                   </div>
@@ -246,17 +251,17 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
             </div>
             {cur.brief && (
               <div className="db-fact">
-                <small>Consignes du cabinet</small>
+                <small>{t('Consignes du cabinet')}</small>
                 <b>{cur.brief.join(' ')}</b>
               </div>
             )}
             {cur.waitlist && (
               <div className="db-opt">
                 <span>
-                  <b>Liste d’attente</b>
-                  <small>Informer automatiquement si un créneau se libère</small>
+                  <b>{t('Liste d’attente')}</b>
+                  <small>{t('Informer automatiquement si un créneau se libère')}</small>
                 </span>
-                <button className="db-switch" type="button" role="switch" aria-checked={Boolean(wait[cur.id])} aria-label="Liste d’attente" onClick={() => toggleWait(cur)}>
+                <button className="db-switch" type="button" role="switch" aria-checked={Boolean(wait[cur.id])} aria-label={t('Liste d’attente')} onClick={() => toggleWait(cur)}>
                   <span />
                 </button>
               </div>
@@ -270,7 +275,7 @@ export function ListView({ page, items }: { page: keyof typeof PAGES; items: Ite
               </div>
             )}
             <p className="db-help">
-              Aide <Link href="/feedback">Nous écrire</Link>
+              {t('Aide')} <Link href="/feedback">{t('Nous écrire')}</Link>
             </p>
           </section>
         )}

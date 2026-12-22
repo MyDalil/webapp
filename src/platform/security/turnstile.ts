@@ -9,7 +9,6 @@ export const TURNSTILE_HEADER = 'x-dalil-humain'
 
 const ALLOWED_HOSTS = ['mydalil.com', 'www.mydalil.com', 'preview.mydalil.com', 'localhost']
 
-export const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY)
 
 /** `true` humain confirmé, `false` refusé, `null` Turnstile non configuré. */
 export async function verifyTurnstile(req: Request): Promise<boolean | null> {

@@ -128,7 +128,7 @@ confirmations en attente ; `/oubli` clôt le fil actif. Détail : `docs/mcp.md`.
 - Mêmes gestes dans /admin › Signalements (liens « Publier la correction », « Envoyer la réponse »).
 
 ### Bilan du matin et notifications
-- `/api/bilan` (Vercel Cron, 7 h UTC = 8 h à Alger) : signalements, réponses à envoyer, brouillons, contributions et
-  candidatures 24 h, confirmations en attente, état du site. `/bilan` à la demande.
+- `/bilan` à la demande : signalements, réponses à envoyer, brouillons, contributions et candidatures 24 h, confirmations en
+  attente, état du site. La nuit : seulement les chiffres de la veille, s’il s’est passé quelque chose (`chiffres-du-jour`).
 - Destinataires : /admin › Commandes › « Destinataires Telegram ». Vide = le patron (Saïd) seul. Champ « Équipe »
   prévu pour les comptes rendus par équipe (pas encore utilisé). Interrupteur « Bilan du matin ».

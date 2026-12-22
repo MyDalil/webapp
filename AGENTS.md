@@ -124,6 +124,7 @@ Déclarés une seule fois pour le projet : `.mcp.json` (Claude Code ; Codex/Curs
 - Liens : `@/platform/ui/Link` (jamais `next/link` directement) et `useLangRouter()` gardent la langue ; `usePath()` donne le chemin sans préfixe ; `useLang()` la langue (fixée par le serveur).
 - Rafraîchir une page publiée : `revalidateLangs(chemin)` (les trois langues).
 - Arabe : `dir="rtl"` posé par la mise en page ; noms, adresses et horaires jamais traduits.
+- Tableaux de bord (`/mon-compte*`, `/espace-pro*`, 11 déc. 2026) : tout libellé passe par `t()` (client), `tr()` (serveur) ou `L()` (listes), clé = texte français ; traduction Neon (`translations`, « interface ») puis copie `platform/i18n/tableaux.ts` ; `src/tableaux.test.ts` refuse un libellé sans anglais ou sans arabe. Mise en page : propriétés logiques (`inset-inline-*`, `text-align: start`) pour le miroir arabe.
 
 ## Référencement
 - Google Search Console (9 déc. 2026) : propriété `https://www.mydalil.com/`, compte Google DALIL de Rad (adresse hors du dépôt, règle de Rad : aucune adresse personnelle publiée) ; validation par le fichier `public/google116758b952e8aa41.html` (ne jamais le supprimer) ; plan du site `/sitemap.xml` soumis. Ajouter Saïd comme propriétaire avant le transfert.

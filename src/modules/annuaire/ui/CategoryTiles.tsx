@@ -1,3 +1,4 @@
+import { categoryLabel, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
 import { categoryPath } from '@/platform/referentiel/slug'
@@ -27,13 +28,13 @@ const CITIES: [code: number, name: string][] = [[16, 'Alger'], [31, 'Oran'], [25
  * En-tête de navigation d’une rubrique de l’annuaire : trois villes en raccourci, puis les sous-catégories en cases
  * (pictogramme en couleur + nom). Remplace le nombre brut d’adresses et la liste de toutes les wilayas.
  */
-export function CategoryTiles({ sector, categories, active, wilaya, counts }: { sector: string; categories: string[]; active?: string; wilaya?: number | null; counts?: Record<string, number> }) {
+export function CategoryTiles({ sector, categories, active, wilaya, counts, lang = 'fr' }: { lang?: Lang; sector: string; categories: string[]; active?: string; wilaya?: number | null; counts?: Record<string, number> }) {
   // Une case ne mène jamais à une catégorie vide (la catégorie ouverte reste affichée).
   const filled = (c: string) => !counts || c === active || (counts[c] ?? 0) > 0
   const tiles: [sector: string, category: string][] = [...categories.filter(filled).map((c): [string, string] => [sector, c]), ...(ALSO[sector] ?? []).filter(([, c]) => filled(c))]
   return (
     <div className="cat-nav">
-      <nav className="cat-cities" aria-label="Villes">
+      <nav className="cat-cities" aria-label={{ fr: 'Villes', en: 'Cities', ar: 'المدن' }[lang]}>
         {CITIES.map(([code, name]) => (
           <Link key={code} className={`chip ${wilaya === code ? '' : 'chip-plain'}`} href={active ? categoryPath(sector, active, code) : `/annuaire/${sector}?wilaya=${code}`}>
             {name}
@@ -41,17 +42,17 @@ export function CategoryTiles({ sector, categories, active, wilaya, counts }: { 
         ))}
         {wilaya != null && (
           <Link className="chip chip-plain" href={active ? categoryPath(sector, active) : `/annuaire/${sector}`}>
-            Toute l’Algérie
+            {{ fr: 'Toute l’Algérie', en: 'All Algeria', ar: 'كل الجزائر' }[lang]}
           </Link>
         )}
       </nav>
-      <nav className="cat-tiles" aria-label="Catégories">
+      <nav className="cat-tiles" aria-label={{ fr: 'Catégories', en: 'Categories', ar: 'الفئات' }[lang]}>
         {tiles.map(([s, c], i) => (
           <Link key={`${s}-${c}`} className="cat-tile" href={categoryPath(s, c, s === sector ? wilaya : null)} aria-current={s === sector && c === active ? 'page' : undefined} style={{ ['--rc' as string]: TONES[i % TONES.length] }}>
             <span className="cat-tile-ico" aria-hidden="true">
               <Icon name={ICON[c] ?? SECTOR_ICON[s] ?? 'pin'} />
             </span>
-            <span>{LABEL[c] ?? c}</span>
+            <span>{lang === 'fr' ? LABEL[c] ?? c : categoryLabel(c, lang)}</span>
           </Link>
         ))}
       </nav>

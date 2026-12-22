@@ -64,3 +64,19 @@ test.describe('Référencement', () => {
     }
   })
 })
+
+test('l’ancienne adresse d’un doublon mène à la fiche gardée, dans la langue de la page', async ({ page, request }) => {
+  for (const prefix of ['', '/ar']) {
+    const kept = `${prefix}/adresses/el-kantara`
+    const r = await request.get(`${kept}-q116206944`, { maxRedirects: 0 })
+    expect(r.status()).toBe(308)
+    // Première lecture : Next.js écrit deux fois la même adresse (rendu, puis copie du cache). Une seule destination, donc.
+    const targets = r.headersArray().filter((h) => h.name.toLowerCase() === 'location').map((h) => new URL(h.value, 'https://www.mydalil.com').pathname)
+    expect([...new Set(targets)]).toEqual([kept])
+    // Ce que voit une personne : la bonne fiche s’ouvre.
+    await page.goto(`${kept}-q116206944`)
+    expect(new URL(page.url()).pathname).toBe(kept)
+    await expect(page.locator('h1')).toBeVisible()
+  }
+  expect((await request.get('/adresses/fiche-qui-n-existe-pas', { maxRedirects: 0 })).status()).toBe(404)
+})

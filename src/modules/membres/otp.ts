@@ -2,7 +2,7 @@ import 'server-only'
 import { randomBytes } from 'crypto'
 import { generatePayloadCookie } from 'payload/shared'
 import { clean, isEmail, payload } from '@/platform/http'
-import { esc, layout, send } from '@/platform/mail'
+import { SITE, esc, layout, send } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { siteSecret } from '@/platform/security/siteSecret'
 import { challengeEmail, checkChallenge, checkTicket, makeChallenge, makeTicket, newCode } from './otpCore'
@@ -16,6 +16,13 @@ import { challengeEmail, checkChallenge, checkTicket, makeChallenge, makeTicket,
 
 type Result = { status: number; body: Record<string, unknown>; cookie?: string }
 const err = (error: string, status = 400): Result => ({ status, body: { error } })
+
+/** Adresse d’un compte de l’équipe (/admin). Un compte de l’équipe ne reçoit jamais de compte public en double. */
+async function isTeamEmail(email: string): Promise<boolean> {
+  const p = await payload()
+  return (await p.count({ collection: 'users', where: { email: { equals: email } }, overrideAccess: true })).totalDocs > 0
+}
+const TEAM_LOGIN = () => `${SITE}/admin/login`
 
 /** Connexion d’un compte dont l’email vient d’être prouvé : mot de passe aléatoire renouvelé, puis connexion Payload standard. */
 async function signIn(id: number | string, email: string): Promise<string> {
@@ -32,19 +39,34 @@ export async function sendCode(rawEmail: unknown): Promise<Result> {
   // 5 codes par heure et par email, 20 par adresse IP (contrôle IP dans la route).
   const wait = await hit('otp-send', email, 5, 3600)
   if (wait) return err(`Trop de codes demandés. Réessayez dans ${Math.ceil(wait / 60)} minutes.`, 429)
+  const unavailable = () => err('Envoi impossible pour le moment. Réessayez dans quelques minutes.', 503)
   const code = newCode()
   const challenge = makeChallenge(await siteSecret(), email, code)
   const p = await payload()
   const known = (await p.count({ collection: 'members', where: { email: { equals: email } }, overrideAccess: true })).totalDocs > 0
-  await send(
+  // Compte de l’équipe sans compte public : pas de code (pas d’inscription en double), lien vers /admin par email.
+  // Réponse identique à un envoi de code : l’écran ne révèle pas qu’une adresse appartient à l’équipe.
+  if (!known && (await isTeamEmail(email))) {
+    const accepted = await send(
+      email,
+      'Connexion à DALIL',
+      layout(
+        'Votre compte de l’équipe.',
+        '<p>Cette adresse est celle d’un compte de l’équipe DALIL. Connectez-vous à l’administration avec votre mot de passe.</p><p>Si vous n’êtes pas à l’origine de cette demande, ignorez cet email.</p>',
+        { label: 'Se connecter', href: TEAM_LOGIN() },
+      ),
+    )
+    return accepted ? { status: 200, body: { challenge } } : unavailable()
+  }
+  const accepted = await send(
     email,
-    `${code} — votre code DALIL`,
+    'Votre code DALIL',
     layout(
       known ? 'Votre code de connexion.' : 'Bienvenue sur DALIL.',
       `<p>Saisissez ce code pour ${known ? 'vous connecter' : 'créer votre compte'} :</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:18px 0">${esc(code)}</p><p>Le code est valable 10 minutes. Si vous n’êtes pas à l’origine de cette demande, ignorez cet email.</p>`,
     ),
   )
-  return { status: 200, body: { challenge, known } }
+  return accepted ? { status: 200, body: { challenge } } : unavailable()
 }
 
 export async function verifyCode(challenge: unknown, rawCode: unknown): Promise<Result> {
@@ -78,15 +100,15 @@ export async function completeSignup(b: Record<string, unknown>): Promise<Result
   if (b.terms !== true) return err('Merci d’accepter les conditions d’utilisation et la politique de confidentialité.')
   const p = await payload()
   const exists = await p.find({ collection: 'members', where: { email: { equals: email } }, limit: 1, depth: 0, overrideAccess: true })
+  if (exists.docs[0]) return err('Compte déjà créé. Demandez un nouveau code pour vous connecter.', 409)
+  if (await isTeamEmail(email)) return err(`Cette adresse est celle d’un compte de l’équipe. Connectez-vous sur ${TEAM_LOGIN()}`, 409)
   const kind = b.kind === 'pro' ? 'pro' : 'particulier'
-  const doc =
-    (exists.docs[0] as { id: number } | undefined) ??
-    (await p.create({
-      collection: 'members',
-      overrideAccess: true,
-      disableVerificationEmail: true,
-      data: { email, password: randomBytes(24).toString('base64url'), firstName, lastName, phone, kind, termsAcceptedAt: new Date().toISOString() } as never,
-    }))
+  const doc = await p.create({
+    collection: 'members',
+    overrideAccess: true,
+    disableVerificationEmail: true,
+    data: { email, password: randomBytes(24).toString('base64url'), firstName, lastName, phone, kind, termsAcceptedAt: new Date().toISOString() } as never,
+  })
   const cookie = await signIn(doc.id, email)
   return { status: 201, body: { status: 'in', kind }, cookie }
 }

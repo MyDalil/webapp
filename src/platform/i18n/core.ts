@@ -94,3 +94,29 @@ export const LANG_NAME: Record<TargetLang, string> = { en: 'anglais', ar: 'arabe
 /** Consigne courte pour Claude Haiku. */
 export const translatePrompt = (lang: TargetLang) =>
   `Tu traduis un texte du français vers l’${LANG_NAME[lang]} pour un guide pratique de l’Algérie. Traduction fidèle et naturelle : n’ajoute rien, n’omets rien, n’invente rien. Garde tels quels les noms propres, adresses, horaires, numéros, prix et liens. Réponds uniquement par la traduction, sans guillemets ni commentaire.`
+
+/* ——— Libellés d’interface (tableaux de bord, 11 déc. 2026) : traduits par lots, gardés dans `translations` ——— */
+
+/** Consigne Haiku pour un lot de libellés : même règle que `translatePrompt`, réponse en tableau JSON. */
+export const uiPrompt = (lang: TargetLang) =>
+  `${translatePrompt(lang).replace(' Réponds uniquement par la traduction, sans guillemets ni commentaire.', '')} Tu reçois un tableau JSON de libellés d’interface (boutons, titres, onglets, états d’un tableau de bord). Garde exactement les variables entre accolades ({n}, {nom}…), les retours à la ligne et le mot DALIL. Libellés courts et professionnels. Réponds uniquement par un tableau JSON de chaînes, même longueur et même ordre.`
+
+const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',')
+
+/** Réponse de l’IA pour un lot : traductions acceptées (même nombre, mêmes variables, texte non vide), sinon rien pour ce libellé. */
+export function acceptUi(labels: string[], reply: string): Map<string, string> {
+  const out = new Map<string, string>()
+  const json = reply.slice(reply.indexOf('['), reply.lastIndexOf(']') + 1)
+  let arr: unknown
+  try {
+    arr = JSON.parse(json)
+  } catch {
+    return out
+  }
+  if (!Array.isArray(arr) || arr.length !== labels.length) return out
+  labels.forEach((fr, i) => {
+    const text = typeof arr[i] === 'string' ? (arr[i] as string).trim() : ''
+    if (text && vars(text) === vars(fr)) out.set(fr, text)
+  })
+  return out
+}

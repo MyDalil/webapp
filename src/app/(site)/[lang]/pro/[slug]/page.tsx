@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { dialNumber } from '@/platform/phone'
 import Link from '@/platform/ui/Link'
 import { proPage } from '@/modules/pros'
 import { partnerBadge, proText as t, shortLink } from '@/modules/pros/ui'
@@ -42,7 +43,7 @@ export default async function ProShort({ params }: Props) {
       {p.intro && <p className="auth-lead">{p.intro}</p>}
       <div className="button-row">
         {p.phone && (
-          <a className="button primary" href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
+          <a className="button primary" href={`tel:${dialNumber(p.phone) ?? ''}`} dir="ltr">
             {p.phone}
           </a>
         )}

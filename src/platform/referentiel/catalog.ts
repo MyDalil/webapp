@@ -1,4 +1,4 @@
-// Généré par scripts/extract-catalog.mjs depuis le prototype DALIL — données de référence.
+// Données de référence, issues du prototype DALIL (extraction de 2026) ; se modifient ici.
 export type Sector = { slug: string; title: string; description: string; categories: string[]; criteria: string[]; guides: string[] }
 export type GuideRef = { slug: string; title: string; category: string; summary: string; keywords: string[]; sourceIds: string[]; steps: string[] }
 export const SECTORS: Sector[] = [

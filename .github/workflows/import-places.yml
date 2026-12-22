@@ -1,9 +1,6 @@
 name: Import des lieux (sources ouvertes)
 on:
   workflow_dispatch:
-  push:
-    branches: [import-data]
-    paths: [scripts/import/fetch-places.mjs]
 permissions:
   contents: write
 jobs:

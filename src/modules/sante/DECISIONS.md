@@ -41,3 +41,9 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - Liste d’attente (`waitlist`) : proposée pour un rendez-vous à 3 jours ou plus ; à l’annulation d’un rendez-vous, email aux patients en liste d’attente de ce praticien dont le rendez-vous est plus tard (choix « Liste d’attente » respecté).
 - Demandes de patients (`acceptsPatientRequests`, désactivé par défaut) : seulement après un rendez-vous honoré (passé et non annulé) ; ni discussion, ni consultation (collection `fiche-messages`).
 - Le rappel de la veille respecte le choix « Rappels de rendez-vous ». Téléphone du cabinet masqué sur la fiche publique dès qu’un compte pro est rattaché.
+- 2026-12-11 — « Non honoré » (décision de Rad, règle Doctolib) : le praticien titulaire de l’agenda marque un rendez-vous passé et non annulé « Non honoré » (`no_show`) depuis Activité › Passés, ou revient à « Honoré » (`completed`) ; `setAttendance` (`booking.ts`, contrôle du propriétaire), règles pures `attendance.ts` (testées), route `/api/rdv/[id]/presence`. Aucun email. Le patient voit le vrai statut dans Mes rendez-vous.
+
+
+## 12 décembre 2026 — Parcours de lancement
+
+Une adresse de l’annuaire ne vaut pas un créneau. Respecter spécialité, langue et wilaya. Séparer les alternatives et ne pas proposer l’annuaire en visio. Une mention textuelle reste un indice documentaire.

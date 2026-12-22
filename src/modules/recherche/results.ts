@@ -71,19 +71,28 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const CONTENT: SearchType[] = ['adresse', 'praticien', 'prestataire', 'annonce']
   // Plan point 28 (16 déc. 2026) : homonymes et total exact lancés en même temps que les groupes (avant : à la suite).
   const nearMode = Boolean(cat && place.near)
-  const spreadP = !place.wilaya && !opts.position ? safe(querySearch(p, query, { types: ['adresse'], limit: 200 })) : null
-  const countP: Promise<number | Error> | null = nearMode ? null : countSearch(p, query, { types: ['adresse'], wilaya: place.wilaya }).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))))
-  const [found0, off] = await Promise.all([
+  // 19 déc. 2026 (audit Muse) : d'abord tous les mots, dans tous les groupes. Le repli « un des mots » ne sert que si
+  // aucun groupe ne trouve rien : sinon un groupe vide se remplit de résultats faux (« renouvelables » pour « renouveler »).
+  const pass = (anyWords: boolean) =>
     Promise.all(
-    GROUPS.map((g) =>
-      safe(querySearch(p, query, { types: g.types, wilaya: g.types.some((t) => CONTENT.includes(t)) ? place.wilaya : null, near: g.types.includes('adresse') ? place.near : null, city: g.types.includes('adresse') && !opts.position ? place.label : null, limit: g.key === 'adresse' ? PAGE_SIZE : g.max * 3, offset: g.key === 'adresse' ? (page - 1) * PAGE_SIZE : 0 })),
-    ),
-    ),
-    offSet(),
-  ])
+      GROUPS.map((g) =>
+        safe(querySearch(p, query, { anyWords, types: g.types, wilaya: g.types.some((t) => CONTENT.includes(t)) ? place.wilaya : null, near: g.types.includes('adresse') ? place.near : null, city: g.types.includes('adresse') && !opts.position ? place.label : null, limit: g.key === 'adresse' ? PAGE_SIZE : g.max * 3, offset: g.key === 'adresse' ? (page - 1) * PAGE_SIZE : 0 })),
+      ),
+    )
+  const spreadOf = (anyWords: boolean) => (!place.wilaya && !opts.position ? safe(querySearch(p, query, { anyWords, types: ['adresse'], limit: 200 })) : null)
+  const countOf = (anyWords: boolean): Promise<number | Error> | null => (nearMode ? null : countSearch(p, query, { anyWords, types: ['adresse'], wilaya: place.wilaya }).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e)))))
+  let spreadP = spreadOf(false)
+  let countP = countOf(false)
+  const [strict, off] = await Promise.all([pass(false), offSet()])
+  const loose = strict.every((l) => !l.length)
+  if (loose) {
+    spreadP = spreadOf(true)
+    countP = countOf(true)
+  }
+  const found0 = loose ? await pass(true) : strict
   // Rubriques et catégories coupées (/admin/rubriques) : aucun résultat ne mène vers elles.
   const keep = (h: SearchHit) => !hitOff(h, off)
-  const lists = found0.map((l) => l.filter(keep))
+  const lists = found0.map((l, i) => (GROUPS[i].key === 'pistes' ? oneEntryPerTrade(l.filter(keep)) : l.filter(keep)))
   // Une catégorie trouvée avec un lieu ouvre directement « catégorie × wilaya ».
   const localize = (h: SearchHit): SearchHit => {
     if (!place.wilaya || (h.type !== 'categorie' && h.type !== 'rubrique')) return h
@@ -118,6 +127,13 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const lifted = page === 1 ? await sponsoredFor(ranked.flatMap((g) => g.hits), { wilaya: place.wilaya }).catch(() => null) : null
   const liftedKeys = new Set((lifted?.sponsored ?? []).map((h) => `${h.type}:${h.id}`))
   const sponsoredGroup: SearchGroup[] = lifted?.sponsored.length ? [{ key: 'sponsorise', title: SPONSORED_LABEL.fr, hits: lifted.sponsored.map((h) => ({ ...h, badge: SPONSORED_LABEL.fr, sponsored: true as const })) }] : []
+  // Démarche demandée (« renouveler mon passeport ») : la démarche passe avant les adresses quand elle répond mieux.
+  const top = (k: SearchGroup['key']) => ranked.find((g) => g.key === k)?.hits[0]?.score ?? -1
+  if (top('demarche') > top('adresse')) {
+    const d = ranked.findIndex((g) => g.key === 'demarche')
+    const [moved] = ranked.splice(d, 1)
+    ranked.splice(ranked.findIndex((g) => g.key === 'praticien'), 0, moved)
+  }
   const groups = [...sponsoredGroup, ...ranked.map((g) => ({ ...g, hits: g.hits.filter((h) => !liftedKeys.has(`${h.type}:${h.id}`)) }))].filter((g) => g.hits.length)
   // Homonymes (« Mosquée Bachir El Ibrahimi » : une trentaine en Algérie) : wilayas où il y en a, pour préciser en un geste.
   let spread: SearchResults['spread'] = null
@@ -166,11 +182,14 @@ export async function suggest(q: string, prefer: string | null = null): Promise<
   const head = categoryPrefix(query)
   const contentQuery = head && isGenericRest(head.name) ? searchWords(query).slice(0, searchWords(query).length - searchWords(head.name).length).join(' ') : query
   const fail = async (e: unknown) => (await recordError(e, { route: '/api/recherche', routeType: 'recherche' }), [] as SearchHit[])
-  const [cats0, content0, off] = await Promise.all([
-    querySearch(p, query, { types: ['categorie', 'rubrique'], limit: 4 }).catch(fail),
-    querySearch(p, contentQuery, { types: ['demarche', 'consulat', 'adresse', 'praticien', 'prestataire', 'annonce', 'guide'], wilaya: place.wilaya, near: place.near, city: place.near ? place.label : null, limit: 16 }).catch(fail),
-    offSet(),
-  ])
+  // 19 déc. 2026 : même règle que la recherche complète — repli « un des mots » seulement si rien ne correspond en entier.
+  const both = (anyWords: boolean) =>
+    Promise.all([
+      querySearch(p, query, { anyWords, types: ['categorie', 'rubrique'], limit: 4 }).catch(fail),
+      querySearch(p, contentQuery, { anyWords, types: ['demarche', 'consulat', 'adresse', 'praticien', 'prestataire', 'annonce', 'guide'], wilaya: place.wilaya, near: place.near, city: place.near ? place.label : null, limit: 16 }).catch(fail),
+    ])
+  const [[s0, s1], off] = await Promise.all([both(false), offSet()])
+  const [cats0, content0] = s0.length || s1.length ? [s0, s1] : await both(true)
   const cats = cats0.filter((h) => !hitOff(h, off))
   const content = content0.filter((h) => !hitOff(h, off))
   const home = place.wilaya ?? prefer
@@ -205,7 +224,22 @@ export function withRelated(chips: SearchHit[]): SearchHit[] {
 const SUGGEST_ORDER: SearchType[] = ['praticien', 'adresse', 'prestataire', 'annonce', 'demarche', 'consulat', 'guide']
 
 /** Une seule pastille par sujet : « Médecins » et « Médecin généraliste » ne s’affichent pas ensemble. */
-export function dedupeCategories(hits: SearchHit[]): SearchHit[] {
+/**
+ * Un même métier sous deux entrées (19 déc. 2026, audit Muse : « Dentistes » de l’annuaire et « Chirurgien-dentiste »
+ * de la Santé) : une seule pastille, celle de la Santé — sa page montre aussi les adresses de l’annuaire.
+ */
+const SAME_TRADE: Record<string, string> = {
+  'sante:dentiste': 'sante:dentiste',
+  'annuaire:sante-soins:dentistes': 'sante:dentiste',
+  'sante:hijama': 'sante:hijama',
+  'annuaire:sante-soins:hijama': 'sante:hijama',
+}
+export function oneEntryPerTrade<T extends SearchHit>(input: T[]): T[] {
+  const trades = new Set(input.filter((h) => h.id.startsWith('sante:') && SAME_TRADE[h.id]).map((h) => SAME_TRADE[h.id]))
+  return input.filter((h) => !(h.id.startsWith('annuaire:') && SAME_TRADE[h.id] && trades.has(SAME_TRADE[h.id])))
+}
+export function dedupeCategories(input: SearchHit[]): SearchHit[] {
+  const hits = oneEntryPerTrade(input)
   const seen = new Set<string>()
   return hits.filter((h) => {
     const k = (searchWords(h.title)[0] ?? h.title).replace(/aux$/, 'al').replace(/[sx]$/, '')

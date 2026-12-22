@@ -181,6 +181,10 @@ async function load(q: Query, names: string[], rowsOf: (t: string) => Record<str
       FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.column_default LIKE 'nextval%'`)
     for (const s of seqs) if (s.seq && names.includes(String(s.table_name)))
       await q(`SELECT setval('${s.seq}', COALESCE((SELECT MAX("${s.column_name}") FROM "${s.table_name}"), 0) + 1, false)`)
+    // Imports notés par `payload migrate` sur une base neuve : la sauvegarde les contient déjà. Sans cet effacement, la
+    // mise en ligne suivante les rejouait sur les données restaurées (22 déc. 2026, essai réel : 29 imports).
+    const { rows: pending } = await q(`SELECT to_regclass('public.dalil_deferred_data') AS t`)
+    if (pending[0]?.t) await q('DELETE FROM dalil_deferred_data')
     await q('COMMIT')
   } catch (e) {
     await q('ROLLBACK')

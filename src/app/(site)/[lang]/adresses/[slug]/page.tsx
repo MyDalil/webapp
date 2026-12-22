@@ -1,10 +1,11 @@
 import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
-import { isLang } from '@/platform/i18n'
+import { isLang, langPath } from '@/platform/i18n'
+import { dialNumber, shortNumber } from '@/platform/phone'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { placeGate } from '@/platform/ui/SectionGate'
 import { categoryPhoto, directionsUrl, factsOf, formatDate, knownCityPhoto, nearbyCards, presentIntro } from '@/modules/annuaire'
 import { languageLabel } from '@/platform/referentiel/languages'
@@ -22,7 +23,7 @@ import { breadcrumbJsonLd, placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { placeClaimLabel } from '@/platform/seo/claim'
 import { thumbHashDataUrl } from '@/platform/storage/thumbhash'
-import { galleryOf, getPlace, position, sectorTitle, wilayaName } from '@/modules/annuaire'
+import { galleryOf, getPlace, keptPlaceSlug, position, sectorTitle, wilayaName } from '@/modules/annuaire'
 
 type Props = { params: Promise<{ slug: string; lang: string }> }
 
@@ -66,7 +67,12 @@ const meters = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m
 export default async function PlacePage({ params }: Props) {
   const { slug, lang } = await params
   const p = await getPlace(slug, isLang(lang) ? lang : undefined)
-  if (!p) notFound()
+  if (!p) {
+    // Doublon mis de côté : l’ancienne adresse mène à la fiche gardée.
+    const kept = await keptPlaceSlug(slug)
+    if (kept) permanentRedirect(langPath(asLang(lang), `/adresses/${kept}`))
+    notFound()
+  }
   const off = await placeGate(`/adresses/${slug}`, lang, { sector: p.sector, category: p.category })
   if (off) return off
   const status = p.verification ?? 'spotted'
@@ -80,7 +86,7 @@ export default async function PlacePage({ params }: Props) {
   // Fond provisoire de la couverture (aperçu flou ThumbHash) : visible le temps du chargement, recouvert par la photo.
   const photos = galleryOf(p).map((ph, k) => (k === 0 ? { ...ph, placeholder: thumbHashDataUrl(ph.thumbhash) } : ph))
   // Sans photo du lieu : photo d’illustration de la catégorie, sinon de la ville (créditées comme illustration), sinon visuel neutre.
-  const catPic = categoryPhoto(p.category)
+  const catPic = categoryPhoto(p.category, p.name)
   const cityPic = knownCityPhoto(p.city)
   const gallery = photos.length
     ? photos
@@ -92,7 +98,7 @@ export default async function PlacePage({ params }: Props) {
   // Règle Doctolib (11 déc. 2026) : un établissement inscrit sur DALIL n’affiche plus ses numéros ; les échanges restent dans DALIL (numéros gardés en base).
   const joined = Boolean(p.owner)
   const contacts = [
-    !joined && p.phone && { label: p.phone, href: `tel:${p.phone.replace(/\s/g, '')}`, kind: 'Téléphone' },
+    !joined && p.phone && dialNumber(p.phone) && { label: shortNumber(p.phone), href: `tel:${dialNumber(p.phone)}`, kind: 'Téléphone' },
     !joined && p.whatsapp && { label: p.whatsapp, href: `https://wa.me/${p.whatsapp.replace(/\D/g, '')}`, kind: 'WhatsApp' },
     p.email && { label: p.email, href: `mailto:${p.email}`, kind: 'Email' },
     p.website && { label: p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), href: link(p.website), kind: 'Site' },
@@ -258,6 +264,8 @@ export default async function PlacePage({ params }: Props) {
             </div>
             {(p.nameAr || p.nameEn) && <p className="pl-alt">{[p.nameEn, p.nameAr].filter(Boolean).join(' · ')}</p>}
             {(status === 'verified' || status === 'labelled') && <p className={`pl-status is-${status}`}>{statusLine}</p>}
+            {/* Niveau de preuve (19 déc. 2026, audit Muse) : une fiche revendiquée le dit, distincte d’une fiche importée. */}
+            {joined && status !== 'verified' && status !== 'labelled' && <p className="pl-status is-verified">Fiche gérée par l’établissement</p>}
             <div className="pl-actions">
               {directions ? (
                 <a className="button primary" href={directions} target="_blank" rel="noreferrer">

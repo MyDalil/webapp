@@ -87,6 +87,10 @@ import * as migration_20261207_185638_test_newsletter_adresses from './20261207_
 import * as migration_20261207_190442_confirmations_gardees from './20261207_190442_confirmations_gardees';
 import * as migration_20261211_081156_dashboards_compte_pro from './20261211_081156_dashboards_compte_pro';
 import * as migration_20261216_230000_index_annuaire from './20261216_230000_index_annuaire';
+import * as migration_20261219_100000_noms_adresses_propres from './20261219_100000_noms_adresses_propres';
+import * as migration_20261219_101000_doublons_proches from './20261219_101000_doublons_proches';
+import * as migration_20261222_190000_peigne_fin_fiches from './20261222_190000_peigne_fin_fiches';
+import * as migration_20261222_200000_demarches_etapes from './20261222_200000_demarches_etapes';
 
 export const migrations = [
   {
@@ -533,5 +537,25 @@ export const migrations = [
     up: migration_20261216_230000_index_annuaire.up,
     down: migration_20261216_230000_index_annuaire.down,
     name: '20261216_230000_index_annuaire',
+  },
+  {
+    up: migration_20261219_100000_noms_adresses_propres.up,
+    down: migration_20261219_100000_noms_adresses_propres.down,
+    name: '20261219_100000_noms_adresses_propres',
+  },
+  {
+    up: migration_20261219_101000_doublons_proches.up,
+    down: migration_20261219_101000_doublons_proches.down,
+    name: '20261219_101000_doublons_proches',
+  },
+  {
+    up: migration_20261222_190000_peigne_fin_fiches.up,
+    down: migration_20261222_190000_peigne_fin_fiches.down,
+    name: '20261222_190000_peigne_fin_fiches',
+  },
+  {
+    up: migration_20261222_200000_demarches_etapes.up,
+    down: migration_20261222_200000_demarches_etapes.down,
+    name: '20261222_200000_demarches_etapes',
   },
 ];

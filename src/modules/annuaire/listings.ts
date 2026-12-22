@@ -49,7 +49,10 @@ const CATEGORY_PHOTO: Record<string, { src: string; credit: string }> = {
   'Gares et stations': { src: pexels(17315130), credit: 'Kostas Dimopoulos · Pexels' },
   Bibliothèques: { src: pexels(15238618), credit: 'Diego F. Parra · Pexels' },
 }
-export const categoryPhoto = (category?: string | null) => CATEGORY_PHOTO[category ?? ''] ?? null
+/** Photo de pompiers : seulement pour la protection civile, jamais pour un poste de police ou une gendarmerie (22 déc. 2026). */
+const URGENCES = 'Contacts utiles et urgences'
+const isFireService = (name?: string | null) => /protection civile|pompier|sapeur|حماية|الحماية/i.test(name ?? '')
+export const categoryPhoto = (category?: string | null, name?: string | null) => (category === URGENCES && !isFireService(name) ? null : (CATEGORY_PHOTO[category ?? ''] ?? null))
 
 /** Photo de la ville si DALIL en a une ; sinon visuel neutre (jamais la photo d’une autre ville). */
 export const knownCityPhoto = (city?: string | null) => CITY_PHOTO[(city ?? '').toLowerCase()] ?? null

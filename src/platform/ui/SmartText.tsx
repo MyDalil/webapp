@@ -51,7 +51,8 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
     p.onChange?.(next)
   }
   const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
-  useImperativeHandle(ref, () => ({ focus: () => field.current?.focus(), value: () => val, set }), [val])
+  // Sans liste de dépendances : `set` et `val` sont recréés à chaque rendu, la poignée doit toujours donner les derniers.
+  useImperativeHandle(ref, () => ({ focus: () => field.current?.focus(), value: () => val, set }))
 
   const [lang, setLang] = useState<DictationLang>('fr-FR')
   const [canDictate, setCanDictate] = useState(false)

@@ -7,6 +7,7 @@ import { draftMode } from 'next/headers'
 import type { Media, Place } from '@/payload-types'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { RESULT_LABEL, STATUS_LABEL } from '@/modules/confiance'
+import { keptSlug } from './duplicates'
 import { categoryPhoto } from './listings'
 import { coverCredit, coverOf, external, mediaUrl, sized } from './photos'
 import { localize } from '@/platform/i18n/content'
@@ -61,6 +62,13 @@ export type PlaceCard = {
   verified: string[]
 }
 
+/**
+ * Carte de liste : ce que lisent la liste, ses filtres et la carte, rien de plus. Une page d’annuaire envoie 400 cartes au
+ * téléphone ; couverture, crédit et score n’y sont jamais affichés (22 déc. 2026).
+ */
+export type ListCard = Omit<PlaceCard, 'cover' | 'credit' | 'score'>
+export const listCard = ({ cover: _cover, credit: _credit, score: _score, ...card }: PlaceCard): ListCard => card
+
 export const sectorTitle = (slug: string) => SECTORS.find((s) => s.slug === slug)?.title ?? slug
 export const wilayaName = (code?: string | null) => (code ? (WILAYAS.find((w) => String(w.code) === code)?.name ?? null) : null)
 
@@ -83,7 +91,7 @@ export function toCard(p: Place): PlaceCard {
     place: p.place ?? '',
     status: p.verification ?? 'spotted',
     // Vignette : la vraie photo du lieu, sinon la photo d’illustration de sa catégorie, sinon pictogramme — jamais la photo de la ville.
-    photo: mediaUrl(p.photos?.[0], 'thumb') ?? (external(p)[0] ? sized(external(p)[0].url, 960, external(p)[0].width) : (categoryPhoto(p.category)?.src.replace('w=1600', 'w=480') ?? '')),
+    photo: mediaUrl(p.photos?.[0], 'thumb') ?? (external(p)[0] ? sized(external(p)[0].url, 960, external(p)[0].width) : (categoryPhoto(p.category, p.name)?.src.replace('w=1600', 'w=480') ?? '')),
     cover: coverOf(p),
     credit: coverCredit(p)?.text ?? null,
     score: p.score ?? 0,
@@ -147,23 +155,28 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
 }
 
 /** Nombre de fiches publiées par secteur et par catégorie (une seule requête), pour les compteurs de l’accueil. */
-export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number> }> => {
-  const out = { total: 0, favorite: 0, sector: {} as Record<string, number>, category: {} as Record<string, number>, wilaya: {} as Record<string, number> }
+/**
+ * Compteurs réels (une seule requête groupée). `wilayaCategory` : nombre exact par wilaya et catégorie — la page d’une
+ * wilaya affiche le même total que l’accueil (19 déc. 2026, audit Muse : « Alger 9 063 lieux » à l’accueil, « 600 » sur sa page).
+ */
+export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number>; wilayaCategory: Record<string, Record<string, number>> }> => {
+  const out = { total: 0, favorite: 0, sector: {} as Record<string, number>, category: {} as Record<string, number>, wilaya: {} as Record<string, number>, wilayaCategory: {} as Record<string, Record<string, number>> }
   try {
     const payload = await client()
     const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(sql`SELECT sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY sector, category`)
+    const { rows } = await db.execute(sql`SELECT wilaya, sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya, sector, category`)
     for (const r of rows) {
       const n = Number(r.n)
       out.total += n
       out.favorite += Number(r.fav)
       out.sector[String(r.sector)] = (out.sector[String(r.sector)] ?? 0) + n
       out.category[String(r.category)] = (out.category[String(r.category)] ?? 0) + n
-    }
-    const byW = await db.execute(sql`SELECT wilaya, COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya`)
-    for (const r of byW.rows) {
       const name = wilayaName(r.wilaya as string)
-      if (name) out.wilaya[name] = Number(r.n)
+      if (name) {
+        out.wilaya[name] = (out.wilaya[name] ?? 0) + n
+        const byCat = (out.wilayaCategory[name] ??= {})
+        byCat[String(r.category)] = (byCat[String(r.category)] ?? 0) + n
+      }
     }
   } catch {
     /* compteurs à zéro : l’accueil reste affichable */
@@ -195,9 +208,34 @@ export async function getPublishedPlace(slug: string, lang?: 'fr' | 'en' | 'ar',
   return localize(docs[0] ?? null, 'places', lang, payload)
 }
 
+/**
+ * Fiche gardée à la place d’un doublon mis de côté (22 déc. 2026) : son ancienne adresse redirige au lieu de répondre
+ * « page introuvable ». Une fiche gardée peut avoir été mise de côté à son tour : on suit la chaîne (5 étapes au plus).
+ */
+export async function keptPlaceSlug(slug: string): Promise<string | null> {
+  const payload = await client()
+  const seen = new Set<string>()
+  let current = slug
+  while (seen.size < 5 && !seen.has(current)) {
+    seen.add(current)
+    const { docs } = await payload.find({ collection: 'places', where: { slug: { equals: current } }, select: { slug: true, name: true, source: { notes: true }, _status: true }, depth: 0, limit: 1, overrideAccess: true })
+    const doc = docs[0]
+    if (!doc) return null
+    if (doc._status === 'published') return current === slug ? null : current
+    // Mosquée « nom à compléter » : rien ne prouve que c’est le même lieu, donc pas de redirection.
+    const next = /nom à compléter/.test(doc.name) ? null : keptSlug(doc.source?.notes)
+    if (!next) return null
+    current = next
+  }
+  return null
+}
+
 /** Adresse de page d’une wilaya : /villes/alger, /villes/bejaia… */
 export const wilayaSlug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 export const wilayaBySlug = (slug: string) => WILAYAS.find((w) => wilayaSlug(w.name) === slug) ?? null
+
+/** Secteurs « à visiter » : seuls ceux-là servent de vitrine d’une wilaya. */
+export const VISIT_SECTORS = ['culture-nature-loisirs', 'hebergement-sejours', 'restaurants-gastronomie', 'mosquees-priere', 'bien-etre-sport']
 
 export type CityTile = { code: string; name: string; slug: string; cover: string; credit: string | null; count: number; highlight: string }
 
@@ -208,9 +246,15 @@ export async function getShowcase(): Promise<{ top: PlaceCard[]; cities: CityTil
   const byWilaya = new Map<string, PlaceCard[]>()
   for (const p of illustrated) if (p.wilaya) byWilaya.set(p.wilaya, [...(byWilaya.get(p.wilaya) ?? []), p])
   const counts = await getPlaceCounts()
-  const cities = [...byWilaya.entries()]
-    .map(([name, list]) => ({ code: '', name, slug: wilayaSlug(name), cover: list[0].cover, credit: list[0].credit, count: counts.wilaya[name] ?? list.length, highlight: list[0].name }))
-    .sort((a, b) => b.count - a.count)
+  // Vitrine d’une wilaya (19 déc. 2026, audit Muse : « Béchar → Sonelgaz », « Skikda → BMPJ ») : un lieu à visiter,
+  // jamais une administration. Toutes les wilayas qui ont des lieux, pas seulement celles qui ont une photo (53 sur 69).
+  const showcase = (list: PlaceCard[]) => list.find((p) => VISIT_SECTORS.includes(p.sector)) ?? null
+  const cities = WILAYAS.filter((w) => counts.wilaya[w.name])
+    .map((w) => {
+      const best = showcase(byWilaya.get(w.name) ?? [])
+      return { code: String(w.code), name: w.name, slug: wilayaSlug(w.name), cover: best?.cover ?? '', credit: best?.credit ?? null, count: counts.wilaya[w.name], highlight: best?.name ?? '' }
+    })
+    .sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)) || b.count - a.count)
   return { top: illustrated.slice(0, 14), cities, total: counts.total || all.length }
 }
 

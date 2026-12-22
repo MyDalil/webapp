@@ -10,7 +10,10 @@ import { markReportsPublished } from './Signalements'
 import { LANGUAGES } from '@/platform/referentiel/languages'
 import { slugify } from '@/platform/referentiel/slug'
 import { splitPlaceName } from '@/platform/referentiel/accents'
+import { cleanAddress } from './cleanAddress'
 import { translateOnPublish } from '@/platform/i18n/auto'
+
+const wilayaLabel = (code?: string | null) => (code ? WILAYAS.find((w) => String(w.code) === String(code))?.name : undefined)
 
 
 /** Slug automatique + critères du secteur pré-remplis à la première saisie. */
@@ -23,6 +26,8 @@ const prepare: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
     if (n.nameEn && !data.nameEn && !originalDoc?.nameEn) data.nameEn = n.nameEn
     if (n.nameAr && !data.nameAr && !originalDoc?.nameAr) data.nameAr = n.nameAr
   }
+  // Adresse sans information (« anywhere », pays, nom de la ville) : vide (19 déc. 2026).
+  if (typeof data.address === 'string') data.address = cleanAddress(data.address, data.city ?? originalDoc?.city, wilayaLabel(data.wilaya ?? originalDoc?.wilaya))
   if (!data.slug && data.name) data.slug = slugify(`${data.name} ${data.city ?? ''}`) || `lieu-${Date.now().toString(36)}`
   // Copie technique d’une photo libre déjà comptée dans externalPhotos : le classement ne change pas (keepScore).
   if (!req?.context?.keepScore) data.score = scorePlace({ ...(originalDoc ?? {}), ...data })

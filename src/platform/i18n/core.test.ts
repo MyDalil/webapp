@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overlay, pendingFields, sourceHash, translatableFields } from './core'
+import { acceptUi, overlay, pendingFields, sourceHash, translatableFields, uiPrompt } from './core'
 
 describe('sourceHash', () => {
   it('stable, insensible aux espaces, sensible au texte', () => {
@@ -62,5 +62,21 @@ describe('chemins publics des fiches traduites', () => {
     expect(needsTranslation(doc, 'places', [ok('en'), { ...ok('ar'), sourceHash: 'old' }])).toBe(true)
     expect(needsTranslation({ id: 5, intro: 'x' }, 'places', [ok('en'), ok('ar')])).toBe(true)
     expect(needsTranslation({ id: 4, intro: '' }, 'places', [])).toBe(false)
+  })
+})
+
+describe('libellés d’interface', () => {
+  it('consigne : variables gardées, réponse en tableau JSON', () => {
+    expect(uiPrompt('ar')).toContain('arabe standard moderne')
+    expect(uiPrompt('en')).toContain('tableau JSON')
+  })
+  it('garde seulement les traductions complètes, avec les mêmes variables', () => {
+    const labels = ['Bonjour {nom}.', 'Mes listes', '{n} vues']
+    const r = acceptUi(labels, 'Voici : ["Hello {nom}.", "My lists", "views"]')
+    expect(r.get('Bonjour {nom}.')).toBe('Hello {nom}.')
+    expect(r.get('Mes listes')).toBe('My lists')
+    expect(r.has('{n} vues')).toBe(false)
+    expect(acceptUi(labels, '["Hello {nom}."]').size).toBe(0)
+    expect(acceptUi(labels, 'pas de JSON').size).toBe(0)
   })
 })
