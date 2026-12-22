@@ -13,14 +13,15 @@ const KEEP_DAYS = 30
 const OPTIONS = { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream', cacheControlMaxAge: 60 } as const
 
 /**
- * Sauvegarde quotidienne (tâche /api/taches, 8 déc. 2026) : un seul fichier chiffré vers Vercel Blob, dans une case fixe.
- * - chaque nuit : `backups/<env>/jour-<1..7>.enc` (1 = lundi), réécrite la semaine suivante → 7 jours gardés ;
+ * Sauvegarde (tâche /api/taches) : un seul fichier chiffré vers Vercel Blob, dans une case fixe. Chaque dimanche avant le
+ * lancement (22 déc. 2026, décision de Rad), ou à la demande (action `lancer_tache`).
+ * - à chaque passe : `backups/<env>/jour-<1..7>.enc`, case tournante → 7 dernières passes gardées ;
  * - à la première sauvegarde du mois : en plus `backups/<env>/mois-<1..3>.enc` → 3 mois gardés ;
  * - une fois par mois : les restes anciens (hors cases) de plus de 30 jours sont listés et l’équipe reçoit la liste sur
  *   Telegram avec un bouton signé ; ils ne sont effacés qu’après ce clic (action `effacer_vieilles_sauvegardes`).
  * Économe (21 déc. 2026) : si le contenu n’a pas changé (empreinte calculée dans la base), rien n’est relu ni écrit ;
- * une copie complète part quand même chaque semaine et chaque mois. L’index de recherche, recalculable, n’est pas copié.
- * Coût : ≈ 31 écritures Blob par mois au plus (quota gratuit Hobby : 2 000, partagé avec les photos). Cache CDN 60 s : une case
+ * une copie complète part quand même toutes les 4 semaines et chaque mois. L’index de recherche, recalculable, n’est pas copié.
+ * Coût : ≈ 6 écritures Blob par mois au plus (quota gratuit Hobby : 2 000, partagé avec les photos). Cache CDN 60 s : une case
  * réécrite se relit à jour.
  */
 export async function dailyBackup() {

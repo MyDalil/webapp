@@ -23,11 +23,14 @@ describe('sauvegarde v3', () => {
     expect(() => openFile('secret', broken)).toThrow(/abîmé/)
   })
 
-  it('cases fixes : 7 jours, 3 mois en rotation', () => {
+  it('cases fixes : 7 semaines, 3 mois en rotation', () => {
     const tue = slots('production', new Date('2026-12-08T02:10:00Z'))
-    expect(tue.jour).toBe('backups/production/jour-2.enc')
-    expect(slots('production', new Date('2026-12-13T02:10:00Z')).jour).toBe('backups/production/jour-7.enc')
-    expect(slots('production', new Date('2026-12-15T02:10:00Z')).jour).toBe(tue.jour)
+    // Même semaine (lundi → dimanche) : même case ; sept dimanches de suite : sept cases ; le huitième reprend la première.
+    expect(slots('production', new Date('2026-12-13T02:10:00Z')).jour).toBe(tue.jour)
+    expect(slots('production', new Date('2026-12-14T02:10:00Z')).jour).not.toBe(tue.jour)
+    const sundays = Array.from({ length: 8 }, (_, i) => slots('production', new Date(Date.UTC(2026, 11, 13 + 7 * i, 2))).jour)
+    expect(new Set(sundays.slice(0, 7)).size).toBe(7)
+    expect(sundays[7]).toBe(sundays[0])
     expect(tue.moisCourant).toBe('2026-12')
     const months = ['2026-12', '2027-01', '2027-02'].map((m) => slots('production', new Date(`${m}-01T02:00:00Z`)).mois)
     expect(new Set(months).size).toBe(3)
@@ -38,9 +41,9 @@ describe('sauvegarde v3', () => {
     expect(isSlot('production', 'backups/production/jour-8.enc')).toBe(false)
   })
 
-  it('alarme : un retard d’une heure de la tâche Vercel ne déclenche rien, une nuit manquée oui', () => {
-    expect(25 > BACKUP_MAX_AGE_HOURS).toBe(false)
-    expect(29 > BACKUP_MAX_AGE_HOURS).toBe(true)
+  it('alarme : rythme hebdomadaire, un retard d’une heure ne déclenche rien, un dimanche manqué oui', () => {
+    expect(7 * 24 + 1 > BACKUP_MAX_AGE_HOURS).toBe(false)
+    expect(8 * 24 > BACKUP_MAX_AGE_HOURS).toBe(true)
   })
   it('effacement des vieux fichiers : seulement par bouton signé', () => {
     expect(confirmRef('effacer_vieilles_sauvegardes', {})).toBe('x')
@@ -53,7 +56,10 @@ describe('backupNeeded (21 déc. 2026 : pas de relecture sans changement)', () =
   const base = { empreinte: 'a', precedente: 'a', derniereComplete: '2026-12-19T02:00:00Z', moisEcrit: '2026-12', moisCourant: '2026-12', now }
   it('saute quand rien n’a changé', () => expect(backupNeeded(base).utile).toBe(false))
   it('sauvegarde quand le contenu change', () => expect(backupNeeded({ ...base, empreinte: 'b' })).toEqual({ utile: true, raison: 'contenu modifié' }))
-  it('fait une copie complète chaque semaine même sans changement', () => expect(backupNeeded({ ...base, derniereComplete: '2026-12-14T02:00:00Z' }).raison).toBe('copie de la semaine'))
+  it('fait une copie complète toutes les 4 semaines même sans changement', () => {
+    expect(backupNeeded({ ...base, derniereComplete: '2026-12-14T02:00:00Z' }).utile).toBe(false)
+    expect(backupNeeded({ ...base, derniereComplete: '2026-11-23T02:00:00Z' }).raison).toBe('copie de sûreté')
+  })
   it('fait la copie du mois', () => expect(backupNeeded({ ...base, moisCourant: '2027-01' }).raison).toBe('copie du mois'))
   it('sauvegarde la première fois', () => expect(backupNeeded({ ...base, precedente: null }).utile).toBe(true))
 })

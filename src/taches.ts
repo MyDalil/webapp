@@ -25,12 +25,12 @@ import type { ActionDef } from '@/platform/actions/types'
 
 /**
  * Tâches du site (4 déc. 2026, fonctionnement « à la demande », décision de Rad) : la base dort quand personne ne
- * s'en sert. Trois familles (sauvegarde redevenue quotidienne le 8 déc. 2026, décision de Rad : même passe, sans réveil
- * de plus, un seul fichier) :
+ * s'en sert. Trois familles (sauvegarde chaque dimanche depuis le 22 déc. 2026, décision de Rad : pas de copie quotidienne
+ * avant le lancement) :
  * - QUOTIDIEN : seulement les engagements datés envers les utilisateurs (rappels de rendez-vous de la veille,
  *   publications du canal à échéance, fins d'abonnements et de sponsorisations, clôtures d'annonces et de missions).
- *   Une passe courte par jour (quelques minutes de calcul Neon), plus la sauvegarde.
- * - HEBDOMADAIRE (dimanche nuit) : ménages, et rapport de la semaine (envoyé seulement s'il s'est passé
+ *   Une passe courte par jour (quelques minutes de calcul Neon).
+ * - HEBDOMADAIRE (dimanche nuit) : sauvegarde, ménages, et rapport de la semaine (envoyé seulement s'il s'est passé
  *   quelque chose ; à la demande : « Qu'est-ce qui s'est passé sur notre site ? » ou /semaine).
  * - À LA DEMANDE (action `lancer_tache`, bouton signé) : traductions manquantes, photos libres, reconstruction de
  *   l'index de recherche, sauvegarde immédiate. Plus aucune passe planifiée pour elles.
@@ -83,8 +83,8 @@ export const TASKS: Record<string, Task> = {
   },
 }
 
-export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'sauvegarde', 'veille-neon', 'chiffres-du-jour'] as const
-export const WEEKLY = ['rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
+export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'veille-neon', 'chiffres-du-jour'] as const
+export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde', 'veille-neon'] as const
 
 /** Exécute des tâches : isolées, un échec réessayé une fois (15 s plus tard la nuit). Voir `platform/tasks/runEach.ts`. */
