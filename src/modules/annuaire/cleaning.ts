@@ -68,7 +68,7 @@ export function plainAddress(address: string | null | undefined, ...names: (stri
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/�|<<|>>/g, ' ')
     .split(/(?:\\n|\n)+/)
-    .map((p) => p.replace(/\s+/g, ' ').replace(/^[\s,،;.–—-]+|[\s,،;–—-]+$/g, '').trim())
+    .map((p) => p.replace(/\s+/g, ' ').replace(/^[\s,،;.–—-]+|[\s,،;–—-]+$/g, '').replace(/\.$/, '').trim())
     .filter(Boolean)
   return cleanAddress([...new Set(parts)].join(', '), ...names)
 }
@@ -97,7 +97,7 @@ export function plainName(name: string): string {
   const n = name
     .replace(/\s*\([^()]*\bi Algeriet\b[^()]*\)/g, '')
     .replace(/\\n|\n/g, ' ')
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/(?![©®™])[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
     .replace(/[\s,;/–-]*(?:t[ée]l\.?\s*)?0[5-7](?:[\s./]*\d){8}(?:[\s/]*0[5-7](?:[\s./]*\d){8})*\s*$/i, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -107,7 +107,9 @@ export function plainName(name: string): string {
 /** Phrase d’introduction : nouvelle ville, et « dans la wilaya d’Alger » plutôt que « de Alger ». */
 export function plainIntro(intro: string, oldCity: string, newCity: string): string {
   const moved = oldCity !== newCity ? intro.replaceAll(` à ${oldCity}`, ` à ${newCity}`) : intro
-  return moved.replace(/\bwilaya de (?=[AEIOUYÀÂÉÈÊÎÔÛ])/g, 'wilaya d’')
+  // Ville restée en arabe dans la phrase alors que la fiche l’écrit en lettres latines : même nom que la fiche.
+  const latin = isArabic(newCity) ? moved : moved.replace(/ à (?=[^(,.]*[ء-ي])[^(,.]+?(?= \(wilaya|, dans la wilaya)/, ` à ${newCity}`)
+  return latin.replace(/\bwilaya de (?=[AEIOUYÀÂÉÈÊÎÔÛ])/g, 'wilaya d’')
 }
 
 export type Reclass = { sector: string; category: string; intro: string }

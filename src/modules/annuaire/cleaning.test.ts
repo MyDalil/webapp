@@ -47,11 +47,14 @@ describe('nettoyage des fiches', () => {
     expect(plainName('sovrano pizza au feu de bois 🍕')).toBe('sovrano pizza au feu de bois')
     expect(plainName('Cache volant Tarek 0557 38 41 01 /0791 07 49 66')).toBe('Cache volant Tarek')
     expect(plainName('La Crèche du Génie, tél. 0792263771')).toBe('La Crèche du Génie')
+    expect(plainName('Eva Fitness Club®')).toBe('Eva Fitness Club®')
     expect(plainName('Stade du 5 juillet 1962')).toBe('Stade du 5 juillet 1962')
     expect(plainName('Restaurant 7/7 (centre)')).toBe('Restaurant 7/7 (centre)')
   })
   it('introduction', () => {
     expect(plainIntro('École à القبة (wilaya de Alger).', 'القبة', 'Kouba')).toBe('École à Kouba (wilaya d’Alger).')
+    expect(plainIntro('Service public à المرادية El Mouradia (wilaya d’Alger). Géré par X.', 'El Mouradia', 'El Mouradia')).toBe('Service public à El Mouradia (wilaya d’Alger). Géré par X.')
+    expect(plainIntro('Établissement d’enseignement supérieur à عين تموشنت (wilaya d’Aïn Témouchent).', 'Aïn Témouchent', 'Aïn Témouchent')).toBe('Établissement d’enseignement supérieur à Aïn Témouchent (wilaya d’Aïn Témouchent).')
     expect(plainIntro('École à Blida, dans la wilaya de Blida.', 'Blida', 'Blida')).toBe('École à Blida, dans la wilaya de Blida.')
   })
   it('catégories : le métier écrit dans le nom', () => {
