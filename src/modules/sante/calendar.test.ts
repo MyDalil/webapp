@@ -8,9 +8,9 @@ describe('agenda', () => {
     expect(s.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)).toBe(true)
   })
   it('jeton', () => {
-    process.env.PAYLOAD_SECRET = 'x'
-    expect(validAgendaToken(5, agendaToken(5))).toBe(true)
-    expect(validAgendaToken(6, agendaToken(5))).toBe(false)
-    expect(agendaLinks('https://www.mydalil.com', 5).apple.startsWith('webcal://www.mydalil.com/api/agenda/5/')).toBe(true)
+    expect(validAgendaToken('s', 5, agendaToken('s', 5))).toBe(true)
+    expect(validAgendaToken('s', 6, agendaToken('s', 5))).toBe(false)
+    expect(validAgendaToken('', 5, agendaToken('', 5))).toBe(false)
+    expect(agendaLinks('s', 'https://www.mydalil.com', 5).apple.startsWith('webcal://www.mydalil.com/api/agenda/5/')).toBe(true)
   })
 })

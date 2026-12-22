@@ -4,6 +4,7 @@ import { generatePayloadCookie } from 'payload/shared'
 import { clean, isEmail, payload } from '@/platform/http'
 import { esc, layout, send } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
+import { siteSecret } from '@/platform/security/siteSecret'
 import { challengeEmail, checkChallenge, checkTicket, makeChallenge, makeTicket, newCode } from './otpCore'
 
 /**
@@ -13,7 +14,6 @@ import { challengeEmail, checkChallenge, checkTicket, makeChallenge, makeTicket,
  * 3. `completeSignup` : ticket + prénom, nom, téléphone, conditions → compte créé et connecté.
  */
 
-const secret = () => process.env.PAYLOAD_SECRET ?? ''
 type Result = { status: number; body: Record<string, unknown>; cookie?: string }
 const err = (error: string, status = 400): Result => ({ status, body: { error } })
 
@@ -33,7 +33,7 @@ export async function sendCode(rawEmail: unknown): Promise<Result> {
   const wait = await hit('otp-send', email, 5, 3600)
   if (wait) return err(`Trop de codes demandés. Réessayez dans ${Math.ceil(wait / 60)} minutes.`, 429)
   const code = newCode()
-  const challenge = makeChallenge(secret(), email, code)
+  const challenge = makeChallenge(await siteSecret(), email, code)
   const p = await payload()
   const known = (await p.count({ collection: 'members', where: { email: { equals: email } }, overrideAccess: true })).totalDocs > 0
   await send(
@@ -52,7 +52,7 @@ export async function verifyCode(challenge: unknown, rawCode: unknown): Promise<
   // Essais limités par email avant toute vérification : 6 par période de 10 minutes.
   const who = challengeEmail(String(challenge ?? ''))
   if (who && (await hit('otp-try', who, 6, 600))) return err('Trop d’essais. Demandez un nouveau code.', 429)
-  const r = checkChallenge(secret(), String(challenge ?? ''), code)
+  const r = checkChallenge(await siteSecret(), String(challenge ?? ''), code)
   if (!r.ok) {
     if (r.reason === 'expired') return err('Code expiré. Demandez un nouveau code.', 410)
     return err('Code incorrect.', 400)
@@ -62,13 +62,13 @@ export async function verifyCode(challenge: unknown, rawCode: unknown): Promise<
   const p = await payload()
   const found = await p.find({ collection: 'members', where: { email: { equals: r.email } }, limit: 1, depth: 0, overrideAccess: true })
   const m = found.docs[0] as { id: number; kind?: string } | undefined
-  if (!m) return { status: 200, body: { status: 'new', ticket: makeTicket(secret(), r.email) } }
+  if (!m) return { status: 200, body: { status: 'new', ticket: makeTicket(await siteSecret(), r.email) } }
   const cookie = await signIn(m.id, r.email)
   return { status: 200, body: { status: 'in', kind: m.kind ?? 'particulier' }, cookie }
 }
 
 export async function completeSignup(b: Record<string, unknown>): Promise<Result> {
-  const email = checkTicket(secret(), String(b.ticket ?? ''))
+  const email = checkTicket(await siteSecret(), String(b.ticket ?? ''))
   if (!email) return err('Session expirée. Recommencez avec votre email.', 410)
   const firstName = clean(b.firstName, 80)
   const lastName = clean(b.lastName, 80)

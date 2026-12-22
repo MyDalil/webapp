@@ -44,9 +44,11 @@ export const BACKUP_EVERY_DAYS = 7
 export const FULL_EVERY_DAYS = 28
 
 /** Décide si la sauvegarde est utile (testé). */
-export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; now?: Date }): { utile: boolean; raison: string } {
+export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; cle?: string | null; cleCourante?: string; now?: Date }): { utile: boolean; raison: string } {
   const now = p.now ?? new Date()
   if (!p.precedente || !p.derniereComplete) return { utile: true, raison: 'première sauvegarde suivie' }
+  // Clé changée : l’ancienne copie ne s’ouvre plus avec la clé d’aujourd’hui, une copie neuve est nécessaire (22 déc. 2026).
+  if (p.cleCourante && p.cle !== p.cleCourante) return { utile: true, raison: 'nouvelle clé' }
   if (p.moisEcrit !== p.moisCourant) return { utile: true, raison: 'copie du mois' }
   if (now.getTime() - Date.parse(p.derniereComplete) >= FULL_EVERY_DAYS * 864e5 - 3 * 3600e3) return { utile: true, raison: 'copie de sûreté' }
   if (p.empreinte !== p.precedente) return { utile: true, raison: 'contenu modifié' }
@@ -145,6 +147,21 @@ export function openFile(secret: string, file: Buffer): Bundle {
   }
   if (b.version !== 3) throw new Error('Ce fichier n’est pas une sauvegarde au format v3.')
   return b
+}
+
+/**
+ * Contrôle de relecture : le fichier déposé s’ouvre avec la clé du moment et contient chaque table, ligne pour ligne.
+ * Une sauvegarde qui ne se relit pas est un échec (alerte), jamais une réussite.
+ */
+export function checkFile(secret: string, file: Buffer, expected: Record<string, number>): { tables: number; lignes: number } {
+  const b = openFile(secret, file)
+  let lignes = 0
+  for (const [t, n] of Object.entries(expected)) {
+    const got = b.tables[t]?.length ?? 0
+    if (got !== n) throw new Error(`Sauvegarde relue incomplète : table ${t}, ${got} lignes sur ${n}.`)
+    lignes += got
+  }
+  return { tables: Object.keys(expected).length, lignes }
 }
 
 /** Vide puis remplit les tables, contraintes différées, séquences recalées. `rowsOf` donne les lignes d’une table. */

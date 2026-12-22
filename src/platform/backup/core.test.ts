@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { confirmRef, readConfirmRef } from '@/platform/telegram/callback'
-import { BACKUP_EVERY_DAYS, BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, isSlot, openFile, slots, type Query } from './core'
+import { BACKUP_EVERY_DAYS, BACKUP_MAX_AGE_HOURS, backupFile, backupNeeded, checkFile, isSlot, openFile, slots, type Query } from './core'
 
 /** Base factice : une table « places » (2 lignes) et une table technique jamais sauvegardée. */
 const fake: Query = async (text) => {
@@ -22,6 +22,13 @@ describe('sauvegarde v3', () => {
     const broken = Buffer.from(file)
     broken[broken.length - 1] ^= 1
     expect(() => openFile('secret', broken)).toThrow(/abîmé/)
+  })
+
+  it('relecture : même clé et toutes les lignes, sinon échec', async () => {
+    const { file, bundle } = await backupFile(fake, 'secret')
+    expect(checkFile('secret', file, bundle.counts)).toEqual({ tables: 1, lignes: 2 })
+    expect(() => checkFile('autre', file, bundle.counts)).toThrow(/mauvaise clé/)
+    expect(() => checkFile('secret', file, { places: 3 })).toThrow(/2 lignes sur 3/)
   })
 
   it('cases fixes : 7 semaines, 3 mois en rotation', () => {
@@ -62,6 +69,10 @@ describe('backupNeeded (21 déc. 2026 : pas de relecture sans changement)', () =
     expect(backupNeeded({ ...base, derniereComplete: '2026-11-23T02:00:00Z' }).raison).toBe('copie de sûreté')
   })
   it('fait la copie du mois', () => expect(backupNeeded({ ...base, moisCourant: '2027-01' }).raison).toBe('copie du mois'))
+  it('refait une copie quand la clé a changé', () => {
+    expect(backupNeeded({ ...base, cle: 'x', cleCourante: 'y' }).raison).toBe('nouvelle clé')
+    expect(backupNeeded({ ...base, cle: 'y', cleCourante: 'y' }).utile).toBe(false)
+  })
   it('sauvegarde la première fois', () => expect(backupNeeded({ ...base, precedente: null }).utile).toBe(true))
 
   // Décision de Rad (22 déc. 2026) : copie hebdomadaire seulement avant le lancement. `LAUNCHED = true` fait échouer ce
