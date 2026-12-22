@@ -4,7 +4,7 @@ import { payload } from '@/platform/http'
 import { lastSuccess } from '@/platform/tasks/run'
 import { confirmRef, signCallback } from '@/platform/telegram/callback'
 import { notifyStaff } from '@/platform/telegram/notify'
-import { backupFile, backupSecret, isSlot, slots, type Query } from './core'
+import { backupFile, backupNeeded, backupSecret, contentFingerprint, isSlot, slots, type Query } from './core'
 
 
 type Client = { query: Query; release: () => void }
@@ -13,12 +13,15 @@ const KEEP_DAYS = 30
 const OPTIONS = { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream', cacheControlMaxAge: 60 } as const
 
 /**
- * Sauvegarde quotidienne (tâche /api/taches, 8 déc. 2026) : un seul fichier chiffré vers Vercel Blob, dans une case fixe.
- * - chaque nuit : `backups/<env>/jour-<1..7>.enc` (1 = lundi), réécrite la semaine suivante → 7 jours gardés ;
+ * Sauvegarde (tâche /api/taches) : un seul fichier chiffré vers Vercel Blob, dans une case fixe. Chaque dimanche avant le
+ * lancement (22 déc. 2026, décision de Rad), ou à la demande (action `lancer_tache`).
+ * - à chaque passe : `backups/<env>/jour-<1..7>.enc`, case tournante → 7 dernières passes gardées ;
  * - à la première sauvegarde du mois : en plus `backups/<env>/mois-<1..3>.enc` → 3 mois gardés ;
  * - une fois par mois : les restes anciens (hors cases) de plus de 30 jours sont listés et l’équipe reçoit la liste sur
  *   Telegram avec un bouton signé ; ils ne sont effacés qu’après ce clic (action `effacer_vieilles_sauvegardes`).
- * Coût : ≈ 31 écritures Blob par mois (quota gratuit Hobby : 2 000, partagé avec les photos). Cache CDN 60 s : une case
+ * Économe (21 déc. 2026) : si le contenu n’a pas changé (empreinte calculée dans la base), rien n’est relu ni écrit ;
+ * une copie complète part quand même toutes les 4 semaines et chaque mois. L’index de recherche, recalculable, n’est pas copié.
+ * Coût : ≈ 6 écritures Blob par mois au plus (quota gratuit Hobby : 2 000, partagé avec les photos). Cache CDN 60 s : une case
  * réécrite se relit à jour.
  */
 export async function dailyBackup() {
@@ -26,15 +29,25 @@ export async function dailyBackup() {
   const p = await payload()
   const env = process.env.VERCEL_ENV ?? 'local'
   const s = slots(env)
-  const previous = (await lastSuccess('sauvegarde').catch(() => null))?.result as { moisEcrit?: string } | null | undefined
-  const monthly = previous?.moisEcrit !== s.moisCourant
+  type Prev = { moisEcrit?: string; empreinte?: string; derniereComplete?: string; fichier?: string; url?: string } | null | undefined
+  const last = await lastSuccess('sauvegarde').catch(() => null)
+  const previous = last?.result as Prev
   const client = await (p.db as unknown as Db).pool.connect()
   let out
+  let empreinte = ''
   try {
-    out = await backupFile((text, params) => client.query(text, params), backupSecret())
+    const q: Query = (text, params) => client.query(text, params)
+    // 21 déc. 2026 (Rad) : pas de relecture de toute la base quand rien n’a changé. L’empreinte sort en 32 caractères.
+    empreinte = await contentFingerprint(q).catch(() => '')
+    const derniereComplete = previous?.derniereComplete ?? (previous?.fichier ? last?.at : null)
+    const d = backupNeeded({ empreinte, precedente: previous?.empreinte ?? null, derniereComplete, moisEcrit: previous?.moisEcrit, moisCourant: s.moisCourant })
+    if (empreinte && !d.utile)
+      return { inchangee: true, raison: d.raison, empreinte, derniereComplete, moisEcrit: previous?.moisEcrit ?? null, fichier: previous?.fichier ?? null, url: previous?.url ?? null }
+    out = await backupFile(q, backupSecret())
   } finally {
     client.release()
   }
+  const monthly = previous?.moisEcrit !== s.moisCourant
   const blob = await put(s.jour, out.file, OPTIONS)
   let pending = 0
   if (monthly) {
@@ -58,6 +71,8 @@ export async function dailyBackup() {
     lignes: Object.values(out.bundle.counts).reduce((a, b) => a + b, 0),
     octets: out.file.length,
     aEffacer: pending,
+    empreinte,
+    derniereComplete: new Date().toISOString(),
   }
 }
 

@@ -10,7 +10,10 @@ export { AI_MODEL } from './models'
 /** Haiku 5.5 réfléchit avant de répondre : marge de jetons pour la réflexion, en plus de la réponse. */
 const THINKING_MARGIN = 1024
 
-/** Sur Vercel : passerelle IA de Vercel, authentifiée par le jeton OIDC du projet (aucune clé à gérer, facturée sur le compte Vercel). Ailleurs : clé Anthropic directe. */
+/**
+ * Clé Anthropic de Rad d’abord, en direct (22 déc. 2026, décision de Rad : rester sur OpenAI ou Anthropic, avec sa clé).
+ * Sans clé, sur Vercel : passerelle IA (jeton OIDC du projet), qui refuse Claude tant que l’équipe n’a pas de crédit acheté.
+ */
 export const aiConfigured = () => Boolean(process.env.VERCEL || process.env.ANTHROPIC_API_KEY)
 
 /** Identifiant passerelle : claude-haiku-5-5 → anthropic/claude-haiku-5.5. */
@@ -20,6 +23,8 @@ export const gatewayModel = (m: string) => (m.includes('/') ? m : `anthropic/${m
 const onGateway = (model: string) => (model === AI_MODEL ? process.env.AI_GATEWAY_MODEL?.trim() : '') || gatewayModel(model)
 
 async function endpoint(model: string): Promise<{ url: string; key: string; model: string } | null> {
+  const key = process.env.ANTHROPIC_API_KEY?.trim()
+  if (key) return { url: 'https://api.anthropic.com/v1/messages', key, model }
   if (process.env.VERCEL) {
     try {
       return { url: 'https://ai-gateway.vercel.sh/v1/messages', key: await getVercelOidcToken(), model: onGateway(model) }
@@ -27,8 +32,7 @@ async function endpoint(model: string): Promise<{ url: string; key: string; mode
       console.error(`[ia] jeton OIDC indisponible : ${(e as Error).message}`)
     }
   }
-  const key = process.env.ANTHROPIC_API_KEY
-  return key ? { url: 'https://api.anthropic.com/v1/messages', key, model } : null
+  return null
 }
 
 /** `model` : modèle réellement appelé (coût calculé à son tarif). */

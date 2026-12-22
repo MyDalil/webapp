@@ -10,7 +10,48 @@ import { gunzipSync, gzipSync } from 'zlib'
 export type Query = (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 
 /** Tables techniques recréées seules : jamais sauvegardées. */
-const SKIP = new Set(['rate_limits', 'payload_locked_documents', 'payload_locked_documents_rels', 'payload_preferences', 'payload_preferences_rels', 'dalil_deferred_data'])
+// search_index (21 déc. 2026) : index de recherche recalculable (tâche « index-recherche »), 44 Mo sur 101 : hors sauvegarde.
+const SKIP = new Set(['rate_limits', 'payload_locked_documents', 'payload_locked_documents_rels', 'payload_preferences', 'payload_preferences_rels', 'dalil_deferred_data', 'search_index'])
+
+/**
+ * Journaux techniques (21 déc. 2026) : ils changent chaque nuit sans changer le contenu du site. Ils restent dans la
+ * sauvegarde, mais ne comptent pas pour décider si une nouvelle sauvegarde est utile.
+ */
+export const JOURNAL = new Set(['task_runs', 'metrics_daily', 'audit_log', 'error_logs', 'ai_usage', 'email_deliveries', 'search_misses', 'visitor_sessions', 'users_sessions', 'members_sessions', 'bot_sessions', 'payload_kv', 'confirmations'])
+
+/**
+ * Empreinte du contenu, calculée DANS la base (21 déc. 2026, demande de Rad : « pas de relecture quand rien ne change ») :
+ * pour chaque table de contenu, nombre de lignes et dernière modification (`updated_at` si la colonne existe). Seuls
+ * 32 caractères sortent de la base : aucun transfert payant. Ajout, modification et suppression changent l’empreinte.
+ */
+export async function contentFingerprint(q: Query): Promise<string> {
+  const names = (await tables(q)).filter((t) => !JOURNAL.has(t))
+  const { rows: withDate } = await q(`SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'updated_at'`)
+  const dated = new Set(withDate.map((r) => String(r.table_name)))
+  const parts = names.map((t) => `SELECT '${t}' AS t, count(*)::text || ':' || ${dated.has(t) ? `COALESCE(max(updated_at)::text, '')` : `''`} AS v FROM "${t}"`)
+  if (!parts.length) return ''
+  const { rows } = await q(`SELECT md5(string_agg(t || '=' || v, ',' ORDER BY t)) AS h FROM (${parts.join(' UNION ALL ')}) x`)
+  return String(rows[0]?.h ?? '')
+}
+
+/**
+ * Rythme avant le lancement (22 déc. 2026, décision de Rad : « pas besoin de sauvegarde quotidienne pour le moment ») :
+ * une passe par semaine, le dimanche. Au lancement : remettre 'sauvegarde' dans DAILY (src/taches.ts) et la valeur 1 ici.
+ */
+export const BACKUP_EVERY_DAYS = 7
+
+/** Jours au plus sans copie complète, même si rien ne change (filet). */
+export const FULL_EVERY_DAYS = 28
+
+/** Décide si la sauvegarde est utile (testé). */
+export function backupNeeded(p: { empreinte: string; precedente?: string | null; derniereComplete?: string | null; moisEcrit?: string | null; moisCourant: string; now?: Date }): { utile: boolean; raison: string } {
+  const now = p.now ?? new Date()
+  if (!p.precedente || !p.derniereComplete) return { utile: true, raison: 'première sauvegarde suivie' }
+  if (p.moisEcrit !== p.moisCourant) return { utile: true, raison: 'copie du mois' }
+  if (now.getTime() - Date.parse(p.derniereComplete) >= FULL_EVERY_DAYS * 864e5 - 3 * 3600e3) return { utile: true, raison: 'copie de sûreté' }
+  if (p.empreinte !== p.precedente) return { utile: true, raison: 'contenu modifié' }
+  return { utile: false, raison: 'rien n’a changé depuis la dernière sauvegarde' }
+}
 
 const key = (secret: string) => createHash('sha256').update(`sauvegarde:${secret}`).digest()
 
@@ -49,20 +90,21 @@ export type Manifest = { at: string; version: 2; keyId: string; counts: Record<s
 /** Format v3 (8 déc. 2026) : toute la base dans un seul fichier chiffré (1 écriture Vercel Blob au lieu d’une par table). */
 export type Bundle = { at: string; version: 3; keyId: string; counts: Record<string, number>; tables: Record<string, Record<string, unknown>[]> }
 
-/** Alarme « sauvegarde en retard » : 24 h + 1 h de décalage possible de la tâche Vercel (offre Hobby) + 2 h de marge. */
-export const BACKUP_MAX_AGE_HOURS = 27
+/** Alarme « sauvegarde en retard » : le rythme prévu + 1 h de décalage possible de la tâche Vercel + 2 h de marge. */
+export const BACKUP_MAX_AGE_HOURS = BACKUP_EVERY_DAYS * 24 + 3
 
 /** Mois gardés en rotation (une case par mois, réécrite 3 mois plus tard). */
 export const MONTH_SLOTS = 3
 
 /**
- * Cases fixes de la sauvegarde (8 déc. 2026) : 7 cases quotidiennes (`jour-1` = lundi … `jour-7`), réécrites chaque
- * semaine, et 3 cases mensuelles. Le stockage ne grossit jamais ; aucun listage ni effacement nécessaire.
+ * Cases fixes de la sauvegarde (8 déc. 2026) : 7 cases tournantes (`jour-1` … `jour-7`) et 3 cases mensuelles. Le stockage
+ * ne grossit jamais ; aucun listage ni effacement nécessaire. Une case par passe : au rythme hebdomadaire, les 7 dernières
+ * semaines sont gardées (sans rotation, le dimanche réécrirait toujours la même case).
  */
 export function slots(env: string, d = new Date()) {
-  const weekday = ((d.getUTCDay() + 6) % 7) + 1
+  const pass = Math.floor((d.getTime() / 864e5 + 3) / BACKUP_EVERY_DAYS) // + 3 : la semaine commence le lundi
   const month = d.getUTCFullYear() * 12 + d.getUTCMonth()
-  return { jour: `backups/${env}/jour-${weekday}.enc`, mois: `backups/${env}/mois-${(month % MONTH_SLOTS) + 1}.enc`, moisCourant: d.toISOString().slice(0, 7) }
+  return { jour: `backups/${env}/jour-${(pass % 7) + 1}.enc`, mois: `backups/${env}/mois-${(month % MONTH_SLOTS) + 1}.enc`, moisCourant: d.toISOString().slice(0, 7) }
 }
 
 /** Vrai pour un fichier de case (tout autre fichier du dossier est un reste ancien : listé après 30 jours, effacé après accord). */

@@ -1,3 +1,11 @@
+# Reprise — 22 décembre 2026 (IA du bot, sauvegarde, contrôle)
+
+- Demande de Rad : « corrige tous les points » + pas de sauvegarde quotidienne avant le lancement. Branche `bot/ia-sauvegarde-controle` (base preview acd5a31).
+- Code : `platform/ai/claude.ts` (Anthropic en direct avec la clé de Rad ; Mistral refusé par Rad), `platform/backup/` (rythme hebdomadaire, cases tournantes), `taches.ts`, `.github/workflows/deploiement.yml` et `.github/scripts/controle-deploiement.mjs`.
+- Vercel : `BACKUP_SECRET` créée (production). Ancienne équipe `soualjawab1-6994` : abonnement Pro annulé ; Vercel refuse de supprimer la dernière équipe gratuite d’un compte, elle reste vide.
+- Preview : au plus une mise en ligne d’ici le 1er janvier (transfert Neon de `dalil-db` : 3,9 Go sur 5).
+- Attend Rad : nouvelle `ANTHROPIC_API_KEY` dans Vercel (production et preview), puis remise en ligne ; contrôle visuel de #159, #160, #171 et #179 sur preview avant `main`.
+
 # Reprise — 16 décembre 2026, nuit (plan, bloc D vitesse)
 
 - Branche `vitesse-bloc-d` (base preview 474b4de) : points 22 (migration `20261216_230000_index_annuaire`, ajout seul), 23 (`CARD_SELECT`), 24 (`getPlace` en `cache()`), 25 (photos en lien direct du Blob), 26 (`attachDatabasePool`, `@vercel/functions` 4.0.3).

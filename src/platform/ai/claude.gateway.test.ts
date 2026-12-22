@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 vi.mock('@vercel/oidc', () => ({ getVercelOidcToken: async () => 'jeton-oidc' }))
 import { callClaude, gatewayModel } from './claude'
 
 const ok = () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'bonjour' }], usage: { input_tokens: 3, output_tokens: 2 } }), { status: 200 })
 
+beforeEach(() => vi.stubEnv('ANTHROPIC_API_KEY', ''))
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -41,8 +42,8 @@ describe('passerelle IA Vercel', () => {
     expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).model).toBe('anthropic/claude-sonnet-5.5')
   })
 
-  it('hors Vercel : Anthropic direct avec x-api-key', async () => {
-    vi.stubEnv('VERCEL', '')
+  it.each(['', '1'])('clé présente : Anthropic direct avec x-api-key, sur Vercel aussi (VERCEL=%s)', async (vercel) => {
+    vi.stubEnv('VERCEL', vercel)
     vi.stubEnv('ANTHROPIC_API_KEY', 'cle-test')
     const fetchMock = vi.fn(async () => ok())
     vi.stubGlobal('fetch', fetchMock)
@@ -50,6 +51,8 @@ describe('passerelle IA Vercel', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://api.anthropic.com/v1/messages')
     expect((init.headers as Record<string, string>)['x-api-key']).toBe('cle-test')
+    expect((init.headers as Record<string, string>).authorization).toBeUndefined()
+    expect(JSON.parse(String(init.body)).model).toBe('claude-haiku-5-5')
   })
 
   it('échec : journalisé, null ; 400 relancé une fois sans réglage d’effort', async () => {
