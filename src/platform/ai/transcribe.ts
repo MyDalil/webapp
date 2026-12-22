@@ -13,6 +13,8 @@ export const TRANSCRIBE_MODEL_DEFAULT = 'openai/whisper-1'
 /** Tarif par seconde d’audio (µ$), catalogue de la passerelle du 5 déc. 2026 ; inconnu → le plus cher relevé. */
 const PER_SECOND: Record<string, number> = { 'openai/whisper-1': 100, 'openai/gpt-transcribe': 75, 'microsoft/mai-transcribe-2.5': 27.78 }
 const MAX_PER_SECOND = 284
+/** Langues attendues (algérien et français mélangés) : indication acceptée par GPT-Transcribe, pas par Whisper. */
+const LANGS = ['fr', 'ar']
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 export const transcribeModel = (env: Record<string, string | undefined> = process.env) => env.TRANSCRIBE_MODEL?.trim() || TRANSCRIBE_MODEL_DEFAULT
@@ -34,11 +36,11 @@ async function token(): Promise<string | null> {
 }
 
 /** Texte entendu, ou null (passerelle absente, audio vide ou trop lourd, échec) : l’appelant répond « écrivez votre message ». */
-export async function transcribe(bytes: Uint8Array, mime: string, memberId: number | null = null): Promise<string | null> {
+export async function transcribe(bytes: Uint8Array, mime: string, memberId: number | null = null, forced?: string): Promise<string | null> {
   if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) return null
   const key = await token()
   if (!key) return null
-  const model = transcribeModel()
+  const model = forced ?? transcribeModel()
   try {
     const r = await fetch(TRANSCRIBE_URL, {
       method: 'POST',
@@ -50,7 +52,7 @@ export async function transcribe(bytes: Uint8Array, mime: string, memberId: numb
         'ai-model-id': model,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime) }),
+      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime), ...(model === 'openai/gpt-transcribe' ? { providerOptions: { openai: { languages: LANGS } } } : {}) }),
     })
     if (!r.ok) {
       console.error(`[voix] échec HTTP ${r.status} ${model} : ${(await r.text()).slice(0, 300)}`)

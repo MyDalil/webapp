@@ -1,3 +1,10 @@
+# Reprise — 22 décembre 2026, soir (voix)
+
+- En ligne sur `main` : #191 (site public en anglais et en arabe), d8a1a51, contrôle après mise en ligne réussi, aucune erreur.
+- Branche `bot/voix` (base preview f65d9ba) : `/voix` dans le bot, comparaison à l’aveugle de Whisper et GPT-Transcribe sur 20 phrases (`remote/voix.ts`). Aucune migration. Le moteur habituel ne change pas.
+- Vérifié en local : types, frontières, tests de `communication`, `ai`, `telegram`. Non vérifié : appel réel à GPT-Transcribe par la passerelle (possible seulement en ligne).
+- Suite : mise en ligne (une par jour au plus), test par Rad et Saïd, puis choix du moteur (`TRANSCRIBE_MODEL_DEFAULT`).
+
 # Reprise — 22 décembre 2026, fin (anglais, arabe, mise en ligne)
 
 - En ligne sur `main` : #189 (fiches, démarches, recherche, référencement, vitesse), CI verte, sauvegarde relue avant.

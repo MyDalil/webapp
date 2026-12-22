@@ -26,6 +26,16 @@ describe('transcription par la passerelle Vercel (sans clé OpenAI)', () => {
     expect(recordAi).toHaveBeenCalledWith('voice', null, expect.objectContaining({ model: 'openai/whisper-1', costMicros: 420 }))
   })
 
+  it('modèle imposé : GPT-Transcribe reçoit les langues attendues', async () => {
+    vi.stubEnv('VERCEL', '1')
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: 'salam' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await transcribe(new Uint8Array([1]), 'audio/ogg', null, 'openai/gpt-transcribe')).toBe('salam')
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect((init.headers as Record<string, string>)['ai-model-id']).toBe('openai/gpt-transcribe')
+    expect(JSON.parse(String(init.body)).providerOptions).toEqual({ openai: { languages: ['fr', 'ar'] } })
+  })
+
   it('sans Vercel ni clé de passerelle : non configuré, null sans appel', async () => {
     vi.stubEnv('VERCEL', '')
     vi.stubEnv('AI_GATEWAY_API_KEY', '')
