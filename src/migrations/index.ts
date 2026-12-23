@@ -92,6 +92,7 @@ import * as migration_20261219_101000_doublons_proches from './20261219_101000_d
 import * as migration_20261222_190000_peigne_fin_fiches from './20261222_190000_peigne_fin_fiches';
 import * as migration_20261222_200000_demarches_etapes from './20261222_200000_demarches_etapes';
 import * as migration_20261223_160000_confidentialite_voix from './20261223_160000_confidentialite_voix';
+import * as migration_20261223_190000_docteur_demo from './20261223_190000_docteur_demo';
 
 export const migrations = [
   {
@@ -563,5 +564,10 @@ export const migrations = [
     up: migration_20261223_160000_confidentialite_voix.up,
     down: migration_20261223_160000_confidentialite_voix.down,
     name: '20261223_160000_confidentialite_voix'
+  },
+  {
+    up: migration_20261223_190000_docteur_demo.up,
+    down: migration_20261223_190000_docteur_demo.down,
+    name: '20261223_190000_docteur_demo'
   },
 ];

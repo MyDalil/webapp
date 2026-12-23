@@ -235,11 +235,25 @@ test.describe('Aucune catégorie vide', () => {
   // disponibilité, « Prendre rendez-vous »). Une refonte non demandée l’avait réduite le 4 déc.
   test('praticiens : carte complète avec prochaine disponibilité et « Prendre rendez-vous »', async ({ page }) => {
     await page.goto('/praticiens')
-    const card = page.locator('.praticien-card', { hasText: 'Dr Démo' }).first()
+    const card = page.locator('.praticien-card', { hasText: 'Docteur Démo' }).first()
     await expect(card).toBeVisible()
     await expect(card.locator('.praticien-photo')).toBeVisible()
     await expect(card.locator('.praticien-next')).toContainText(/Prochaine disponibilité|Pas de disponibilité/)
     await expect(card.getByRole('link', { name: 'Prendre rendez-vous' })).toBeVisible()
+  })
+
+  test('fiche praticien : carte en haut, étapes, en bref, confrères (maquette du 10 déc. 2026)', async ({ page }) => {
+    await page.goto('/praticiens/demo-praticien')
+    await expect(page.locator('h1')).toContainText('Docteur Démo')
+    const map = await page.locator('.dd-map').boundingBox()
+    const id = await page.locator('.dd-id').boundingBox()
+    expect(id!.y).toBeLessThan(map!.y + map!.height)
+    await expect(page.locator('.dd-facts li')).toHaveCount(5)
+    await expect(page.locator('.dd-info')).toContainText('08h30 – 17h30')
+    await expect(page.getByText('Étape 1 sur 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Consultation de suivi' }).click()
+    await expect(page.getByText('Étape 2 sur 3')).toBeVisible()
+    await expect(page.locator('.dd-book .slot:not(.slot-none)').first()).toBeVisible()
   })
 
   test('praticiens : sans résultat, des établissements de santé réels', async ({ page }) => {

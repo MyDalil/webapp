@@ -46,6 +46,8 @@ export { coverCredit, coverOf, galleryOf } from './photos'
 export type PlaceCard = {
   slug: string
   name: string
+  /** Nom affiché uniforme, s’il diffère du nom de l’enseigne. */
+  titre?: string
   category: string
   city: string
   wilaya: string | null

@@ -641,3 +641,8 @@
 ## 2026-12-17 — PR #161 reprise (parcours) sans la refonte de la coque
 - Repris : connexion par code (erreurs de saisie), spécialité recherchée (sante), annonces réelles séparées des exemples, carte et itinéraire lisibles sans WebGL2, raccourci passeport, textes historiques corrigés, libellés traduits des catégories.
 - Laissé de côté (règle 1, refonte visuelle sans validation de Rad) : `public.css`, `tokens.css`, en-tête, cercle d'inscription, assistant déplacé dans l'en-tête. Toujours sur la branche `fix/parcours-lancement-1212`.
+
+## 2026-12-23 (soir) — fiche praticien à la maquette du 10 déc.
+- Branche `bot/voix`. `praticiens/[slug]/page.tsx`, `sante/ui/SlotPicker.tsx`, `sante/ui/Tile.tsx`, `styles/praticien.css`, migration de données `20261223_190000_docteur_demo` (recrée la fiche d’exemple en production).
+- Vérifié en local : `pnpm check`, 1 089 tests, build, 177 parcours + 18 rejoués (rendez-vous réel compris). Non vérifié en local : fond de carte (fournisseur de tuiles bloqué ici) et transcription d’une vraie voix.
+- Suite, après validation de Rad sur preview : même modèle pour les fiches officielles, puis les autres catégories.

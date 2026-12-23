@@ -5,3 +5,4 @@ export { algiersDate, algiersTime, algiersLongDate, type Mode } from './availabi
 export { directorySpecialty, SPECIALTIES, LANGUAGES, DAYS, specialtyLabel, isComplementary, languageLabel } from './specialties'
 export { reindexPractitioners, santeTaxonomyRows } from './search'
 export { actions as santeActions } from './actions'
+export { weeklyLines } from './horaires'

@@ -15,8 +15,11 @@ import {
   isComplementary,
   specialtyLabel,
   toCard,
+  weeklyLines,
 } from '@/modules/sante'
-import { SlotPicker } from '@/modules/sante/ui'
+import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
+import { categoryPath } from '@/platform/referentiel/slug'
+import { Pic, SlotPicker, Tile, TONES, type PicName } from '@/modules/sante/ui'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
 import { ficheGallery } from '@/platform/ui/gallery'
@@ -54,7 +57,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : {}
 }
 
-/** Fiche praticien : modèle unique des fiches DALIL (galerie, colonne d’identité à droite), avec la prise de rendez-vous en plus. */
+/**
+ * Fiche praticien : maquette « Docteur Démo » validée par Rad (10 déc. 2026), à l’identique. Carte en haut, identité posée dessus,
+ * rendez-vous en étapes, « En bref », « Infos pratiques », « Autres médecins ». Une donnée absente n’a pas de ligne.
+ */
 const verifiedOn = (iso: string) =>
   new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Algiers' }).format(new Date(iso))
 
@@ -76,16 +82,28 @@ async function Practitioner({ params }: Props) {
   const facts = [
     specialties.length && {
       label: specialties.length > 1 ? 'Spécialités' : 'Spécialité',
-      value: specialties.join(', '),
+      value: (p.specialties ?? []).map((v) => (v === 'medecine-generale' ? tx('Médecine générale') : specialtyLabel(v))).join(', '),
+      icon: 'steth',
+      tone: '#2f6bff',
     },
     c.modes.length && {
       label: 'Consultation',
-      value: c.modes.map((m) => (m === 'visio' ? 'En visio' : 'Au cabinet')).join(' · '),
+      value: c.modes.map((m) => (m === 'visio' ? tx('En visio') : tx('Au cabinet'))).join(' · '),
+      icon: 'video',
+      tone: '#7c3aed',
     },
-    p.fee && { label: 'Tarif', value: p.fee },
-    p.payment && { label: 'Paiement', value: p.payment },
-    p.languages?.length && { label: 'Langues', value: p.languages.map(languageLabel).join(', ') },
-  ].filter(Boolean) as { label: string; value: string }[]
+    p.fee && { label: 'Tarif', value: p.fee, icon: 'fee', tone: '#ca8a04' },
+    p.payment && { label: 'Paiement', value: p.payment, icon: 'card', tone: '#db2777' },
+    p.languages?.length && { label: 'Langues', value: p.languages.map(languageLabel).join(', '), icon: 'lang', tone: '#0891b2' },
+  ].filter(Boolean) as { label: string; value: string; icon: PicName; tone: string }[]
+  // Confrères : même catégorie de l’annuaire, même ville ; le lien ouvre toute la wilaya.
+  const dentaire = (p.specialties ?? []).some((v) => v === 'dentiste' || v === 'orthodontie')
+  const category = dentaire ? 'Dentistes' : 'Médecins'
+  const [others, counts] = await Promise.all([p.city ? searchPlaces({ category, wilaya: p.wilaya ?? undefined, q: p.city }, 6) : null, getPlaceCounts()])
+  const near = (others?.places ?? []).filter((o) => o.name !== p.name).slice(0, 5)
+  const inWilaya = wilaya ? (counts.wilayaCategory[wilaya]?.[category] ?? 0) : 0
+  const address = [...new Set([p.address, p.city].filter(Boolean))].join(', ')
+  const hours = weeklyLines(p.weekly, LOCALE[pageLang()])
   const L = asLang(lang)
   const url = absoluteUrl(L, `/praticiens/${p.slug ?? slug}`)
   // Fiche sans compte professionnel rattaché (importée) : le praticien peut la revendiquer gratuitement.
@@ -110,7 +128,7 @@ async function Practitioner({ params }: Props) {
     ]),
   ]
   return (
-    <div className="pl">
+    <div className={`pl dd${pos ? ' has-map' : ''}`}>
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.name} />
       <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
@@ -129,36 +147,93 @@ async function Practitioner({ params }: Props) {
         )}
       </nav>
 
-      <div className="pl-grid">
-        <div className="pl-main">
-          <PhotoGallery
-            photos={ficheGallery(p.photos, c.photo, p.name)}
-            title={p.name}
-          />
-          {p.demo && (
-            <p className="praticien-notice">
-              {tx('Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.')}
-            </p>
-          )}
+      {pos && (
+        <div className="dd-map">
+          <PlaceMap places={[{ slug: p.slug ?? '', name: p.name, category: specialties[0] ?? 'Praticien', city: p.city, pos, exact: true }]} />
+        </div>
+      )}
+
+      <div className="dd-grid">
+        <section className="dd-card dd-id">
+          <div className="dd-who">
+            {c.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="dd-photo" src={c.photo} alt="" width={56} height={56} />
+            ) : (
+              <span className="dd-photo" aria-hidden="true">
+                {tx('Photo')}
+              </span>
+            )}
+            <div>
+              <span className="dd-tag">
+                {tx(category)} · {p.city}
+              </span>
+              <h1>
+                {p.name}
+                {p.demo && <span className="dd-demo">{tx('Démo')}</span>}
+              </h1>
+            </div>
+          </div>
+          <p className={`dd-status${c.verified ? ' is-verified' : ''}`}>
+            <Tile small icon={c.verified ? 'check' : 'shield'} tone={c.verified ? '#16a34a' : '#ca8a04'} />
+            {c.verified
+              ? p.verifiedAt ? tx('Identité et diplôme vérifiés par DALIL le {date}', { date: verifiedOn(p.verifiedAt) }) : tx('Identité et diplôme vérifiés par DALIL')
+              : tx('Vérification DALIL en cours')}
+          </p>
+          <div className="pl-actions dd-acts">
+            {directions && (
+              <a className="button primary is-route" href={directions} target="_blank" rel="noreferrer">
+                <Pic name="route" />
+                {ACTION_LABELS.directions[L]}
+              </a>
+            )}
+            <SaveButton itemType="practitioner" itemKey={p.slug ?? ''} label={p.name} variant="button" />
+            <PlaceActions
+              name={p.name}
+              phone={p.demo || p.owner ? null : p.phone}
+              target={p.demo ? null : { collection: 'practitioners', id: p.id }}
+              shareIcon={<Pic name="share" color="#7c3aed" />}
+            />
+            {!p.demo && <LeadFormSlot collection="practitioners" id={p.id} />}
+          </div>
+          {(claimable || p.demo) && <ClaimLink label={tx('Vous êtes ce praticien ? Activez la prise de rendez-vous')} />}
           {complementary && (
-            <p className="praticien-notice">
+            <p className="booking-note">
               {tx('Pratique complémentaire : elle ne remplace pas un avis médical. DALIL vérifie l’identité et les diplômes déclarés, pas l’efficacité d’une méthode.')}
             </p>
           )}
+        </section>
 
-          {p.bio && (
-            <section className="pl-section">
-              <h2>{tx('Présentation')}</h2>
-              <p className="pl-text">{p.bio}</p>
-            </section>
+        <div className="dd-rdv">
+          {c.modes.length ? (
+            <Suspense>
+              <SlotPicker
+                slug={p.slug ?? ''}
+                name={p.name}
+                modes={bookableModes(p)}
+                visioSoon={(p.modes ?? []).includes('visio') && !videoEnabled()}
+                cancelNoticeHours={p.cancelNoticeHours ?? 24}
+                motifs={(p.motifs ?? []).map((m) => ({ name: m.name, minutes: m.minutes }))}
+              />
+            </Suspense>
+          ) : (
+            <div className="dd-card">
+              <h2>{tx('Réservation en ligne bientôt disponible')}</h2>
+              <p className="booking-note">
+                {p.phone && !p.owner ? tx('En attendant, appelez le cabinet : {phone}', { phone: p.phone }) : tx('Revenez bientôt.')}
+              </p>
+            </div>
           )}
+        </div>
 
+        <div className="dd-rest">
           {!!facts.length && (
-            <section className="pl-section">
+            <section className="dd-card">
               <h2>{tx('En bref')}</h2>
-              <ul className="pl-facts">
+              <ul className="dd-facts">
                 {facts.map((f) => (
                   <li key={f.label}>
+                    <Tile icon={f.icon} tone={f.tone} />
                     <span>{tx(f.label)}</span>
                     <b>{f.value}</b>
                   </li>
@@ -167,21 +242,110 @@ async function Practitioner({ params }: Props) {
             </section>
           )}
 
-          {!!p.diplomas?.length && (
-            <section className="pl-section">
-              <h2>{tx('Diplômes')}</h2>
-              <ul className="pl-facts">
-                {p.diplomas.map((d, i) => (
-                  <li key={i}>
-                    <span>{d.verified ? tx('Vérifié par DALIL') : tx('Déclaré')}</span>
-                    <b>
-                      {tx(d.title)}
-                      {d.institution ? ` — ${d.institution}` : ''}
-                      {d.year ? ` (${d.year})` : ''}
-                    </b>
+          <section className="dd-card">
+            <h2>{tx('Infos pratiques')}</h2>
+            <dl className="dd-info">
+              {address && (
+                <div>
+                  <dt>
+                    <Tile small icon="pin" tone="#2563eb" />
+                    {tx('Adresse')}
+                  </dt>
+                  <dd>
+                    {p.cabinetName && <span>{p.cabinetName}</span>}
+                    <span>{address}</span>
+                    {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
+                  </dd>
+                </div>
+              )}
+              {hours.length > 0 && (
+                <div>
+                  <dt>
+                    <Tile small icon="clock" tone="#ea580c" />
+                    {tx('Horaires')}
+                  </dt>
+                  <dd>
+                    {hours.map((h) => (
+                      <span key={h}>{h}</span>
+                    ))}
+                    {specialHoursLines(p.specialHours).map((h) => (
+                      <small key={h.label + h.dates}>
+                        {SPECIAL_HOURS_LABEL} : {tx(h.label)}, {h.dates} · {h.time}
+                      </small>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>
+                  <Tile small icon="access" tone="#7c3aed" />
+                  {tx('Accès au cabinet')}
+                </dt>
+                <dd>
+                  <span>{tx('À vérifier')}</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {near.length > 0 && (
+            <section className="dd-card">
+              <h2>{dentaire ? tx('Autres dentistes à {ville}', { ville: p.city }) : tx('Autres médecins à {ville}', { ville: p.city })}</h2>
+              <ul className="dd-near">
+                {near.map((o, i) => (
+                  <li key={o.slug}>
+                    <Link href={`/adresses/${o.slug}`} prefetch={false}>
+                      <Tile icon="steth" tone={TONES[i % TONES.length]} />
+                      <span>
+                        <b>{o.titre ?? o.name}</b>
+                        <small>
+                          {tx(category)} · {o.city}
+                        </small>
+                      </span>
+                      <i aria-hidden="true">›</i>
+                    </Link>
                   </li>
                 ))}
               </ul>
+              {inWilaya > near.length && (
+                <Link className="dd-all" href={categoryPath('sante-soins', category, p.wilaya)} prefetch={false}>
+                  {dentaire ? tx('Voir les {n} dentistes de la wilaya', { n: inWilaya }) : tx('Voir les {n} médecins de la wilaya', { n: inWilaya })} <span aria-hidden="true">›</span>
+                </Link>
+              )}
+            </section>
+          )}
+
+          {!!p.photos?.length && <PhotoGallery photos={ficheGallery(p.photos, null, p.name)} title={p.name} />}
+
+          {(p.bio || p.demo) && (
+            <section className="dd-card">
+              <h2>{tx('Présentation')}</h2>
+              {p.bio && <p className="pl-text">{p.bio}</p>}
+              {p.demo && (
+                <p className="booking-note">
+                  {tx('Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.')}
+                </p>
+              )}
+            </section>
+          )}
+
+          {!!p.diplomas?.length && (
+            <section className="dd-card">
+              <h2>{tx('Diplômes')}</h2>
+              <dl className="dd-info">
+                {p.diplomas.map((d, i) => (
+                  <div key={i}>
+                    <dt>{d.verified ? tx('Vérifié par DALIL') : tx('Déclaré')}</dt>
+                    <dd>
+                      <span>
+                        {tx(d.title)}
+                        {d.institution ? ` — ${d.institution}` : ''}
+                        {d.year ? ` (${d.year})` : ''}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           )}
 
@@ -194,103 +358,6 @@ async function Practitioner({ params }: Props) {
             <Link href="/feedback">{tx('Signaler une erreur')}</Link>
           </footer>
         </div>
-
-        <aside className="pl-side">
-          <div className="pl-card pl-id">
-            <span className="pl-tag">
-              {specialties[0] ?? tx('Praticien')} · {p.city}
-            </span>
-            <h1>{p.name}</h1>
-            {p.title && <p className="pl-alt">{tx(p.title)}</p>}
-            <p className={`pl-status is-${c.verified ? 'verified' : 'checking'}`}>
-              {c.verified
-                ? p.verifiedAt ? tx('Identité et diplôme vérifiés par DALIL le {date}', { date: verifiedOn(p.verifiedAt) }) : tx('Identité et diplôme vérifiés par DALIL')
-                : tx('Vérification DALIL en cours')}
-            </p>
-            <div className="pl-actions">
-              {directions ? (
-                <a className="button primary" href={directions} target="_blank" rel="noreferrer">
-                  {ACTION_LABELS.directions[L]}
-                </a>
-              ) : (
-                <span />
-              )}
-              <SaveButton
-                itemType="practitioner"
-                itemKey={p.slug ?? ''}
-                label={p.name}
-                variant="button"
-              />
-              <PlaceActions name={p.name} phone={p.demo || p.owner ? null : p.phone} target={p.demo ? null : { collection: 'practitioners', id: p.id }} />
-              {!p.demo && <LeadFormSlot collection="practitioners" id={p.id} />}
-            </div>
-            {claimable && <ClaimLink label={tx('Vous êtes ce praticien ? Gérez cette fiche gratuitement')} />}
-          </div>
-
-          <div className="pl-book">
-            {c.modes.length ? (
-              <Suspense>
-                <SlotPicker
-                  slug={p.slug ?? ''}
-                  name={p.name}
-                  modes={bookableModes(p)}
-                  visioSoon={(p.modes ?? []).includes('visio') && !videoEnabled()}
-                  cancelNoticeHours={p.cancelNoticeHours ?? 24}
-                  motifs={(p.motifs ?? []).map((m) => ({ name: m.name, minutes: m.minutes }))}
-                />
-              </Suspense>
-            ) : (
-              <div className="pl-card">
-                <h2>{tx('Réservation en ligne bientôt disponible')}</h2>
-                <p className="booking-note">
-                  {p.phone && !p.owner ? tx('En attendant, appelez le cabinet : {phone}', { phone: p.phone }) : tx('Revenez bientôt.')}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="pl-card">
-            <h2>{tx('Infos pratiques')}</h2>
-            <dl className="pl-info">
-              <div>
-                <dt>{tx('Cabinet')}</dt>
-                <dd>
-                  {p.cabinetName && <b>{p.cabinetName}</b>}
-                  <span>{[...new Set([p.address, p.city].filter(Boolean))].join(', ')}</span>
-                  {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
-                </dd>
-              </div>
-              {specialHoursLines(p.specialHours).length > 0 && (
-                <div>
-                  <dt>{SPECIAL_HOURS_LABEL}</dt>
-                  <dd>
-                    {specialHoursLines(p.specialHours).map((h) => (
-                      <span key={h.label + h.dates}>
-                        {tx(h.label)}, {h.dates} · {h.time}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {pos && (
-              <div className="pl-map">
-                <PlaceMap
-                  places={[
-                    {
-                      slug: p.slug ?? '',
-                      name: p.name,
-                      category: specialties[0] ?? 'Praticien',
-                      city: p.city,
-                      pos,
-                      exact: true,
-                    },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-        </aside>
       </div>
     </div>
   )
