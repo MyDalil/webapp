@@ -12,6 +12,9 @@ import { PlaceActions } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, classifiedJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
+import { Icon, iconFor } from '@/platform/ui/Icon'
+import { Pic } from '@/platform/ui/Tile'
+import { FicheFacts } from '@/platform/ui/Fiche'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
 /**
@@ -68,7 +71,7 @@ async function AnnoncePage({ params }: Props) {
         ]
       : null
   return (
-    <div className="praticien-page container classified-page">
+    <div className="pl dd has-map classified-page">
       {jsonLd && <JsonLd data={jsonLd} />}
       <HistoryBeacon k="view" text={a.title} />
       <Link className="back-link" href={back}>
@@ -79,36 +82,72 @@ async function AnnoncePage({ params }: Props) {
           {tx('Votre annonce n’est pas visible :')}{' '}{a.statusLabel.toLowerCase()}. <Link href="/mon-compte#annonces">{tx('Mes annonces')}</Link>
         </p>
       )}
-      <div className="praticien-layout">
-        <div className="praticien-main">
+      <div className="dd-hero">
+        {a.gallery.length ? (
           <Gallery photos={a.gallery} title={a.title} />
-          <header className="classified-head">
-            <span className={`chip ${a.example ? 'chip-example' : ''}`}>{a.example ? tx('Exemple · {subLabel}', { subLabel: a.subLabel }) : a.subLabel}</span>
-            <h1>{tx(a.title)}</h1>
-            <p className="classified-price">{a.price}</p>
-            <p className="muted-line">
-              {a.place}
-              {a.publishedAt ? tx(' · publiée le {publishedAt}', { publishedAt: day(a.publishedAt) }) : ''}
-            </p>
-          </header>
-          {!!a.facts.length && (
-            <section className="account-block praticien-facts">
-              <h2>{tx('Caractéristiques')}</h2>
-              <dl>
-                {a.facts.map(([k, v]) => (
-                  <div key={k} style={{ display: 'contents' }}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+        ) : (
+          <div className="dd-nophoto" aria-hidden="true">
+            <Icon name={iconFor(a.subLabel, 'grid')} />
+          </div>
+        )}
+      </div>
+      <div className="dd-grid">
+        <section className="dd-card dd-id">
+          <div>
+            <span className="dd-tag">
+              {tx(a.subLabel)} · <bdi>{a.place}</bdi>
+            </span>
+            <h1 className="dd-title">
+              {tx(a.title)}
+              {a.example && <span className="dd-demo">{tx('Exemple')}</span>}
+            </h1>
+            <p className="dd-price">{a.price}</p>
+          </div>
+          {a.status === 'published' && !a.example && (
+            <div className="pl-actions dd-acts">
+              {!a.mine && (
+                <a className="button primary is-route" href="#contact">
+                  <Pic name="chat" />
+                  {tx('Écrire')}
+                </a>
+              )}
+              <PlaceActions name={a.title} shareIcon={<Pic name="share" color="#7c3aed" />} />
+            </div>
           )}
-          <section className="account-block">
+          {/* Pas de téléphone public : les échanges passent par la messagerie DALIL (règle du module annonces). */}
+          <p className="dd-status">
+            {a.author.name} · {a.author.kind === 'pro' ? tx('Professionnel') : tx('Particulier')}{' '}{tx('· membre depuis')}{' '}{since(a.author.since)}
+            {a.publishedAt ? tx(' · publiée le {publishedAt}', { publishedAt: day(a.publishedAt) }) : ''}
+          </p>
+        </section>
+        <div className="dd-rdv">
+          {a.example ? (
+            <section className="dd-card">
+              <h2>{tx('Annonce d’exemple')}</h2>
+              <p className="dd-note">{tx('Elle montre à quoi ressemble une annonce DALIL. Elle ne peut pas être contactée et disparaît dès qu’une vraie annonce est publiée dans ce type.')}</p>
+              <Link className="button primary" href={`/annonces/deposer?categorie=${a.category}`}>
+                {tx('Déposer une vraie annonce')}
+              </Link>
+            </section>
+          ) : a.mine ? (
+            <section className="dd-card">
+              <h2>{tx('C’est votre annonce')}</h2>
+              <p className="dd-note">{tx('Les messages reçus sont dans votre espace.')}</p>
+              <Link className="button primary" href="/mon-compte#annonces">
+                {tx('Mes annonces et messages')}
+              </Link>
+            </section>
+          ) : (
+            <ClassifiedChat id={a.id} other={a.author.name} signedIn={!!me} loginHref={`/connexion/particulier?next=${encodeURIComponent(`/annonces/${a.category}/${a.slug}#contact`)}`} closed={a.status !== 'published'} />
+          )}
+        </div>
+        <div className="dd-rest">
+          <FicheFacts title={tx('Caractéristiques')} facts={a.facts.map(([label, value]) => ({ label, value }))} />
+          <section className="dd-card">
             <h2>{tx('Description')}</h2>
-            <p className="praticien-bio">{tx(a.description)}</p>
+            <p className="pl-text">{tx(a.description)}</p>
           </section>
-          <section className="account-block classified-safety">
+          <section className="dd-card classified-safety">
             <h2>{tx('Sécurité')}</h2>
             <ul>
               <li>{tx('Ne payez jamais à l’avance sans avoir vu le bien ou rencontré la personne.')}</li>
@@ -118,39 +157,6 @@ async function AnnoncePage({ params }: Props) {
             {!a.mine && !a.example && a.status === 'published' && <ReportForm id={a.id} />}
           </section>
         </div>
-        <aside className="praticien-aside">
-          <section className="account-block classified-seller">
-            <h2>{a.author.name}</h2>
-            <p className="muted-line">
-              {a.author.kind === 'pro' ? tx('Professionnel') : tx('Particulier')}{' '}{tx('· membre depuis')}{' '}{since(a.author.since)}
-            </p>
-            {/* Pas de téléphone public : les échanges passent par la messagerie DALIL (règle du module annonces). */}
-            {a.status === 'published' && !a.example && (
-              <div className="pl-actions">
-                <PlaceActions name={a.title} />
-              </div>
-            )}
-          </section>
-          {a.example ? (
-            <section className="account-block classified-example">
-              <h2>{tx('Annonce d’exemple')}</h2>
-              <p>{tx('Elle montre à quoi ressemble une annonce DALIL. Elle ne peut pas être contactée et disparaît dès qu’une vraie annonce est publiée dans ce type.')}</p>
-              <Link className="button primary" href={`/annonces/deposer?categorie=${a.category}`}>
-                {tx('Déposer une vraie annonce')}
-              </Link>
-            </section>
-          ) : a.mine ? (
-            <section className="account-block">
-              <h2>{tx('C’est votre annonce')}</h2>
-              <p className="muted-line">{tx('Les messages reçus sont dans votre espace.')}</p>
-              <Link className="button primary" href="/mon-compte#annonces">
-                {tx('Mes annonces et messages')}
-              </Link>
-            </section>
-          ) : (
-            <ClassifiedChat id={a.id} other={a.author.name} signedIn={!!me} loginHref={`/connexion/particulier?next=${encodeURIComponent(`/annonces/${a.category}/${a.slug}#contact`)}`} closed={a.status !== 'published'} />
-          )}
-        </aside>
       </div>
     </div>
   )

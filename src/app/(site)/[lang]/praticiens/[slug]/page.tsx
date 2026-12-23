@@ -19,7 +19,8 @@ import {
 } from '@/modules/sante'
 import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
 import { categoryPath } from '@/platform/referentiel/slug'
-import { Pic, SlotPicker, Tile, TONES, type PicName } from '@/modules/sante/ui'
+import { SlotPicker } from '@/modules/sante/ui'
+import { Pic, Tile, TONES, type PicName } from '@/platform/ui/Tile'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
 import { ficheGallery } from '@/platform/ui/gallery'
@@ -149,7 +150,7 @@ async function Practitioner({ params }: Props) {
 
       {pos && (
         <div className="dd-map">
-          <PlaceMap places={[{ slug: p.slug ?? '', name: p.name, category: specialties[0] ?? 'Praticien', city: p.city, pos, exact: true }]} />
+          <PlaceMap places={[{ slug: p.slug ?? '', name: p.name, category: specialties[0] ?? 'Praticien', city: p.city, pos, exact: true }]} itineraire={directions} />
         </div>
       )}
 

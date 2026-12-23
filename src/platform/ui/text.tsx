@@ -27,6 +27,11 @@ export function CategoryName({ children }: { children: string }) {
   return <>{sectorTitle(categoryLabel(children, lang), lang)}</>
 }
 
+/** Métier au singulier en français ; dans les autres langues, la catégorie traduite. */
+export function MetierName({ metier, category }: { metier: string; category: string }) {
+  return useLang() === 'fr' ? <>{metier}</> : <CategoryName>{category}</CategoryName>
+}
+
 /** Flèche « retour » : vers la gauche, vers la droite en arabe. */
 export function BackArrow() {
   return <span aria-hidden="true">{useLang() === 'ar' ? '→' : '←'}</span>

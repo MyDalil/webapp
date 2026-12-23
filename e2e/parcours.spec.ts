@@ -89,7 +89,7 @@ test.describe('Annuaire', () => {
     page.on('console', (m) => { if (m.type() === 'error' && /worker/i.test(m.text())) workerErrors.push(m.text()) })
     const worker = page.waitForResponse((r) => r.url().includes('maplibre-gl-worker'), { timeout: 15_000 })
     await page.goto('/adresses/darna-said-hamdine')
-    const map = page.locator('.pl-map')
+    const map = page.locator('.dd-map, .dd-minimap').first()
     test.skip(!(await map.count()), 'fiche sans position')
     await map.scrollIntoViewIfNeeded()
     await expect(map.locator('.maplibregl-marker')).toHaveCount(1, { timeout: 15_000 })
@@ -107,8 +107,8 @@ test.describe('Annuaire', () => {
 
   test('fiche lieu : modèle unique, sans débordement ni case « à confirmer »', async ({ page }) => {
     await page.goto('/adresses/darna-said-hamdine')
-    await expect(page.locator('.pl-id h1')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Compléter une information' })).toBeVisible()
+    await expect(page.locator('.dd-id h1')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Complétez la fiche/ })).toBeVisible()
     await expect(page.getByText(/à confirmer/i)).toHaveCount(0)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(1)

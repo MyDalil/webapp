@@ -3,6 +3,7 @@ import { Icon, iconMetier, iconTone } from '@/platform/ui/Icon'
 import { serverTx } from '@/platform/i18n/site'
 import type { PlaceLine } from '../queries'
 import { PLACE_STATUS } from './PlaceRow'
+import { CallButton } from './Contact'
 
 /**
  * Adresse dans une page de résultats (exemple A validé par Rad, 23 déc. 2026) : le nom, le métier et la ville, l’adresse et la
@@ -18,7 +19,9 @@ export function ResultLine({ p, distance }: { p: PlaceLine; distance?: string | 
         <Icon name={icon} />
       </span>
       <Link className="rl-main" href={`/adresses/${p.slug}`}>
-        <h3 dir="auto">{p.titre}</h3>
+        <h3>
+          <bdi>{p.titre}</bdi>
+        </h3>
         <p className="rl-type">
           {tx(p.metier)} · <bdi>{p.ville}</bdi>
           {(p.statut === 'verified' || p.statut === 'labelled') && (
@@ -36,12 +39,12 @@ export function ResultLine({ p, distance }: { p: PlaceLine; distance?: string | 
           </p>
         )}
       </Link>
-      {(p.tel || p.itineraire) && (
+      {(p.tel || p.appel || p.itineraire) && (
         <span className="rl-actions">
-          {p.tel && (
-            <a className="is-primary" href={`tel:${p.tel}`} aria-label={tx('Appeler {name}', { name: p.titre })}>
+          {(p.tel || p.appel) && (
+            <CallButton slug={p.slug} name={p.titre} tel={p.tel} className="is-primary">
               {tx('Appeler')}
-            </a>
+            </CallButton>
           )}
           {p.itineraire && (
             <a href={p.itineraire} target="_blank" rel="noreferrer" aria-label={tx('Itinéraire vers {name}', { name: p.titre })}>
