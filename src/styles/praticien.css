@@ -1,9 +1,11 @@
-/* Fiche praticien — maquette « Docteur Démo » validée par Rad (10 déc. 2026). Mesures et couleurs reprises de la maquette. */
+/* Fiches du site (praticien, lieu, prestataire, annonce) — maquette « Docteur Démo » validée par Rad (10 déc. 2026), étendue à
+   toutes les catégories le 23 déc. Mesures et couleurs reprises de la maquette. */
 .dd-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--t); color: #fff; }
 .dd-ico.is-sm { width: 20px; height: 20px; border-radius: 6px; }
 .dd-pic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.dd-ico .dd-pic { width: 17px; height: 17px; stroke-width: 1.9; }
-.dd-ico.is-sm .dd-pic { width: 12px; height: 12px; stroke-width: 2.2; }
+.dd-ico svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.dd-ico > svg { width: 17px; height: 17px; stroke-width: 1.9; }
+.dd-ico.is-sm > svg { width: 12px; height: 12px; stroke-width: 2.2; }
 
 .dd-card { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .dd-card h2 { margin: 0; font: 650 17px/1.25 Inter, sans-serif; letter-spacing: -.02em; }
@@ -31,6 +33,7 @@
 .dd-photo { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: color-mix(in srgb, #2f6bff 16%, var(--surface)); color: #2f6bff; font-size: 10px; font-weight: 600; }
 .dd-tag { color: var(--green); font-size: 12px; font-weight: 600; }
 .dd-who h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font: 700 26px/1.1 Manrope, Inter, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+html:not([dir="rtl"]) .dd-who bdi { text-align: left; }
 .dd-demo { padding: 3px 8px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font: 700 10px/1.2 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .dd-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
 .dd-status.is-verified { color: var(--green); font-weight: 600; }
@@ -96,13 +99,92 @@ div.dd-acts > .button.saved > svg { fill: currentColor; }
 .dd-near small { color: var(--muted); font-size: 12px; }
 .dd-all { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-bottom: -12px; color: var(--green); font-size: 13px; font-weight: 500; text-decoration: none; }
 
+/* Vraie photo en haut : l’identité se pose dessus ; crédit et compteur remontent pour rester lisibles. */
+.dd-hero { position: relative; overflow: hidden; border-radius: 20px; }
+.dd-hero .pg-main, .dd-hero .classified-cover, .dd-nophoto { aspect-ratio: auto; width: 100%; height: 420px; border-radius: 0; background-position: center; background-size: cover; }
+.dd-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+.dd-hero .pg-foot { position: absolute; z-index: 1; top: 10px; right: 10px; left: 10px; justify-content: flex-end; margin: 0; }
+.dd-hero .pg-thumbs, .dd-hero .classified-thumbs { display: none; }
+.dd-hero .pg-credit { max-width: 80%; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, .88); color: #333; font-size: 9.5px; }
+.dd-hero .pg-count { top: 10px; right: auto; bottom: auto; left: 10px; }
+.dd-hero .pg-arrow { top: 40%; }
+.dd-nophoto { display: grid; place-items: center; height: 260px; background: linear-gradient(150deg, #0f5a38, #0b2f20); color: rgba(255, 255, 255, .55); }
+.dd-nophoto svg { width: 72px; height: 72px; margin-bottom: 56px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+
+.dd-photo svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dd-photo.is-metier { background: color-mix(in srgb, var(--ic) 16%, var(--surface)); color: var(--ic); }
+.dd-photo.is-logo { object-fit: contain; background: #fff; }
+.dd-alt { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.dd-title { margin: 6px 0 0; font: 700 24px/1.15 Manrope, Inter, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.dd-title .dd-demo { margin-inline-start: 10px; vertical-align: middle; }
+.dd-price { margin: 8px 0 0; color: var(--green); font: 700 20px/1.2 Manrope, Inter, sans-serif; }
+.dd-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* Action propre à la catégorie : chaque ligne entière est un bouton. */
+.dd-rdv { display: grid; gap: 16px; scroll-margin-top: calc(var(--header, 58px) + 16px); }
+.dd-rdv:not(:has(> :not(:empty))) { display: none; }
+.dd-more { display: grid; gap: 10px; } .dd-more:empty { display: none; }
+.dd-choice { text-decoration: none; }
+.dd-choice > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.dd-choice b { font-weight: 500; }
+.dd-choice small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.dd-choice.is-main { background: var(--green-soft); }
+.dd-choice.is-main b { color: var(--green); font-weight: 650; }
+.dd .dd-rdv .booking-card, .dd .dd-rdv .account-block { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+.dd .classified-safety ul { display: grid; gap: 8px; margin: 0; padding-inline-start: 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.dd .provider-offers.is-large li { font-size: 14px; }
+.dd .provider-offers.is-large li b { font-weight: 500; }
+.dd .muted-line { font-size: 12.5px; }
+.dd-minimap .leaflet-box { height: 180px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; }
+.dd-minimap .map-lang, .dd-minimap .maplibregl-ctrl-top-left { display: none; }
+
 @media (max-width: 980px) {
   .dd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "rdv" "rest"; grid-template-rows: none; padding-inline: 16px; }
 }
 @media (max-width: 640px) {
   .dd .pl-crumbs { display: none; }
-  .dd-map { border: 0; border-radius: 0; }
+  .dd > .back-link { margin: 12px 16px; }
+  .dd-map, .dd-hero { border: 0; border-radius: 0; }
+  .dd-hero .pg-main, .dd-hero .classified-cover { height: 300px; }
+  .dd-nophoto { height: 220px; }
   .dd-map .maplibregl-ctrl-top-left { display: none; }
   .dd:not(.has-map) .dd-grid { padding-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .dd-map .maplibregl-marker::after { animation: none; } }
+
+/* Listes d’adresses : même ligne que les résultats de recherche. */
+.rl-icon { position: relative; overflow: hidden; }
+.rl-photo { position: absolute; inset: 0; background-position: center; background-size: cover; }
+.rl.place-row > .rl-actions { justify-self: start; }
+.rl.place-row { grid-template-columns: 52px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); }
+.rl-actions button.is-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: var(--green); color: #fff; font: 650 .92rem/1 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+html[data-theme="dark"] .rl-actions button.is-primary { color: #05140d; }
+.rl-actions { align-items: center; }
+.rl-actions .save-button { flex: none; width: 44px; height: 44px; margin: 0; }
+.place-suggest { min-height: 64px; margin: 0; }
+.directory-results .rl.place-row { grid-template-columns: 52px minmax(0, 1fr); align-items: start; }
+.directory-results .rl-actions { grid-column: 2; }
+@media (max-width: 640px) { .rl.place-row, .directory-results .rl.place-row { grid-template-columns: 44px minmax(0, 1fr); } }
+@media (min-width: 641px) { .place-panel-list .rl.place-row { grid-template-columns: 52px minmax(0, 1fr); } .place-panel-list .rl-actions { grid-column: 2; } }
+
+/* Annuaire sur mobile : recherche, puis « Carte » et « Filtres » côte à côte. */
+@media (max-width: 900px) {
+  .directory-shell .filter-panel { grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+  .directory-shell .filter-panel > label:first-child, .filter-panel .filter-fields.is-open { grid-column: 1 / -1; }
+  .filter-panel .map-open { justify-content: center; margin: 0; border-radius: 12px; font: 600 .95rem/1 Inter, system-ui, sans-serif; }
+  .filter-panel .filter-fields.is-open { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 901px) and (max-width: 1120px) { .filter-panel .map-open { margin: 0; justify-content: center; } }
+
+/* Mode sombre : plus de carte rose, jaune ou blanche. */
+html[data-theme="dark"] .praticien-notice { background: color-mix(in srgb, #ca8a04 16%, var(--surface)); color: #fde68a; }
+html[data-theme="dark"] .chip-example { background: color-mix(in srgb, #db2777 22%, var(--surface)); color: #fbcfe8; }
+html[data-theme="dark"] .classified-example { background: color-mix(in srgb, #db2777 10%, var(--surface)); }
+html[data-theme="dark"] .classified-example p { color: var(--muted); }
+html[data-theme="dark"] .pg-main.is-empty { background: var(--surface-2); }
+
+/* Packs : le prix passe sous le nom sur téléphone, le nom reste entier. */
+@media (max-width: 640px) {
+  .sr-row:has(.ac-row-price) .ac-row-price { grid-column: 2; justify-self: start; color: var(--muted); font-size: 12px; }
+  .sr-row:has(.ac-row-price) .sr-chev { grid-column: 3; grid-row: 1; }
+}

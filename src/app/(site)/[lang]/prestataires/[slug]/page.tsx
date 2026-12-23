@@ -28,6 +28,9 @@ import { ClaimLink, PlaceActions } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, providerJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
+import { Icon, iconFor, iconTone } from '@/platform/ui/Icon'
+import { Pic, Tile } from '@/platform/ui/Tile'
+import { FicheFacts } from '@/platform/ui/Fiche'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 
 /**
@@ -146,7 +149,7 @@ async function ProviderPage({ params }: Props) {
     ]),
   ]
   return (
-    <div className="pl">
+    <div className={`pl dd${p.photos?.length || c.photo ? ' has-map' : ''}`}>
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.displayName} />
       <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
@@ -159,31 +162,93 @@ async function ProviderPage({ params }: Props) {
         )}
       </nav>
 
-      <div className="pl-grid">
-        <div className="pl-main">
-          <PhotoGallery
-            photos={ficheGallery(p.photos, c.photo, p.displayName)}
-            title={p.displayName}
-          />
+      {p.photos?.length || c.photo ? (
+        <div className="dd-hero">
+          <PhotoGallery photos={ficheGallery(p.photos, c.photo, p.displayName)} title={p.displayName} />
+        </div>
+      ) : null}
+
+      <div className="dd-grid">
+        <section className="dd-card dd-id">
+          <div className="dd-who">
+            {c.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="dd-photo" src={c.photo} alt="" width={56} height={56} />
+            ) : (
+              <span className="dd-photo is-metier" style={{ ['--ic' as string]: iconTone(iconFor(cats[0] ?? 'service', 'briefcase')) }} aria-hidden="true">
+                <Icon name={iconFor(cats[0] ?? 'service', 'briefcase')} />
+              </span>
+            )}
+            <div>
+              <span className="dd-tag">
+                {tx(cats[0] ?? 'Services')} · {wilaya ?? tx('Algérie')}
+              </span>
+              <h1>
+                {p.displayName}
+                {p.demo && <span className="dd-demo">{tx('Démo')}</span>}
+              </h1>
+              <span className="dd-alt">
+                {c.rating
+                  ? `★ ${c.rating.toLocaleString('fr-FR', { minimumFractionDigits: 1 })} · ${tx(c.reviews > 1 ? '{n} avis vérifiés' : '{n} avis vérifié', { n: c.reviews })}`
+                  : tx('Nouveau sur DALIL')}
+              </span>
+            </div>
+          </div>
+          <p className={`dd-status${c.checks.identity ? ' is-verified' : ''}`}>
+            <Tile small icon={c.checks.identity ? 'check' : 'shield'} tone={c.checks.identity ? '#16a34a' : '#ca8a04'} />
+            {checks.join(' · ')}
+          </p>
+          <div className="pl-actions dd-acts">
+            <a className="button primary is-route" href="#demande">
+              <Pic name="calendar" />
+              {tx('Demander')}
+            </a>
+            <SaveButton itemType="provider" itemKey={p.slug ?? ''} label={p.displayName} variant="button" />
+            <PlaceActions name={p.displayName} target={p.demo ? null : { collection: 'providers', id: p.id }} shareIcon={<Pic name="share" color="#7c3aed" />} />
+          </div>
+          {claimable && <ClaimLink label={tx('Vous êtes ce prestataire ? Gérez cette fiche gratuitement')} href="/espace-pro?espace=services" />}
           {p.demo &&
             (example ? (
-              <p className="praticien-notice">
+              <p className="booking-note">
                 {tx('Fiche d’exemple : elle montre à quoi ressemble un prestataire DALIL. Les demandes sont désactivées. Elle disparaît dès qu’un vrai prestataire rejoint cette catégorie.')}
               </p>
             ) : (
-              <p className="praticien-notice">
+              <p className="booking-note">
                 {tx('Fiche de démonstration : envoyez une demande pour tester, aucune mission n’aura lieu.')}
               </p>
             ))}
 
-          {p.bio && (
-            <section className="pl-section">
-              <h2>{tx('Présentation')}</h2>
-              <p className="pl-text">{p.bio}</p>
-            </section>
-          )}
+        </section>
 
-          <section className="pl-section">
+        <div className="dd-rdv" id="demande">
+            <Suspense>
+              {example ? (
+                <div className="dd-card">
+                  <h2>{tx('Fiche d’exemple')}</h2>
+                  <p className="muted-line">{tx('Les demandes sont désactivées sur cette fiche.')}</p>
+                  <Link className="button primary" href="/espace-pro?espace=services">
+                    {tx('Vous êtes prestataire ? Rejoindre DALIL')}
+                  </Link>
+                </div>
+              ) : (
+                <RequestForm
+                  slug={p.slug ?? ''}
+                  name={p.displayName}
+                  offers={c.offers}
+                  communes={zone}
+                  clientele={(p.clientele ?? 'all') as 'all' | 'women' | 'men'}
+                />
+              )}
+            </Suspense>
+          {!p.demo && (
+            <div className="dd-more">
+              <LeadFormSlot collection="providers" id={p.id} />
+            </div>
+          )}
+        </div>
+
+        <div className="dd-rest">
+          <section className="dd-card">
             <h2>{tx('Prestations et tarifs')}</h2>
             <ul className="provider-offers is-large">
               {c.offers.map((o) => (
@@ -198,19 +263,16 @@ async function ProviderPage({ params }: Props) {
             </small>
           </section>
 
-          <section className="pl-section">
-            <h2>{tx('En bref')}</h2>
-            <ul className="pl-facts">
-              {facts.map((f) => (
-                <li key={f.label}>
-                  <span>{tx(f.label)}</span>
-                  <b>{f.value}</b>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <FicheFacts title={tx('En bref')} facts={facts} />
 
-          <section className="pl-section">
+          {p.bio && (
+            <section className="dd-card">
+              <h2>{tx('Présentation')}</h2>
+              <p className="pl-text">{p.bio}</p>
+            </section>
+          )}
+
+          <section className="dd-card">
             <h2>{tx('Avis')}{reviews.length ? ` (${reviews.length})` : ''}</h2>
             {reviews.length ? (
               <ul className="review-list">
@@ -260,56 +322,6 @@ async function ProviderPage({ params }: Props) {
             <Link href="/feedback">{tx('Signaler une erreur')}</Link>
           </footer>
         </div>
-
-        <aside className="pl-side">
-          <div className="pl-card pl-id">
-            <span className="pl-tag">
-              {cats[0] ?? tx('Services')} · {wilaya ?? tx('Algérie')}
-            </span>
-            <h1>{p.displayName}</h1>
-            <p className="pl-alt">
-              {c.rating
-                ? `★ ${c.rating.toLocaleString('fr-FR', { minimumFractionDigits: 1 })} · ${tx(c.reviews > 1 ? '{n} avis vérifiés' : '{n} avis vérifié', { n: c.reviews })}`
-                : tx('Nouveau sur DALIL')}
-            </p>
-            <p className={`pl-status is-${c.checks.identity ? 'verified' : 'checking'}`}>
-              {checks.join(' · ')}
-            </p>
-            <div className="pl-actions">
-              <span />
-              <SaveButton
-                itemType="provider"
-                itemKey={p.slug ?? ''}
-                label={p.displayName}
-                variant="button"
-              />
-              <PlaceActions name={p.displayName} target={p.demo ? null : { collection: 'providers', id: p.id }} />
-              {!p.demo && <LeadFormSlot collection="providers" id={p.id} />}
-            </div>
-            {claimable && <ClaimLink label={tx('Vous êtes ce prestataire ? Gérez cette fiche gratuitement')} href="/espace-pro?espace=services" />}
-          </div>
-          <div className="pl-book">
-            <Suspense>
-              {example ? (
-                <div className="pl-card">
-                  <h2>{tx('Fiche d’exemple')}</h2>
-                  <p className="muted-line">{tx('Les demandes sont désactivées sur cette fiche.')}</p>
-                  <Link className="button primary" href="/espace-pro?espace=services">
-                    {tx('Vous êtes prestataire ? Rejoindre DALIL')}
-                  </Link>
-                </div>
-              ) : (
-                <RequestForm
-                  slug={p.slug ?? ''}
-                  name={p.displayName}
-                  offers={c.offers}
-                  communes={zone}
-                  clientele={(p.clientele ?? 'all') as 'all' | 'women' | 'men'}
-                />
-              )}
-            </Suspense>
-          </div>
-        </aside>
       </div>
     </div>
   )

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLangRouter } from '@/platform/ui/lang'
 import { SmartText } from '@/platform/ui/SmartText'
-import { Tile, Pic, TONES } from './Tile'
+import { Tile, Pic, TONES } from '@/platform/ui/Tile'
 
 type Mode = 'cabinet' | 'visio'
 type Day = { date: string; slots: { start: string; modes: Mode[] }[] }

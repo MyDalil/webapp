@@ -48,6 +48,15 @@ export type PlaceCard = {
   name: string
   /** Nom affiché uniforme, s’il diffère du nom de l’enseigne. */
   titre?: string
+  /** Métier au singulier (« Dentiste »), adresse courte et contact d’une ligne de liste. */
+  metier?: string
+  adresse?: string
+  /** Numéro public. */
+  tel?: string
+  /** Numéro connu, montré aux comptes connectés seulement (`contactField`). */
+  appel?: true
+  /** Itinéraire par adresse écrite, si la position enregistrée la contredit ou manque. */
+  itin?: string
   category: string
   city: string
   wilaya: string | null
@@ -79,7 +88,10 @@ export const listCard = ({ cover: _cover, credit: _credit, score: _score, ...car
 export const sectorTitle = (slug: string) => SECTORS.find((s) => s.slug === slug)?.title ?? slug
 export const wilayaName = (code?: string | null) => (code ? (WILAYAS.find((w) => String(w.code) === code)?.name ?? null) : null)
 
-export function position(p: Pick<Place, 'lat' | 'lng' | 'city'>): { pos: [number, number] | null; exact: boolean } {
+export function position(p: Pick<Place, 'lat' | 'lng' | 'city'> & { address?: string | null; wilaya?: string | null }): { pos: [number, number] | null; exact: boolean } {
+  // Une ville écrite dans l’adresse l’emporte sur un point GPS qui la contredit (23 déc. 2026).
+  const ecrit = lieuEcrit({ adresse: p.address, ville: p.city, wilaya: p.wilaya, lat: p.lat, lng: p.lng })
+  if (ecrit) return { pos: [ecrit.lat, ecrit.lng], exact: false }
   if (typeof p.lat === 'number' && typeof p.lng === 'number') return { pos: [p.lat, p.lng], exact: true }
   const c = CITY_CENTER[p.city.trim().toLowerCase()]
   return { pos: c ?? null, exact: false }
@@ -87,12 +99,17 @@ export function position(p: Pick<Place, 'lat' | 'lng' | 'city'>): { pos: [number
 
 export function toCard(p: Place): PlaceCard {
   const { pos, exact } = position(p)
-  const { titre } = appellation(p.name, p.category, [p.city, wilayaName(p.wilaya) ?? ''])
+  const ligne = p.slug ? toLine(p, false) : null
+  const titre = ligne?.titre ?? p.name
   return {
     slug: p.slug ?? String(p.id),
     name: p.name,
     // Envoyé seulement s’il diffère du nom de l’enseigne.
     ...(titre !== p.name ? { titre } : {}),
+    ...(ligne ? { metier: ligne.metier } : {}),
+    ...(ligne?.adresse ? { adresse: ligne.adresse } : {}),
+    ...(ligne?.tel ? { tel: ligne.tel } : {}),
+    ...(ligne?.itineraire && !exact ? { itin: ligne.itineraire } : {}),
     category: p.category,
     city: p.city,
     wilaya: wilayaName(p.wilaya),
@@ -120,6 +137,7 @@ export function toCard(p: Place): PlaceCard {
  */
 const CARD_SELECT = {
   slug: true, name: true, category: true, city: true, wilaya: true, sector: true, place: true, verification: true,
+  address: true, phone: true, showContacts: true,
   photos: true, externalPhotos: true, score: true, languages: true, lat: true, lng: true, updatedAt: true, favorite: true, criteria: true,
 } as const
 
@@ -158,7 +176,7 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
     const q = f.q?.trim()
     if (q) and.push({ or: [{ name: { like: q } }, { city: { like: q } }, { category: { like: q } }, { place: { like: q } }] })
     const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, select: CARD_SELECT, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
-    return { places: (docs as unknown as Place[]).map(toCard), total: totalDocs }
+    return { places: await withContact((docs as unknown as Place[]).map(toCard)), total: totalDocs }
   } catch {
     return { places: [], total: 0 }
   }
@@ -268,6 +286,46 @@ export async function getShowcase(): Promise<{ top: PlaceCard[]; cities: CityTil
   return { top: illustrated.slice(0, 14), cities, total: counts.total || all.length }
 }
 
+/**
+ * Contact d’une liste de fiches : numéro connu mais réservé aux comptes (`appel`), et aucun numéro si l’établissement échange
+ * déjà dans DALIL. Seuls des oui/non sortent d’ici, jamais un numéro protégé.
+ */
+async function withContact<T extends PlaceCard>(cards: T[]): Promise<T[]> {
+  const by = await reserves(cards.map((c) => c.slug))
+  return cards.map((c) => {
+    if (!by.has(c.slug)) return c
+    const { tel: _tel, ...rest } = c
+    return (by.get(c.slug) ? rest : { ...rest, appel: true }) as T
+  })
+}
+
+/** Fiches sans numéro public : slug → vrai si l’établissement est inscrit, faux si son numéro est réservé aux comptes. */
+async function reserves(slugs: string[]): Promise<Map<string, boolean>> {
+  if (!slugs.length) return new Map()
+  try {
+    const payload = await client()
+    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+    const { rows } = await db.execute(sql`SELECT slug, owner_id IS NOT NULL AS inscrit FROM places WHERE slug IN (${sql.join(slugs.map((c) => sql`${c}`), sql`, `)}) AND (owner_id IS NOT NULL OR (phone <> '' AND show_contacts IS NOT TRUE))`)
+    return new Map(rows.map((r) => [String(r.slug), Boolean(r.inscrit)]))
+  } catch {
+    return new Map()
+  }
+}
+
+export type FicheContact = { inscrit: boolean; tel: boolean; whatsapp: boolean }
+/** Fiche seule : l’établissement est-il inscrit, et quels numéros existent sans être publics ? */
+export async function ficheContact(id: number | string): Promise<FicheContact> {
+  try {
+    const payload = await client()
+    const p = (await payload.findByID({ collection: 'places', id, depth: 0, overrideAccess: true, select: { owner: true, phone: true, whatsapp: true, showContacts: true } })) as unknown as Place
+    const inscrit = Boolean(p.owner)
+    const garde = !inscrit && !p.showContacts
+    return { inscrit, tel: garde && Boolean(dialNumber(p.phone)), whatsapp: garde && Boolean(p.whatsapp) }
+  } catch {
+    return { inscrit: false, tel: false, whatsapp: false }
+  }
+}
+
 /** Cartes d’adresses par slug, dans l’ordre demandé (résultats de recherche affichés avec la carte unique). */
 export async function cardsBySlugs(slugs: string[]): Promise<PlaceCard[]> {
   if (!slugs.length) return []
@@ -275,7 +333,7 @@ export async function cardsBySlugs(slugs: string[]): Promise<PlaceCard[]> {
     const payload = await client()
     const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { slug: { in: slugs } }] }, depth: 1, select: CARD_SELECT, limit: slugs.length, overrideAccess: false })
     const by = new Map((docs as unknown as Place[]).map((d) => [d.slug, toCard(d)]))
-    return slugs.flatMap((s) => (by.has(s) ? [by.get(s)!] : []))
+    return withContact(slugs.flatMap((s) => (by.has(s) ? [by.get(s)!] : [])))
   } catch {
     return []
   }
@@ -290,6 +348,8 @@ export type PlaceLine = {
   adresse: string | null
   /** Numéro à composer, si la fiche le montre à tous et que l’établissement n’échange pas déjà dans DALIL. */
   tel: string | null
+  /** Numéro connu, montré aux comptes connectés seulement. */
+  appel?: boolean
   itineraire: string | null
   secteur: string
   statut: string
@@ -301,7 +361,7 @@ export async function linesBySlugs(slugs: string[]): Promise<Map<string, PlaceLi
   try {
     const payload = await client()
     // Établissement inscrit sur DALIL : ses échanges passent par sa fiche, son numéro n’est pas affiché (règle du 11 déc. 2026).
-    const inscrits = payload.find({ collection: 'places', where: { and: [{ slug: { in: slugs } }, { owner: { exists: true } }] }, depth: 0, select: { slug: true }, limit: slugs.length, overrideAccess: true })
+    const garde = reserves(slugs)
     const { docs } = await payload.find({
       collection: 'places',
       where: { and: [{ _status: { equals: 'published' } }, { slug: { in: slugs } }] },
@@ -310,8 +370,8 @@ export async function linesBySlugs(slugs: string[]): Promise<Map<string, PlaceLi
       limit: slugs.length,
       overrideAccess: false,
     })
-    const joined = new Set((await inscrits).docs.map((d) => d.slug))
-    return new Map((docs as unknown as Place[]).map((p) => [p.slug!, toLine(p, joined.has(p.slug))]))
+    const by = await garde
+    return new Map((docs as unknown as Place[]).map((p) => [p.slug!, { ...toLine(p, by.get(p.slug!) === true), appel: by.get(p.slug!) === false }]))
   } catch {
     return new Map()
   }
@@ -440,14 +500,14 @@ export async function getPlaceSitemap(offset: number, limit: number): Promise<{ 
 }
 
 /** Fiches publiées autour d’un point (PostGIS, index spatial), de la plus proche à la plus lointaine. */
-export async function placesNear(lat: number, lng: number, radiusKm = 5, limit = 20): Promise<{ slug: string; name: string; distanceM: number }[]> {
+export async function placesNear(lat: number, lng: number, radiusKm = 5, limit = 20, category?: string): Promise<{ slug: string; name: string; distanceM: number }[]> {
   try {
     const payload = await client()
     const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
     const here = sql`ST_SetSRID(ST_MakePoint(${lng}::double precision, ${lat}::double precision), 4326)::geography`
     const { rows } = await db.execute(sql`
       SELECT slug, name, ST_Distance(geom, ${here}) AS d FROM places
-      WHERE _status = 'published' AND deleted_at IS NULL AND geom IS NOT NULL AND ST_DWithin(geom, ${here}, ${radiusKm * 1000})
+      WHERE _status = 'published' AND deleted_at IS NULL AND geom IS NOT NULL AND ST_DWithin(geom, ${here}, ${radiusKm * 1000}) ${category ? sql`AND category = ${category}` : sql``}
       ORDER BY geom <-> ${here} LIMIT ${limit}`)
     return rows.map((r) => ({ slug: String(r.slug), name: String(r.name), distanceM: Math.round(Number(r.d)) }))
   } catch {
@@ -470,21 +530,11 @@ export async function getCategoryWilayaCounts(): Promise<{ sector: string; categ
 }
 
 /** Adresses publiées à proximité d’une fiche (PostGIS), au format carte, avec la distance. */
-export async function nearbyCards(p: Pick<Place, 'id' | 'lat' | 'lng'>, limit = 6): Promise<(PlaceCard & { distanceM: number })[]> {
+export async function nearbyCards(p: Pick<Place, 'id' | 'lat' | 'lng' | 'category' | 'name'>, limit = 5): Promise<(PlaceCard & { distanceM: number })[]> {
   if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return []
-  // Moins de 25 m : même bâtiment ou position approximative (doublon probable) — écarté.
-  const near = (await placesNear(p.lat, p.lng, 3, limit * 3)).filter((n) => n.distanceM >= 25)
-  if (!near.length) return []
-  try {
-    const payload = await client()
-    const { docs } = await payload.find({ collection: 'places', where: { and: [{ slug: { in: near.map((n) => n.slug) } }, { id: { not_equals: p.id } }, { _status: { equals: 'published' } }] }, depth: 1, limit: near.length, overrideAccess: false })
-    const by = new Map(docs.map((d) => [d.slug, toCard(d)]))
-    const cards = near.flatMap((n) => (by.get(n.slug) ? [{ ...by.get(n.slug)!, distanceM: n.distanceM }] : []))
-    // Lieux avec une vraie photo d’abord, puis les plus proches.
-    const real = (c: PlaceCard) => !c.photo.startsWith('/images/')
-    return [...cards.filter(real), ...cards.filter((c) => !real(c))].slice(0, limit)
-  } catch {
-    return []
-  }
+  // Même catégorie (modèle du 10 déc. 2026 : « Autres médecins à … »). Moins de 25 m : même bâtiment ou doublon probable — écarté.
+  const near = (await placesNear(p.lat, p.lng, 40, limit * 3, p.category)).filter((n) => n.distanceM >= 25 && n.name !== p.name && !/nom à compléter/.test(n.name))
+  const cards = new Map((await cardsBySlugs(near.map((n) => n.slug))).map((c) => [c.slug, c]))
+  return near.flatMap((n) => (cards.get(n.slug) ? [{ ...cards.get(n.slug)!, distanceM: n.distanceM }] : [])).slice(0, limit)
 }
 

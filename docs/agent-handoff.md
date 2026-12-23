@@ -646,3 +646,8 @@
 - Branche `bot/voix`. `praticiens/[slug]/page.tsx`, `sante/ui/SlotPicker.tsx`, `sante/ui/Tile.tsx`, `styles/praticien.css`, migration de données `20261223_190000_docteur_demo` (recrée la fiche d’exemple en production).
 - Vérifié en local : `pnpm check`, 1 089 tests, build, 177 parcours + 18 rejoués (rendez-vous réel compris). Non vérifié en local : fond de carte (fournisseur de tuiles bloqué ici) et transcription d’une vraie voix.
 - Suite, après validation de Rad sur preview : même modèle pour les fiches officielles, puis les autres catégories.
+
+## 2026-12-23 (nuit) — un seul modèle de fiche sur tout le site
+- Branche `bot/voix`. Voir `src/modules/annuaire/DECISIONS.md`. Parcours : `e2e/fiches.spec.ts`. Aucune migration.
+- Suite : essai de Rad sur preview (carte qui ouvre Maps et « Appeler » sur un vrai téléphone), puis `main` avec son accord.
+

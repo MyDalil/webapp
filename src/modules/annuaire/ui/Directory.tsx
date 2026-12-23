@@ -156,6 +156,10 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
             <MicButton />
           </div>
         </label>
+        {/* Mobile : carte et filtres côte à côte, juste sous la recherche ; « Proposer une adresse » ferme la liste. */}
+        <button type="button" className="map-open" onClick={() => setMapOpen(true)}>
+          <Icon name="pin" /> {t('Carte', 'Map', 'الخريطة')}
+        </button>
         {/* Mobile : les filtres se replient derrière un bouton pour montrer les résultats tout de suite. */}
         <button type="button" className="filter-toggle" aria-expanded={showFilters} aria-controls="directory-filters" onClick={() => setShowFilters((v) => !v)}>
           <Icon name="list" /> {showFilters ? t('Masquer les filtres', 'Hide filters', 'إخفاء الفلاتر') : t('Filtres', 'Filters', 'الفلاتر')}
@@ -253,14 +257,8 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
           </select>
         </label>
         </div>
-        <Link className="button primary wide" href="/proposer">
-          {t('Proposer une adresse', 'Suggest a place', 'اقترح عنوانًا')}
-        </Link>
       </div>
       <div className="directory-results">
-        <button type="button" className="map-open" onClick={() => setMapOpen(true)}>
-          <Icon name="pin" /> {t('Voir sur la carte', 'View map', 'عرض الخريطة')}
-        </button>
         {failed && <p role="alert">{t('Recherche interrompue. Les résultats peuvent être incomplets.', 'Search interrupted. Results may be incomplete.', 'توقف البحث. قد تكون النتائج غير مكتملة.')}</p>}
         <div className="results-toolbar">
           <div>
@@ -299,7 +297,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
         <div className="place-list">
           {results.length ? (
             results.slice(0, shown).map((p) => (
-              <PlaceRow key={p.slug} p={{ ...p, category: categoryLabel(p.category, lang), sectorTitle: lockSector ? null : sectorTitle(p.sectorTitle, lang) }} />
+              <PlaceRow key={p.slug} p={p} />
             ))
           ) : (
             <div className="empty-state">
@@ -335,6 +333,9 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
               {t('Voir plus d’adresses', 'Show more places', 'عرض المزيد من العناوين')}
             </button>
           )}
+          <Link className="dd-all place-suggest" href="/proposer" prefetch={false}>
+            {t('Une adresse manque ? Proposez-la', 'Missing a place? Suggest it', 'عنوان ناقص؟ اقترحه')} <span aria-hidden="true">›</span>
+          </Link>
         </div>
       </div>
       <div className={`map-panel${mapOpen ? ' is-open' : ''}`} aria-label={t('Carte des adresses', 'Map of places', 'خريطة العناوين')}>

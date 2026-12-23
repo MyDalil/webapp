@@ -189,7 +189,7 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
 }
 
 // Listes mises en cache (4 déc. 2026, gardé à la restauration du 5 déc.) : la base n’est lue qu’une fois par heure (lieux) ou toutes les 5 min (créneaux), pas à chaque visite.
-const cachedHealthPlaces = unstable_cache(healthPlaces, ['sante-lieux-v4'], { revalidate: 3600, tags: ['places'] })
+const cachedHealthPlaces = unstable_cache(healthPlaces, ['sante-lieux-v4', 'lignes-2'], { revalidate: 3600, tags: ['places'] })
 const cachedPractitioners = unstable_cache((q: Parameters<typeof searchPractitioners>[0]) => searchPractitioners(q), ['sante-praticiens-v2'], { revalidate: 300, tags: ['practitioners'] })
 
 export default withSectionGate(Practitioners, () => '/praticiens')
