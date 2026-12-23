@@ -15,6 +15,7 @@ describe('correction parlée', () => {
     ['ophtalmo à Sétif machi Saïda', 'ophtalmo à Sétif'],
     ['tbib f saida lala f stif', 'tbib f stif'],
     ['طبيب فسعيدة لالا فسطيف', 'طبيب فسطيف'],
+    ['طبيب في سعيدة لا لا في سطيف', 'طبيب في سطيف'],
     ['صيدلية في سعيدة ماشي سعيدة في سطيف', 'صيدلية في سطيف'],
     ['doctor in Oran sorry in Algiers', 'doctor in Algiers'],
   ])('%s → %s', (dit, voulu) => expect(corrigeDictee(dit).texte).toBe(voulu))

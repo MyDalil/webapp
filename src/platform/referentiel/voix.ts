@@ -37,7 +37,7 @@ export function villeEntendue(phrase: string): VilleEntendue | null {
 const FAIBLE = new Set(['non', 'no', 'لا', 'plutot', 'لالا', 'lala', 'lalla'])
 /** « machi Saïda », « pas Saïda » : la ville nommée juste après est celle qu’il faut retirer. */
 const PAS = new Set(['pas', 'not', 'machi', 'ماشي', 'مشي', 'مش'])
-const FORTS = ['non non', 'euh non', 'pardon', 'je veux dire', 'je voulais dire', 'en fait', 'i mean', 'sorry', 'actually', 'قصدي', 'نقصد', 'سمحلي', 'اسمحلي', 'سمحيلي', 'غلطت', 'smahli', 'smahli non', 'smahli lala', 'samhili', 'neqsed', 'nqsed', 'ghlatt', 'ghlett'].map((x) => x.split(' ').map((y) => placeWords(y).join('') || plat(y)))
+const FORTS = ['non non', 'لا لا', 'la la', 'euh non', 'pardon', 'je veux dire', 'je voulais dire', 'en fait', 'i mean', 'sorry', 'actually', 'قصدي', 'نقصد', 'سمحلي', 'اسمحلي', 'سمحيلي', 'غلطت', 'smahli', 'smahli non', 'smahli lala', 'samhili', 'neqsed', 'nqsed', 'ghlatt', 'ghlett'].map((x) => x.split(' ').map((y) => placeWords(y).join('') || plat(y)))
 
 /**
  * Correction parlée : « ophtalmo à Saïda, non, à Sétif » → « ophtalmo à Sétif ». La correction remplace, elle ne s’ajoute pas.

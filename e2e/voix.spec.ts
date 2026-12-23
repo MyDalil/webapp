@@ -4,13 +4,18 @@ import { expect, test, type Page } from '@playwright/test'
 async function open(page: Page, path = '/') {
   await page.addInitScript(() => {
     class Fake {
+      lang = ''
       onresult: ((e: unknown) => void) | null = null
       onend: (() => void) | null = null
       start() {
+        Object.assign(window, { langueMicro: this.lang })
         ;(window as unknown as { dire: (t: string) => void }).dire = (t) => this.onresult?.({ resultIndex: 0, results: [{ isFinal: false, 0: { transcript: t } }] })
       }
       stop() {
         setTimeout(() => this.onend?.(), 20)
+      }
+      abort() {
+        this.stop()
       }
     }
     Object.assign(window, { SpeechRecognition: Fake, webkitSpeechRecognition: Fake })
@@ -64,6 +69,25 @@ test('voix : page arabe, ville et boutons en arabe', async ({ page }) => {
   await page.locator('.xp-hero .search-mic').click()
   await expect(page.locator('.voice-actions .is-yes')).toHaveText('نعم')
 })
+
+for (const [path, own] of [['/', 'Français'], ['/en', 'English'], ['/ar', 'Français']])
+  test(`voix : darija au choix sur ${path}, gardée ensuite`, async ({ page }) => {
+    await open(page, path)
+    const micro = () => page.evaluate(() => (window as unknown as { langueMicro: string }).langueMicro)
+    const langs = page.locator('.voice-langs')
+    await expect(langs.getByRole('button', { name: own })).toBeVisible()
+    if (path !== '/ar') await langs.getByRole('button', { name: 'Darija' }).click()
+    await expect.poll(micro).toBe('ar-DZ')
+    await say(page, 'وين كاين طبيب السنان في سعيدة لا لا في سطيف')
+    await expect(page.locator('.voice-city')).toHaveText('سطيف')
+    await page.locator('.xp-hero .search-mic').click()
+    await page.locator('.voice-actions .is-yes').click()
+    await expect(page).toHaveURL(/\/recherche\?q=/)
+    if (path === '/ar') return
+    await page.goto(path)
+    await page.locator('.xp-hero .search-mic').click()
+    await expect(langs.getByRole('button', { name: 'Darija' })).toHaveAttribute('aria-pressed', 'true')
+  })
 
 test('recherche en darija', async ({ request }) => {
   const r = await request.get('/api/recherche?q=' + encodeURIComponent('win kayen tbib snan f wahran'))

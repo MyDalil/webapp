@@ -2,6 +2,11 @@
 .voice-panel { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; padding: 16px; border-radius: 16px; background: #fff; color: #14201b; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .45); text-align: start; scroll-margin: calc(var(--header, 75px) + 80px) 0 16px; }
 .xp-hero:has(.voice-panel) { overflow: visible; z-index: 5; }
 .voice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 18px; color: #4b5a53; font-size: 13px; font-weight: 500; }
+.voice-title { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.voice-langs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: #eef2f0; }
+.voice-langs button { position: relative; min-height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: #4b5a53; font: inherit; font-weight: 600; cursor: pointer; }
+.voice-langs button::after { content: ''; position: absolute; inset: -8px 0; }
+.voice-langs button[aria-pressed="true"] { background: #fff; color: #07603a; box-shadow: 0 1px 3px rgba(0, 0, 0, .16); }
 .voice-wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
 .voice-wave i { width: 3px; height: 100%; border-radius: 3px; background: #0a7a46; animation: dalil-wave 1s ease-in-out infinite; }
 .voice-wave i:nth-child(2) { animation-delay: .15s; }
@@ -10,7 +15,7 @@
 .voice-wave i:nth-child(5) { animation-delay: .6s; }
 .voice-wave i:nth-child(6) { animation-delay: .75s; }
 .voice-panel .voice-text { max-width: none; min-height: 32px; margin: 10px 0 0; color: #14201b; font-size: 20px; line-height: 1.6; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.voice-caret { display: inline-block; width: 2px; height: 20px; margin-inline-start: 3px; vertical-align: -3px; background: #0a7a46; animation: voice-blink 1s steps(2, start) infinite; }
+.voice-caret { display: inline-block; width: 2px; height: 20px; margin-inline: 3px -5px; vertical-align: -3px; background: #0a7a46; animation: voice-blink 1s steps(2, start) infinite; }
 .voice-city { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid #9fdcbb; border-radius: 999px; background: #eefaf3; color: #07603a; font: inherit; line-height: 1.2; cursor: pointer; }
 /* Zone d’appui de 44 px, sans agrandir la pastille. */
 .voice-city::after { content: ''; position: absolute; inset: -6px 0; }
@@ -36,6 +41,9 @@ html[data-theme="dark"] .voice-panel { background: #14201b; color: #e7efe9; }
 html[data-theme="dark"] .voice-panel .voice-text { color: #e7efe9; }
 html[data-theme="dark"] :is(.voice-top, .voice-panel .voice-note, .voice-note s) { color: #a7b8ae; }
 html[data-theme="dark"] :is(.voice-city, .voice-cities .is-all-button) { border-color: rgba(111, 224, 162, .4); background: rgba(62, 207, 127, .14); color: #6fe0a2; }
+html[data-theme="dark"] .voice-langs { background: rgba(255, 255, 255, .08); }
+html[data-theme="dark"] .voice-langs button { color: #a7b8ae; }
+html[data-theme="dark"] .voice-langs button[aria-pressed="true"] { background: rgba(62, 207, 127, .2); color: #6fe0a2; }
 html[data-theme="dark"] .voice-note button { color: #6fe0a2; }
 html[data-theme="dark"] :is(.voice-cities button:not(.is-all-button), .voice-actions button:not(.is-yes)) { border-color: rgba(255, 255, 255, .16); background: transparent; color: #e7efe9; }
 /* Panneau ouvert : les boutons flottants ne couvrent jamais ses boutons. */
