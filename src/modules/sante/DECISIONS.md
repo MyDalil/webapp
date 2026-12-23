@@ -9,6 +9,13 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - 2026-10-16 — publication d’un praticien seulement après vérification de l’identité et du droit d’exercer — santé = données et responsabilité sensibles.
 - 2026-10-16 — pas de rétro-ingénierie de services tiers : WebRTC et logiciels open source suffisent, sans risque juridique.
 
+## 23 déc. 2026 — Mise en règle (demande de Rad)
+- Praticien publié seulement avec identité **et** diplôme ou inscription à l’ordre vérifiés (`guardRight`), quel que soit l’auteur (équipe, bot, IA). Démonstration exceptée.
+- Rendez-vous pour un proche : accord du proche, ou du représentant légal s’il est mineur ; date gardée (`procheConsentAt`), contrôlée par le serveur.
+- Rendez-vous effacés 12 mois après leur date (tâche du dimanche `rendez-vous-anciens`).
+- Aucune place payante ni mention « Partenaire » pour la santé et le droit (`platform/referentiel/conformite.ts`). Un abonnement paie un outil (agenda, photos), jamais un rang.
+- Visio : reste éteinte tant que les textes d’application de la télémédecine ne sont pas confirmés.
+
 ## 2026-10-26 — Jamais de faux praticien en production (décision de Rad)
 - **Décision** : aucun praticien d’exemple. Sans praticien réservable, la recherche montre de vrais établissements de santé de l’annuaire (wilaya choisie d’abord, statut « à vérifier » affiché).
 - **Raison** : une personne réelle ne doit jamais pouvoir réserver chez un médecin qui n’existe pas.

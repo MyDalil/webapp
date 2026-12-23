@@ -2,6 +2,7 @@ import 'server-only'
 import type { Where } from 'payload'
 import { unstable_cache } from 'next/cache'
 import { payload as getPayload } from '@/platform/http'
+import { adForbidden } from '@/platform/referentiel/conformite'
 import { SPONSORSHIPS_TAG, refreshSponsorships } from './refresh'
 import { SEARCH_TYPE_TARGET, SPONSORED_MAX, eligibleSponsorships, liftSponsored, selectSponsored, type Sponsored, type SponsorTarget, type Sponsorship } from './sponsoringCore'
 
@@ -42,10 +43,10 @@ export async function activeSponsorships(opts: { collection?: SponsorTarget; wil
  * Pour la recherche, les actions et le MCP (lot B) : sépare les résultats sponsorisés (≤ 2, marqués `sponsored: true`)
  * des autres, dont l’ordre de confiance reste intact. `hits` : résultats de l’index (`type` + `id`).
  */
-export async function sponsoredFor<T extends { type: string; id: string | number }>(hits: T[], opts: { wilaya?: string | number | null } = {}): Promise<{ sponsored: Sponsored<T>[]; rest: T[] }> {
+export async function sponsoredFor<T extends { type: string; id: string | number; subtitle?: string | null }>(hits: T[], opts: { wilaya?: string | number | null } = {}): Promise<{ sponsored: Sponsored<T>[]; rest: T[] }> {
   if (!hits.length) return { sponsored: [], rest: hits }
   const running = eligibleSponsorships(await loadActiveSponsorships(), { wilaya: opts.wilaya })
-  return liftSponsored(hits, running, (h) => (SEARCH_TYPE_TARGET[h.type] ? { collection: SEARCH_TYPE_TARGET[h.type], id: String(h.id) } : null))
+  return liftSponsored(hits, running, (h) => (SEARCH_TYPE_TARGET[h.type] && !adForbidden(SEARCH_TYPE_TARGET[h.type], h.subtitle?.split(' · ')[0]) ? { collection: SEARCH_TYPE_TARGET[h.type], id: String(h.id) } : null))
 }
 
 export type SponsoredItem = { collection: SponsorTarget; id: string; title: string; subtitle: string | null; url: string; sponsored: true; sponsorKind: Sponsorship['kind'] }
@@ -72,6 +73,8 @@ function present(collection: SponsorTarget, d: Record<string, unknown>): { title
  * `where` restreint au sujet de la liste (catégorie, spécialité…) : une fiche hors sujet n’est jamais montrée.
  */
 export async function sponsoredItems(collection: SponsorTarget, opts: { wilaya?: string | number | null; where?: Where; max?: number } = {}): Promise<SponsoredItem[]> {
+  // Santé et droit : aucune visibilité payante (`referentiel/conformite.ts`).
+  if (adForbidden(collection)) return []
   // Toutes les sponsorisations éligibles, dans l’ordre : une fiche non publiée ou hors sujet laisse sa place à la suivante.
   const candidates = eligibleSponsorships(await loadActiveSponsorships(), { collection, wilaya: opts.wilaya }).slice(0, 20)
   if (!candidates.length) return []
@@ -84,7 +87,7 @@ export async function sponsoredItems(collection: SponsorTarget, opts: { wilaya?:
     const out: SponsoredItem[] = []
     for (const s of candidates) {
       const d = by.get(String(s.targetId))
-      const view = d ? present(collection, d) : null
+      const view = d && !adForbidden(collection, d.category) ? present(collection, d) : null
       if (!view || out.some((o) => o.id === String(s.targetId))) continue
       out.push({ collection, id: String(s.targetId), ...view, sponsored: true, sponsorKind: s.kind })
       if (out.length >= Math.min(SPONSORED_MAX, opts.max ?? SPONSORED_MAX)) break

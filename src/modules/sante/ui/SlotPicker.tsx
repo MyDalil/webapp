@@ -6,6 +6,7 @@ import Link from '@/platform/ui/Link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLangRouter } from '@/platform/ui/lang'
+import { HOSTED_ABROAD } from '@/platform/referentiel/conformite'
 import { SmartText } from '@/platform/ui/SmartText'
 import { Tile, Pic, TONES } from '@/platform/ui/Tile'
 
@@ -37,12 +38,13 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
   const [days, setDays] = useState<Day[] | null>(null)
   const [expanded, setExpanded] = useState(false)
   const [picked, setPicked] = useState<string | null>(params.get('start'))
-  const [member, setMember] = useState<{ firstName: string; verified: boolean; proches?: string[] } | null | undefined>(undefined)
+  const [member, setMember] = useState<{ firstName: string; verified: boolean; proches?: string[]; mineurs?: string[] } | null | undefined>(undefined)
   // Motif choisi avant le créneau (sa durée fixe celle du rendez-vous) ; « Pour » : moi ou un proche.
   const [motif, setMotif] = useState<string>(motifs.length === 1 ? motifs[0].name : (motifs.find((m) => m.name === params.get('motif'))?.name ?? ''))
   const [pour, setPour] = useState('')
   const [reason, setReason] = useState('')
   const [consent, setConsent] = useState(false)
+  const [accordProche, setAccordProche] = useState(false)
   const [state, setState] = useState<{ busy?: boolean; error?: string; done?: boolean; id?: number }>({})
 
   const load = useCallback(async () => {
@@ -77,7 +79,7 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
   const confirm = async () => {
     if (!picked) return
     setState({ busy: true })
-    const r = await fetch('/api/rdv', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praticien: slug, start: picked, mode, reason, consent, replaces, motif: motif || undefined, pour: pour || undefined }) })
+    const r = await fetch('/api/rdv', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praticien: slug, start: picked, mode, reason, consent, replaces, motif: motif || undefined, pour: pour || undefined, accordProche }) })
     const d = await r.json().catch(() => ({}))
     if (!r.ok) {
       setState({ error: d.error ?? 'Réservation impossible.' })
@@ -157,7 +159,7 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
           {!!member?.proches?.length && (
             <div className="booking-modes" role="radiogroup" aria-label={tx('Pour')}>
               {['', ...member.proches].map((p) => (
-                <button key={p || 'moi'} type="button" role="radio" aria-checked={pour === p} onClick={() => setPour(p)}>
+                <button key={p || 'moi'} type="button" role="radio" aria-checked={pour === p} onClick={() => { setPour(p); setAccordProche(false) }}>
                   {p || tx('Moi')}
                 </button>
               ))}
@@ -172,14 +174,20 @@ export function SlotPicker({ slug, name, modes, visioSoon, cancelNoticeHours, mo
               <small>{tx('N’indiquez pas d’informations médicales détaillées.')}</small>
             </label>
           )}
+          {pour && (
+            <label className="auth-check">
+              <input type="checkbox" checked={accordProche} onChange={(e) => setAccordProche(e.target.checked)} />
+              <span>{member?.mineurs?.includes(pour) ? tx('Je suis le parent ou le représentant légal de {name}.', { name: pour }) : tx('{name} est d’accord pour que je prenne ce rendez-vous.', { name: pour })}</span>
+            </label>
+          )}
           <label className="auth-check">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
-              {tx('J’accepte que mes nom, téléphone, email et motif soient transmis à')}{' '}{name}{' '}{tx('pour ce rendez-vous (')}<Link href="/confidentialite">{tx('confidentialité')}</Link>).
+              {tx('J’accepte que mes nom, téléphone, email et motif soient transmis à')}{' '}{name}{' '}{HOSTED_ABROAD ? tx('pour ce rendez-vous, et hébergés en Allemagne (') : tx('pour ce rendez-vous (')}<Link href="/confidentialite">{tx('confidentialité')}</Link>).
             </span>
           </label>
           {state.error && <p className="auth-msg error" role="alert">{state.error}</p>}
-          <button className="button primary booking-submit" disabled={!consent || state.busy || !member?.verified} onClick={confirm}>
+          <button className="button primary booking-submit" disabled={!consent || (!!pour && !accordProche) || state.busy || !member?.verified} onClick={confirm}>
             {state.busy ? tx('Réservation…') : replaces ? tx('Confirmer le déplacement') : tx('Confirmer le rendez-vous')}
           </button>
           <p className="booking-note">{tx('Annulation gratuite en ligne jusqu’à')}{' '}{cancelNoticeHours}{' '}{tx('h avant.')}</p>

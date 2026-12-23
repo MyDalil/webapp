@@ -10,6 +10,7 @@ import { specialtyLabel } from './specialties'
 import { siteSecret } from '@/platform/security/siteSecret'
 import { agendaLinks, icsCalendar, validAgendaToken, type CalEvent } from './calendar'
 import { SITE } from '@/platform/mail'
+import { APPOINTMENT_RETENTION_MONTHS, isMinor, retentionLimit } from '@/platform/referentiel/conformite'
 import { localize } from '@/platform/i18n/content'
 import { attendanceOpen, type Attendance } from './attendance'
 
@@ -135,7 +136,7 @@ export async function searchPractitioners(q: { specialty?: string; wilaya?: stri
 export const toCard = (p: Practitioner) => card(p, null)
 
 /** Réserver (ou déplacer, si `replaces` est fourni) un créneau. */
-export async function book(input: { slug: string; start: string; mode: Mode; reason?: string; consent: boolean; replaces?: number; motif?: string; forName?: string }): Promise<{ id: number } | BookingError> {
+export async function book(input: { slug: string; start: string; mode: Mode; reason?: string; consent: boolean; replaces?: number; motif?: string; forName?: string; procheConsent?: boolean }): Promise<{ id: number } | BookingError> {
   const member = await currentMember()
   if (!member) return fail('Connectez-vous pour réserver.', 401)
   if (!member._verified) return fail('Confirmez d’abord votre adresse email (lien reçu à l’inscription).', 403)
@@ -150,7 +151,10 @@ export async function book(input: { slug: string; start: string; mode: Mode; rea
   if ((practitioner.motifs ?? []).length && !motif) return fail('Choisissez le motif de consultation.')
   // « Pour » : le titulaire du compte (vide) ou l’un de ses proches.
   const forName = (input.forName ?? '').trim()
-  if (forName && !espaceOf(member as { space?: unknown }).proches.some((x) => x.firstName === forName)) return fail('Proche introuvable.')
+  const proche = forName ? espaceOf(member as { space?: unknown }).proches.find((x) => x.firstName === forName) : undefined
+  if (forName && !proche) return fail('Proche introuvable.')
+  // Données de santé d’un proche : son accord, ou celui de son représentant légal s’il est mineur (loi 18-07, art. 8).
+  if (proche && !input.procheConsent) return fail(isMinor(proche.birthDate) ? 'Confirmez que vous êtes le parent ou le représentant légal de cet enfant.' : 'Confirmez que votre proche est d’accord.')
   const minutes = motif?.minutes ?? practitioner.slotMinutes ?? 30
   const p = await getPayload()
   const taken = await takenStarts(p, practitioner.id, new Date(start.getTime() - 864e5), new Date(start.getTime() + 864e5))
@@ -178,6 +182,7 @@ export async function book(input: { slug: string; start: string; mode: Mode; rea
         motif: motif?.name,
         forName: forName || undefined,
         consentAt: new Date().toISOString(),
+        procheConsentAt: proche ? new Date().toISOString() : undefined,
         slotKey: `${practitioner.id}:${start.toISOString()}`,
       },
     })
@@ -273,6 +278,16 @@ export async function purgeDemoAppointments() {
   const { docs } = await p.find({ collection: 'practitioners', where: { demo: { equals: true } }, depth: 0, limit: 50, overrideAccess: true, select: { demo: true } })
   if (!docs.length) return { deleted: 0 }
   const res = await p.delete({ collection: 'appointments', overrideAccess: true, where: { and: [{ practitioner: { in: docs.map((d) => d.id) } }, { end: { less_than: new Date().toISOString() } }] } })
+  return { deleted: res.docs?.length ?? 0 }
+}
+
+/**
+ * Conservation (page Confidentialité) : un rendez-vous de santé est effacé 12 mois après sa date, annulé ou non.
+ * Tâche du dimanche. Définitif : ni corbeille, ni version ; la sauvegarde le garde jusqu’à sa propre expiration.
+ */
+export async function purgeOldAppointments() {
+  const p = await getPayload()
+  const res = await p.delete({ collection: 'appointments', overrideAccess: true, where: { end: { less_than: retentionLimit(APPOINTMENT_RETENTION_MONTHS).toISOString() } } })
   return { deleted: res.docs?.length ?? 0 }
 }
 

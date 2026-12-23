@@ -635,6 +635,7 @@ export interface Member {
    */
   gender?: ('femme' | 'homme') | null;
   termsAcceptedAt: string;
+  hostingAcceptedAt?: string | null;
   /**
    * Profil, favoris, listes, préparation et parcours du membre.
    */
@@ -1119,6 +1120,7 @@ export interface Appointment {
    */
   videoUrl?: string | null;
   consentAt: string;
+  procheConsentAt?: string | null;
   reminderSentAt?: string | null;
   slotKey?: string | null;
   updatedAt: string;
@@ -1742,6 +1744,11 @@ export interface Classified {
   status: 'pending' | 'published' | 'rejected' | 'expired' | 'closed';
   reports?: number | null;
   example?: boolean | null;
+  /**
+   * Emploi : poste signalé à l’ANEM. Vacances : location déclarée à la commune. Immobilier pro : agrément.
+   */
+  legalDeclaredAt?: string | null;
+  legalNumber?: string | null;
   rejectionReason?: string | null;
   moderatedBy?: string | null;
   moderatedAt?: string | null;
@@ -3355,6 +3362,7 @@ export interface AppointmentsSelect<T extends boolean = true> {
   cancelReason?: T;
   videoUrl?: T;
   consentAt?: T;
+  procheConsentAt?: T;
   reminderSentAt?: T;
   slotKey?: T;
   updatedAt?: T;
@@ -3553,6 +3561,8 @@ export interface ClassifiedsSelect<T extends boolean = true> {
   status?: T;
   reports?: T;
   example?: T;
+  legalDeclaredAt?: T;
+  legalNumber?: T;
   rejectionReason?: T;
   moderatedBy?: T;
   moderatedAt?: T;
@@ -3903,6 +3913,7 @@ export interface MembersSelect<T extends boolean = true> {
   kind?: T;
   gender?: T;
   termsAcceptedAt?: T;
+  hostingAcceptedAt?: T;
   space?: T;
   updatedAt?: T;
   createdAt?: T;

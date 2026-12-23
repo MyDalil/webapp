@@ -82,6 +82,7 @@ export const Members: CollectionConfig = {
       ],
     },
     { name: 'termsAcceptedAt', type: 'date', label: 'Conditions acceptées le', required: true, admin: { readOnly: true } },
+    { name: 'hostingAcceptedAt', type: 'date', label: 'Hébergement hors d’Algérie accepté le', admin: { readOnly: true } },
     {
       // Profil (ville, intérêts), favoris, listes, préparation, parcours, demandes : écrit seulement par le serveur.
       name: 'space',

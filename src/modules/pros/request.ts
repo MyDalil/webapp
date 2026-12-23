@@ -2,6 +2,7 @@ import 'server-only'
 import type { Member } from '@/payload-types'
 import { payload as getPayload } from '@/platform/http'
 import { notifyStaff } from '@/platform/telegram/notify'
+import { AD_FORBIDDEN, adForbidden } from '@/platform/referentiel/conformite'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { SPONSOR_KINDS, SPONSOR_KIND_LABEL, SPONSOR_TARGETS, requestedPeriod, type SponsorKind, type SponsorTarget } from './sponsoringCore'
 
@@ -22,6 +23,7 @@ export async function requestSponsorship(member: Member, body: Record<string, un
   const kind = String(body.kind ?? '') as SponsorKind
   if (!SPONSOR_TARGETS.includes(collection)) return { error: 'Type de fiche inconnu.', status: 400 }
   if (!SPONSOR_KINDS.includes(kind)) return { error: 'Type de mise en avant inconnu.', status: 400 }
+  if (adForbidden(collection)) return { error: AD_FORBIDDEN, status: 403 }
   const ownerField = OWNER_FIELD[collection]
   // Adresses de l’annuaire : pas encore de propriétaire (revendication à venir) — refus explicite.
   if (!ownerField) return { error: 'Revendiquez d’abord cette adresse auprès de l’équipe DALIL.', status: 403 }

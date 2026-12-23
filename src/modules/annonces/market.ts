@@ -193,7 +193,7 @@ const communeOk = (id: string, wilaya: string) => communeOf(id)?.wilaya === Numb
 /** Dépôt : compte confirmé, limite d’annonces en cours, photos contrôlées. L’annonce attend le contrôle de l’équipe. */
 export async function createClassified(member: Member, raw: Record<string, unknown>, files: Buffer[]) {
   if (!member._verified) return fail('Confirmez d’abord votre adresse email (lien reçu à l’inscription).', 403)
-  const input = parseClassified(raw, communeOk)
+  const input = parseClassified(raw, communeOk, member.kind === 'pro')
   if ('error' in input) return fail(input.error)
   if (files.length > RULES.maxPhotos) return fail(`${RULES.maxPhotos} photos maximum.`)
   const p = await getPayload()
@@ -224,7 +224,7 @@ export async function updateClassified(member: Member, id: number, raw: Record<s
   if ('error' in o) return o
   const { p, c } = o
   if (c.status === 'closed') return fail('Annonce retirée : déposez-en une nouvelle.', 409)
-  const input = parseClassified(raw, communeOk)
+  const input = parseClassified(raw, communeOk, member.kind === 'pro')
   if ('error' in input) return fail(input.error)
   const kept = ((c.photos ?? []) as number[]).map(idOf).filter((x) => keep.includes(x))
   if (kept.length + files.length > RULES.maxPhotos) return fail(`${RULES.maxPhotos} photos maximum.`)

@@ -26,8 +26,21 @@ describe('parseClassified', () => {
     expect('error' in free ? null : free.price).toBe(0)
   })
   it('accepte une offre d’emploi sans salaire', () => {
-    const r = parseClassified({ title: 'Vendeur en boutique', category: 'emploi', subcategory: 'offre', description: 'Boutique de vêtements cherche vendeur, expérience souhaitée.', wilaya: '31', contract: 'cdi' }, ok)
+    const r = parseClassified({ title: 'Vendeur en boutique', category: 'emploi', subcategory: 'offre', description: 'Boutique de vêtements cherche vendeur, expérience souhaitée.', wilaya: '31', contract: 'cdi', legalDeclared: 'on' }, ok)
     expect('error' in r).toBe(false)
+  })
+  it('emploi, vacances, agence : la déclaration de l’annonceur est exigée et datée', () => {
+    const job = { title: 'Vendeur en boutique', category: 'emploi', subcategory: 'offre', description: 'Boutique de vêtements cherche vendeur, expérience souhaitée.', wilaya: '31' }
+    expect(parseClassified(job, ok)).toHaveProperty('error')
+    expect(parseClassified({ ...job, legalDeclared: 'on' }, ok)).toHaveProperty('legalDeclaredAt', expect.any(String))
+    expect(parseClassified({ ...base, deal: 'location-vacances' }, ok)).toHaveProperty('error')
+    expect(parseClassified({ ...base, legalDeclared: 'on' }, ok, true)).toEqual({ error: 'Indiquez votre numéro d’agrément.' })
+    expect(parseClassified({ ...base, legalDeclared: 'on', legalNumber: '16/123' }, ok, true)).toHaveProperty('legalNumber', '16/123')
+    // Un particulier ne transmet jamais de numéro d’agrément.
+    expect(parseClassified({ ...base, legalNumber: 'x' }, ok)).toMatchObject({ legalNumber: null, legalDeclaredAt: null })
+  })
+  it('refuse un objet interdit à la vente en ligne', () => {
+    expect(parseClassified({ title: 'Cartouche de cigarettes', category: 'objets', subcategory: 'autres', description: 'Dix paquets neufs, remise en main propre.', price: '5000', wilaya: '16' }, ok)).toHaveProperty('error', expect.stringContaining('tabac'))
   })
   it('ignore les caractéristiques d’une autre catégorie', () => {
     const r = parseClassified({ ...base, brand: 'Renault' }, ok)

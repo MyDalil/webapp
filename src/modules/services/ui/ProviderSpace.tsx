@@ -391,6 +391,7 @@ function CreateForm({ wilayas, onSubmit }: { wilayas: Wilaya[]; onSubmit: (b: un
         <SmartText multiline sentence name="bio" maxLength={1500} rows={4} placeholder={tx('Votre expérience, votre façon de travailler, votre matériel…')} />
       </label>
       <p className="muted-line">{tx('Disponibilités préremplies (samedi–mercredi, 9 h–13 h et 14 h–18 h) : ajustez-les ensuite. Zone : toute la wilaya, à préciser par commune ensuite.')}</p>
+      <p className="muted-line">{tx('Vos ventes et services en Algérie sont soumis à l’impôt. DALIL transmet à l’administration fiscale les informations que la loi lui demande.')}</p>
       <button className="button primary auth-submit">{tx('Envoyer ma fiche pour vérification')}</button>
     </form>
   )
