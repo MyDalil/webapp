@@ -1,7 +1,8 @@
 import { photosField, specialHoursField } from '@/platform/referentiel/horaires'
 import { revalidateLangs } from '@/platform/revalidate'
 import type { CollectionAfterChangeHook } from 'payload'
-import type { Access, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { Access, CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import { APIError } from 'payload'
 import { guardPublication, isAdmin, isAdminField, isStaff, isStaffField } from '@/platform/access'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { DAYS, LANGUAGES, SPECIALTIES } from './specialties'
@@ -16,6 +17,20 @@ const slugify = (s: string) =>
 
 const prepare: CollectionBeforeValidateHook = ({ data }) => {
   if (data && !data.slug && data.name) data.slug = slugify(`${data.name} ${data.city ?? ''}`)
+  return data
+}
+
+/**
+ * Publication impossible sans contrôle du droit d’exercer (loi 18-11, art. 166 : diplôme et inscription à l’ordre) : identité
+ * vérifiée et au moins un diplôme ou une autorisation vérifiés. Même règle pour l’équipe, le bot et les IA. Démonstration exceptée.
+ */
+const guardRight: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const next = { ...originalDoc, ...data }
+  if (next.status !== 'published' || next.demo) return data
+  const missing: string[] = []
+  if (!next.identityVerified) missing.push('identité vérifiée')
+  if (!((next.diplomas ?? []) as { verified?: boolean }[]).some((d) => d?.verified)) missing.push('diplôme ou inscription à l’ordre vérifié')
+  if (missing.length) throw new APIError(`Publication impossible : ${missing.join(', ')}.`, 400, null, true)
   return data
 }
 
@@ -34,7 +49,7 @@ export const Practitioners: CollectionConfig = {
   labels: { singular: 'Praticien', plural: 'Praticiens' },
   admin: { group: 'Santé', useAsTitle: 'name', defaultColumns: ['name', 'specialties', 'city', 'status', 'identityVerified'] },
   access: { read: readPublished, create: isStaff, update: isStaff, delete: isAdmin },
-  hooks: { beforeValidate: [prepare], beforeChange: [guardPublication('status')], afterChange: [indexPractitioner, refreshPage, translateOnPublish('status')], afterDelete: [unindexPractitioner] },
+  hooks: { beforeValidate: [prepare], beforeChange: [guardPublication('status'), guardRight], afterChange: [indexPractitioner, refreshPage, translateOnPublish('status')], afterDelete: [unindexPractitioner] },
   fields: [
     {
       type: 'tabs',

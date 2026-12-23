@@ -9,6 +9,13 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 - 2026-10-16 — publication d’un praticien seulement après vérification de l’identité et du droit d’exercer — santé = données et responsabilité sensibles.
 - 2026-10-16 — pas de rétro-ingénierie de services tiers : WebRTC et logiciels open source suffisent, sans risque juridique.
 
+## 23 déc. 2026 — Mise en règle (demande de Rad)
+- Praticien publié seulement avec identité **et** diplôme ou inscription à l’ordre vérifiés (`guardRight`), quel que soit l’auteur (équipe, bot, IA). Démonstration exceptée.
+- Rendez-vous pour un proche : accord du proche, ou du représentant légal s’il est mineur ; date gardée (`procheConsentAt`), contrôlée par le serveur.
+- Rendez-vous effacés 12 mois après leur date (tâche du dimanche `rendez-vous-anciens`).
+- Aucune place payante ni mention « Partenaire » pour la santé et le droit (`platform/referentiel/conformite.ts`). Un abonnement paie un outil (agenda, photos), jamais un rang.
+- Visio : reste éteinte tant que les textes d’application de la télémédecine ne sont pas confirmés.
+
 ## 2026-10-26 — Jamais de faux praticien en production (décision de Rad)
 - **Décision** : aucun praticien d’exemple. Sans praticien réservable, la recherche montre de vrais établissements de santé de l’annuaire (wilaya choisie d’abord, statut « à vérifier » affiché).
 - **Raison** : une personne réelle ne doit jamais pouvoir réserver chez un médecin qui n’existe pas.
@@ -47,3 +54,5 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 ## 12 décembre 2026 — Parcours de lancement
 
 Une adresse de l’annuaire ne vaut pas un créneau. Respecter spécialité, langue et wilaya. Séparer les alternatives et ne pas proposer l’annuaire en visio. Une mention textuelle reste un indice documentaire.
+- 2026-12-23 — fiche praticien : maquette « Docteur Démo » du 10 déc. codée à l’identique (carte en haut, identité posée dessus, rendez-vous en étapes, « En bref » et « Infos pratiques » à pictogrammes pleins, « Autres médecins à … ») — demande de Rad des 19 et 23 déc. Styles : `src/styles/praticien.css`. Erreur à ne pas refaire : une maquette validée le 10 déc. est restée hors du code sans être notée ici ; toute maquette validée s’écrit dans ce journal le jour même, avec ce qui manque.
+- 2026-12-23 — la fiche d’exemple avait été supprimée en production le 7 déc. ; la migration `20261223_190000_docteur_demo` la recrée (Tizi Ouzou, deux motifs). Son adresse reste « Adresse d’exemple » : celle de la maquette est l’adresse d’un vrai cabinet.

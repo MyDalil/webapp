@@ -262,6 +262,12 @@ html[data-theme="dark"] .tb-seg button[aria-pressed="true"] { color: #05140d; }
 .assistant-hits { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
 .assistant-hits button, .assistant-sugg > button { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--text); text-align: start; cursor: pointer; font: inherit; }
 .assistant-hits button:hover, .assistant-sugg > button:hover { border-color: var(--green); }
+.assistant-hits li { display: grid; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.assistant-hits li > button { border: 0; background: none; }
+.assistant-hit-actions { display: flex; gap: 8px; padding: 0 12px 10px; overflow: visible !important; }
+.assistant-hit-actions a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: 650 .84rem Inter, sans-serif; text-decoration: none; }
+.assistant-hit-actions .is-primary { border-color: transparent; background: var(--green); color: #fff; }
+html[data-theme="dark"] .assistant-hit-actions .is-primary { color: #05140d; }
 .assistant-hits small, .assistant-sugg small { color: var(--green); font: 700 .68rem Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 .assistant-hits b, .assistant-sugg b { font: 600 .92rem/1.3 Inter, sans-serif; }
 .assistant-hits span, .assistant-sugg span { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

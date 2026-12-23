@@ -3,6 +3,8 @@
 import { useTx } from '@/platform/ui/text'
 import { useLangRouter } from '@/platform/ui/lang'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { getAccount } from '@/platform/ui/memberHint'
+import { AD_DECLARATION_TEXT, adDeclaration } from '@/platform/referentiel/conformite'
 import { shrinkImage } from '@/platform/ui/shrink'
 import { SmartText } from '@/platform/ui/SmartText'
 import { CATEGORIES, CONDITIONS, CONTRACTS, DEALS, FUELS, GEARBOXES, PRICE_MODES, RULES, category } from '../referentiel'
@@ -27,6 +29,15 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
   const [files, setFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sub, setSub] = useState(String(v.subcategory ?? '').split(':')[1] ?? '')
+  const [deal, setDeal] = useState(String(v.deal ?? ''))
+  const [pro, setPro] = useState(false)
+  useEffect(() => {
+    getAccount()
+      .then((d) => setPro(d.member?.kind === 'pro'))
+      .catch(() => {})
+  }, [])
+  const asked = adDeclaration({ category: cat, sub, deal, pro })
   const picker = useRef<HTMLInputElement>(null)
   const current = category(cat)
   const has = (a: string) => !!current && (current.attrs as readonly string[]).includes(a)
@@ -90,7 +101,7 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
       <div className="auth-row">
         <label>
           {tx('Catégorie')}
-          <select name="category" required value={cat} onChange={(e) => setCat(e.target.value)}>
+          <select name="category" required value={cat} onChange={(e) => { setCat(e.target.value); setSub(''); setDeal('') }}>
             <option value="" disabled>
               {tx('Choisir…')}
             </option>
@@ -104,7 +115,7 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
         {current && (
           <label>
             {tx('Type')}
-            <select key={cat} name="subcategory" required defaultValue={String(v.subcategory ?? '').split(':')[1] ?? ''}>
+            <select key={cat} name="subcategory" required value={sub} onChange={(e) => setSub(e.target.value)}>
               <option value="" disabled>
                 {tx('Choisir…')}
               </option>
@@ -127,7 +138,17 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
         <>
           {has('deal') && (
             <div className="auth-row">
-              {sel('deal', DEALS, 'Transaction', true)}
+              <label>
+                {tx('Transaction')}
+                <select name="deal" required value={deal} onChange={(e) => setDeal(e.target.value)}>
+                  <option value="">{tx('Choisir…')}</option>
+                  {DEALS.map((x) => (
+                    <option key={x.value} value={x.value}>
+                      {tx(x.label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {num('rooms', tx('Pièces (F…)'), { min: 1, max: 20 })}
               {num('surface', tx('Surface (m²)'), { min: 1 })}
             </div>
@@ -243,8 +264,21 @@ export function ClassifiedForm({ wilayas, initial, defaultCategory }: { wilayas:
         <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => addFiles(e.target.files)} />
       </div>
 
+      {asked === 'agrement' && (
+        <label>
+          {tx('Numéro d’agrément')}
+          <input name="legalNumber" required maxLength={40} defaultValue={String(v.legalNumber ?? '')} />
+          <small>{tx('Lu par l’équipe DALIL seulement.')}</small>
+        </label>
+      )}
+      {asked && (
+        <label className="auth-check">
+          <input type="checkbox" name="legalDeclared" required /> <span>{tx(AD_DECLARATION_TEXT[asked])}</span>
+        </label>
+      )}
       {cat === 'emploi' && <p className="booking-note">{tx('Une offre d’emploi ne demande jamais de paiement au candidat. DALIL refuse toute annonce qui le fait.')}</p>}
       <p className="booking-note">{initial ? tx('Après modification, l’annonce repasse au contrôle de l’équipe DALIL avant d’être de nouveau visible.') : tx('L’équipe DALIL contrôle chaque annonce avant publication. Vous recevez le résultat par email.')}</p>
+      {cat !== '' && <p className="booking-note">{tx('Vos ventes et services en Algérie sont soumis à l’impôt. DALIL transmet à l’administration fiscale les informations que la loi lui demande.')}</p>}
       {error && <p className="auth-msg error">{error}</p>}
       <button className="button primary auth-submit" disabled={busy}>
         {busy ? tx('Envoi…') : initial ? tx('Enregistrer et renvoyer au contrôle') : tx('Déposer l’annonce')}

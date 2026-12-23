@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORY_T, SECTOR_T } from '@/platform/i18n'
 import { SITE_CLIENT, SITE_SERVER } from '@/platform/i18n/siteText'
 import { DASH_TEXT } from '@/platform/i18n/tableaux'
+import { METIERS } from './modules/annuaire/appellation'
+import { LABELS } from './modules/recherche/metiers'
 
 /**
  * Pages publiques en anglais et en arabe (22 déc. 2026, demande de Rad) : tout texte écrit dans `tx('…')` ou `<Tx>` a ses deux
@@ -42,6 +44,11 @@ describe('pages publiques traduites', () => {
   it('chaque texte a son anglais et son arabe', () => {
     expect([...client].filter((s) => words(s) && !SITE_CLIENT[s])).toEqual([])
     expect([...server].filter((s) => words(s) && !SITE_CLIENT[s] && !SITE_SERVER[s] && !elsewhere.has(s))).toEqual([])
+  })
+  it('chaque métier des résultats a son anglais et son arabe', () => {
+    // Au singulier, il s’affiche aussi dans les propositions du navigateur.
+    expect(METIERS.filter((s) => !SITE_CLIENT[s])).toEqual([])
+    expect(LABELS.filter((s) => !SITE_CLIENT[s] && !SITE_SERVER[s] && !elsewhere.has(s))).toEqual([])
   })
   it('les variables sont les mêmes et l’arabe est écrit en arabe', () => {
     for (const [fr, [en, ar]] of Object.entries({ ...SITE_CLIENT, ...SITE_SERVER })) {

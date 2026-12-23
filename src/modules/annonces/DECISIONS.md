@@ -1,5 +1,10 @@
 # Annonces — décisions
 
+## 23 déc. 2026 — Mise en règle (demande de Rad)
+- Objets interdits à la vente en ligne refusés au dépôt (mots francs seulement) et signalés à l’équipe.
+- Déclaration exigée : offre d’emploi (poste signalé à l’ANEM), location de vacances (commune), professionnel de l’immobilier (agrément et numéro, lus par l’équipe).
+- Information fiscale affichée au dépôt : loi de finances 2027, plateformes de mise en relation.
+
 ## 2026-10-21 — Création du module (décisions de Rad, détails par défaut de Claude)
 - **Rad** : rubrique Annonces au menu et à l’accueil, catégories immobilier, emploi, véhicules, objets. « Fais au mieux » pour le reste.
 - **Contrôle avant publication** : toute annonce passe par un humain. Raison : arnaques fréquentes (emploi, location), règle « un humain publie ». Réversible si le volume l’exige (publication immédiate puis contrôle).

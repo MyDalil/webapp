@@ -2,23 +2,25 @@ import { serverTx, withLang } from '@/platform/i18n/site'
 import { FicheChat, HistoryBeacon } from '@/modules/membres/ui'
 import { SPECIAL_HOURS_LABEL, specialHoursLines } from '@/platform/referentiel/horaires'
 import { isLang, langPath } from '@/platform/i18n'
-import { dialNumber, shortNumber } from '@/platform/phone'
 import { ACTION_LABELS } from '@/platform/seo/share'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { placeGate } from '@/platform/ui/SectionGate'
-import { categoryPhoto, directionsUrl, factsOf, formatDate, knownCityPhoto, nearbyCards, presentIntro } from '@/modules/annuaire'
+import { attendHoraires, categoryPhoto, contactTitre, factsOf, ficheContact, formatDate, getPlaceCounts, metierDe, nearbyCards, presentIntro, surRendezVous } from '@/modules/annuaire'
+import { directionsUrl } from '@/platform/maps'
+import { categoryLabel } from '@/platform/i18n'
+import { Icon, iconMetier, iconTone } from '@/platform/ui/Icon'
+import { Pic, Tile, TONES } from '@/platform/ui/Tile'
+import { FicheFacts, FicheInfo, FicheNear } from '@/platform/ui/Fiche'
 import { languageLabel } from '@/platform/referentiel/languages'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { categoryPath } from '@/platform/referentiel/slug'
 import { latinCity } from '@/platform/referentiel/communes'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
-import { lazyBg } from '@/platform/ui/lazyBg'
-import { tilePhoto } from '@/platform/referentiel/photos'
 import { SaveButton } from '@/modules/membres/ui'
 import { LeadFormSlot } from '@/modules/pros/ui'
-import { ClaimLink, PlaceActions, PlaceMap } from '@/modules/annuaire/ui'
+import { ClaimLink, ContactCard, PlaceActions, PlaceMap, type ContactLine } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
@@ -62,8 +64,9 @@ const social = (v: string, base: string) => (/^https?:\/\//.test(v) ? v : `${bas
 const meters = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`)
 
 /**
- * Fiche lieu — modèle unique validé par Rad (maquette du 2026-10-26) : galerie à gauche, colonne d’actions à droite,
- * présentation professionnelle, faits connus en pastilles, contribution, à proximité ; provenance discrète en bas.
+ * Fiche lieu — modèle unique du 10 déc. 2026, étendu à toutes les catégories (Rad, 23 déc.) : carte ou vraie photo en haut,
+ * identité posée dessus, action propre à la catégorie (`contact.ts`), « En bref », « Infos pratiques », même métier à proximité,
+ * provenance discrète en bas. Une photo d’illustration ne passe plus pour une photo du lieu : la carte prend sa place.
  */
 async function PlacePage({ params }: Props) {
   const tx = serverTx()
@@ -84,36 +87,33 @@ async function PlacePage({ params }: Props) {
   const sector = SECTORS.find((s) => s.slug === p.sector)
   const intro = presentIntro(p.intro)
   const facts = factsOf(p as never).filter((f) => f.label !== 'Catégorie')
-  const nearby = await nearbyCards(p, 6)
+  const [nearby, contact, counts] = await Promise.all([nearbyCards(p), ficheContact(p.id), getPlaceCounts()])
   // Fond provisoire de la couverture (aperçu flou ThumbHash) : visible le temps du chargement, recouvert par la photo.
   const photos = galleryOf(p).map((ph, k) => (k === 0 ? { ...ph, placeholder: thumbHashDataUrl(ph.thumbhash) } : ph))
-  // Sans photo du lieu : photo d’illustration de la catégorie, sinon de la ville (créditées comme illustration), sinon visuel neutre.
+  // Ni photo du lieu ni position : photo d’illustration de la catégorie, créditée comme telle.
   const catPic = categoryPhoto(p.category, p.name)
-  const cityPic = knownCityPhoto(p.city)
-  const gallery = photos.length
-    ? photos
-    : catPic
-      ? [{ url: catPic.src, alt: p.category, credit: `Photo d’illustration : ${catPic.credit}`, href: null }]
-      : cityPic
-        ? [{ url: cityPic, alt: p.city, credit: `Photo d’illustration : ${p.city}`, href: null }]
-        : []
+  const gallery = photos.length ? photos : !pos && catPic ? [{ url: catPic.src, alt: p.category, credit: `Photo d’illustration : ${catPic.credit}`, href: null }] : []
   // Règle Doctolib (11 déc. 2026) : un établissement inscrit sur DALIL n’affiche plus ses numéros ; les échanges restent dans DALIL (numéros gardés en base).
-  const joined = Boolean(p.owner)
-  const contacts = [
-    !joined && p.phone && dialNumber(p.phone) && { label: shortNumber(p.phone), href: `tel:${dialNumber(p.phone)}`, kind: 'Téléphone' },
-    !joined && p.whatsapp && { label: p.whatsapp, href: `https://wa.me/${p.whatsapp.replace(/\D/g, '')}`, kind: 'WhatsApp' },
-    p.email && { label: p.email, href: `mailto:${p.email}`, kind: 'Email' },
-    p.website && { label: p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), href: link(p.website), kind: 'Site' },
-    p.instagram && { label: 'Instagram', href: social(p.instagram, 'https://instagram.com/'), kind: 'Instagram' },
-    p.facebook && { label: 'Facebook', href: social(p.facebook, 'https://facebook.com/'), kind: 'Facebook' },
-  ].filter(Boolean) as { label: string; href: string; kind: string }[]
+  const joined = contact.inscrit
+  const montre = p.showContacts && !joined
+  const lines = (p.showContacts ? [
+    p.website && { kind: 'web', label: 'Site internet', href: link(p.website), detail: p.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') },
+    p.email && { kind: 'mail', label: 'Email', href: `mailto:${p.email}`, detail: p.email },
+    p.instagram && { kind: 'social', label: 'Instagram', href: social(p.instagram, 'https://instagram.com/') },
+    p.facebook && { kind: 'social', label: 'Facebook', href: social(p.facebook, 'https://facebook.com/') },
+  ] : []).filter(Boolean) as ContactLine[]
+  const reachable = Boolean((montre && (p.phone || p.whatsapp)) || contact.tel || contact.whatsapp || lines.length)
   const statusLine = status === 'verified' || status === 'labelled' ? `Vérifiée par DALIL${updated ? ` le ${updated}` : ''}` : status === 'checking' ? 'Vérification DALIL en cours' : 'À vérifier · visite DALIL à venir'
   // Logo officiel (entreprises, organismes) : à côté du nom, jamais à la place d’une photo.
   const logo = p.logo && typeof p.logo === 'object' ? p.logo : null
   const logoUrl = logo?.sizes?.logo?.url ?? logo?.url ?? null
-  const directions = pos ? directionsUrl(pos) : null
+  const ville = latinCity(p.city)
+  const directions = directionsUrl({ titre: p.name, adresse: p.address, ville, position: exact && pos ? { lat: pos[0], lng: pos[1] } : null })
+  const metier = metierDe(p.category, p.name)
+  const inWilaya = wilaya ? (counts.wilayaCategory[wilaya]?.[p.category] ?? 0) : 0
   const claim = placeClaimLabel(p.sector, p.category)
   const L = asLang(lang)
+  const cat = categoryLabel(p.category, L)
   const url = absoluteUrl(L, `/adresses/${p.slug ?? slug}`)
   const inCategory = sector?.categories.includes(p.category)
   const jsonLd = [
@@ -141,7 +141,7 @@ async function PlacePage({ params }: Props) {
   ]
 
   return (
-    <div className="pl">
+    <div className={`pl dd${pos || gallery.length ? ' has-map' : ''}`}>
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.name} />
       <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
@@ -160,67 +160,152 @@ async function PlacePage({ params }: Props) {
         )}
       </nav>
 
-      <div className="pl-grid">
-        <div className="pl-main">
-          {gallery.length || !pos ? (
-            <PhotoGallery photos={gallery} title={p.name} />
-          ) : (
-            // Ni photo du lieu ni illustration : la carte en couleur prend la place de la photo (Rad, 2026-11-24).
-            <figure className="pg">
-              <div className="pg-main pg-map">
-                <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} />
-              </div>
-              {!exact && <figcaption className="pg-foot pg-map-note">{tx('Position approximative : centre de')}{' '}{p.city}.</figcaption>}
-            </figure>
-          )}
+      {gallery.length > 0 ? (
+        <div className="dd-hero">
+          <PhotoGallery photos={gallery} title={p.name} />
+        </div>
+      ) : pos ? (
+        <div className="dd-map">
+          <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} itineraire={directions} />
+        </div>
+      ) : null}
 
-          {intro && (
-            <section className="pl-section">
-              <h2>{tx('Présentation')}</h2>
-              <p className="pl-text">{intro}</p>
-            </section>
-          )}
-
-          {!!facts.length && (
-            <section className="pl-section">
-              <h2>{tx('En bref')}</h2>
-              <ul className="pl-facts">
-                {facts.map((f) => (
-                  <li key={f.label}>
-                    <span>{tx(f.label)}</span>
-                    <b>{f.value}</b>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className="pl-contribute">
+      <div className="dd-grid">
+        <section className="dd-card dd-id">
+          <div className="dd-who">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="dd-photo is-logo" src={logoUrl} alt="" width={56} height={56} />
+            ) : (
+              <span className="dd-photo is-metier" style={{ ['--ic' as string]: iconTone(iconMetier(metier)) }} aria-hidden="true">
+                <Icon name={iconMetier(metier)} />
+              </span>
+            )}
             <div>
-              <b>{tx('Vous connaissez ce lieu ?')}</b>
-              <p>{tx('Horaires, accès, parking, services : aidez les prochains visiteurs.')}</p>
+              <span className="dd-tag">
+                {cat} · <bdi>{ville}</bdi>
+              </span>
+              <h1>
+                <bdi>{p.name}</bdi>
+              </h1>
+              {(p.nameAr || p.nameEn) && (
+                <span className="dd-alt">
+                  <bdi>{[p.nameEn, p.nameAr].filter(Boolean).join(' · ')}</bdi>
+                </span>
+              )}
             </div>
-            <Link className="button primary" href={`/proposer?fiche=${p.slug ?? slug}`}>
-              {tx('Compléter une information')}
+          </div>
+          {(status === 'verified' || status === 'labelled') && (
+            <p className="dd-status is-verified">
+              <Tile small icon="check" tone="#16a34a" />
+              {statusLine}
+            </p>
+          )}
+          {status === 'checking' && (
+            <p className="dd-status">
+              <Tile small icon="shield" tone="#ca8a04" />
+              {tx('Vérification DALIL en cours')}
+            </p>
+          )}
+          {/* Niveau de preuve (19 déc. 2026, audit Muse) : une fiche revendiquée le dit, distincte d’une fiche importée. */}
+          {joined && status !== 'verified' && status !== 'labelled' && (
+            <p className="dd-status is-verified">
+              <Tile small icon="check" tone="#16a34a" />
+              {tx('Fiche gérée par l’établissement')}
+            </p>
+          )}
+          <div className="pl-actions dd-acts">
+            {directions && (
+              <a className="button primary is-route" href={directions} target="_blank" rel="noreferrer">
+                <Pic name="route" />
+                {ACTION_LABELS.directions[L]}
+              </a>
+            )}
+            <SaveButton itemType="listing" itemKey={p.slug ?? slug} label={p.name} variant="button" />
+            <PlaceActions name={p.name} target={{ collection: 'places', id: p.id }} shareIcon={<Pic name="share" color="#7c3aed" />} />
+          </div>
+          {claim && <ClaimLink label={claim} href={`/revendiquer/places/${slug}`} />}
+        </section>
+
+        <div className="dd-rdv">
+          {reachable && (
+            <ContactCard
+              slug={p.slug ?? slug}
+              name={p.name}
+              title={tx(contactTitre(p.sector, p.category))}
+              note={surRendezVous(p.category) && !joined ? tx('La réservation en ligne n’est pas encore ouverte ici.') : null}
+              phone={montre ? p.phone : null}
+              whatsapp={montre ? p.whatsapp : null}
+              garde={{ tel: contact.tel, whatsapp: contact.whatsapp }}
+              lines={lines}
+              target={{ collection: 'places', id: p.id }}
+            />
+          )}
+          <div className="dd-more">
+            <LeadFormSlot collection="places" id={p.id} category={p.category} />
+            {joined && p.messagingEnabled && <FicheChat id={p.id} name={p.name} />}
+          </div>
+        </div>
+
+        <div className="dd-rest">
+          <FicheFacts
+            title={tx('En bref')}
+            facts={[...facts, ...(p.languages?.length ? [{ label: 'Langues', value: p.languages.map(languageLabel).join(', ') }] : [])]}
+          />
+
+          <section className="dd-card">
+            <h2>{tx('Infos pratiques')}</h2>
+            <dl className="dd-info">
+              <FicheInfo icon="pin" tone="#2563eb" label={tx('Adresse')}>
+                <span><bdi>{p.address || p.place || p.city}</bdi></span>
+                {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
+                {pos && !exact && <small>{tx('Position approximative : centre de')}{' '}{ville}.</small>}
+              </FicheInfo>
+              {(!!p.hours?.length || specialHoursLines(p.specialHours).length > 0 || attendHoraires(p.category)) && (
+                <FicheInfo icon="clock" tone="#ea580c" label={tx('Horaires')}>
+                  {p.hours?.length ? (
+                    p.hours.map((h) => (
+                      <span key={h.id ?? h.days}>
+                        {h.days} · {h.time}
+                      </span>
+                    ))
+                  ) : (
+                    <span>{tx('À vérifier')}</span>
+                  )}
+                  {specialHoursLines(p.specialHours).map((h) => (
+                    <small key={h.label + h.dates}>
+                      {SPECIAL_HOURS_LABEL} : {tx(h.label)}, {h.dates} · {h.time}
+                    </small>
+                  ))}
+                </FicheInfo>
+              )}
+            </dl>
+            {pos && gallery.length > 0 && (
+              <div className="dd-minimap">
+                <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} itineraire={directions} />
+              </div>
+            )}
+            <Link className="dd-all" href={`/proposer?fiche=${p.slug ?? slug}`} prefetch={false}>
+              {tx('Vous connaissez ce lieu ? Complétez la fiche')} <span aria-hidden="true">›</span>
             </Link>
           </section>
 
-          {!!nearby.length && (
-            <section className="pl-section">
-              <h2>{tx('À proximité')}</h2>
-              <ul className="pl-near">
-                {nearby.map((n) => (
-                  <li key={n.slug}>
-                    <Link href={`/adresses/${n.slug}`}>
-                      <i {...lazyBg(tilePhoto(n.photo))} />
-                      <b>{n.name}</b>
-                      <small>
-                        {n.category} · {meters(n.distanceM)}
-                      </small>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <FicheNear
+            title={tx('{categorie} à proximité', { categorie: cat })}
+            items={nearby.map((n, i) => ({
+              href: `/adresses/${n.slug}`,
+              title: n.titre ?? n.name,
+              detail: `${latinCity(n.city)} · ${meters(n.distanceM)}`,
+              tile: <Tile site={iconMetier(n.metier ?? metier)} tone={TONES[i % TONES.length]} />,
+            }))}
+            more={inCategory && inWilaya > nearby.length + 1 && wilaya ? { href: categoryPath(p.sector, p.category, p.wilaya), label: tx('Voir les {n} fiches « {categorie} » de la wilaya', { n: inWilaya, categorie: cat }) } : null}
+          />
+
+          {/* « Restaurant à Oran, dans la wilaya d’Oran. » répète l’identité : seul un vrai texte s’affiche. */}
+          {intro && !/^[^.]{3,60} à [^.]+, dans la wilaya d[^.]+\.$/.test(intro) && (
+            <section className="dd-card">
+              <h2>{tx('Présentation')}</h2>
+              <p className="pl-text">{intro}</p>
             </section>
           )}
 
@@ -254,96 +339,6 @@ async function PlacePage({ params }: Props) {
             <Link href={`/proposer?type=ferme&fiche=${p.slug ?? slug}`}>{tx('Lieu fermé ?')}</Link>
           </footer>
         </div>
-
-        <aside className="pl-side">
-          <div className="pl-card pl-id">
-            <span className="pl-tag">
-              {p.category} · {latinCity(p.city)}
-            </span>
-            <div className="pl-head">
-              {logoUrl && <img className="pl-logo" src={logoUrl} alt="" width={56} height={56} />}
-              <h1>{p.name}</h1>
-            </div>
-            {(p.nameAr || p.nameEn) && <p className="pl-alt">{[p.nameEn, p.nameAr].filter(Boolean).join(' · ')}</p>}
-            {(status === 'verified' || status === 'labelled') && <p className={`pl-status is-${status}`}>{statusLine}</p>}
-            {/* Niveau de preuve (19 déc. 2026, audit Muse) : une fiche revendiquée le dit, distincte d’une fiche importée. */}
-            {joined && status !== 'verified' && status !== 'labelled' && <p className="pl-status is-verified">{tx('Fiche gérée par l’établissement')}</p>}
-            <div className="pl-actions">
-              {directions ? (
-                <a className="button primary" href={directions} target="_blank" rel="noreferrer">
-                  {ACTION_LABELS.directions[L]}
-                </a>
-              ) : (
-                <span />
-              )}
-              <SaveButton itemType="listing" itemKey={p.slug ?? slug} label={p.name} variant="button" />
-              <PlaceActions name={p.name} phone={p.showContacts && !joined ? p.phone : null} whatsapp={p.showContacts && !joined ? p.whatsapp : null} target={{ collection: 'places', id: p.id }} />
-              <LeadFormSlot collection="places" id={p.id} category={p.category} />
-            </div>
-            {claim && <ClaimLink label={claim} href={`/revendiquer/places/${slug}`} />}
-            {joined && p.messagingEnabled && <FicheChat id={p.id} name={p.name} />}
-          </div>
-
-          <div className="pl-card">
-            <h2>{tx('Infos pratiques')}</h2>
-            <dl className="pl-info">
-              <div>
-                <dt>{tx('Adresse')}</dt>
-                <dd>
-                  {p.address || p.place || p.city}
-                  {wilaya && <small>{tx('Wilaya de')}{' '}{wilaya}</small>}
-                </dd>
-              </div>
-              {!!p.hours?.length && (
-                <div>
-                  <dt>{tx('Horaires')}</dt>
-                  <dd>
-                    {p.hours.map((h) => (
-                      <span key={h.id ?? h.days}>
-                        {h.days} · {h.time}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
-              {specialHoursLines(p.specialHours).length > 0 && (
-                <div>
-                  <dt>{SPECIAL_HOURS_LABEL}</dt>
-                  <dd>
-                    {specialHoursLines(p.specialHours).map((h) => (
-                      <span key={h.label + h.dates}>
-                        {tx(h.label)}, {h.dates} · {h.time}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
-              {!!p.languages?.length && (
-                <div>
-                  <dt>{tx('Langues')}</dt>
-                  <dd>{p.languages.map(languageLabel).join(', ')}</dd>
-                </div>
-              )}
-              {p.showContacts &&
-                contacts.map((c) => (
-                  <div key={c.href}>
-                    <dt>{c.kind}</dt>
-                    <dd>
-                      <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-                        {tx(c.label)}
-                      </a>
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-            {pos && gallery.length > 0 && (
-              <div className="pl-map">
-                <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} />
-                {!exact && <small>{tx('Position approximative : centre de')}{' '}{p.city}.</small>}
-              </div>
-            )}
-          </div>
-        </aside>
       </div>
     </div>
   )

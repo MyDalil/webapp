@@ -218,7 +218,7 @@ export function ProEspace({ data, page, sec, picker }: { data: ProData; page: Pr
                   <b className="one">{f.name}</b>
                   <small className="one">{f.meta}</small>
                   <em>
-                    <span style={{ background: f.plan === 'gratuit' ? 'var(--row)' : 'var(--musulmane)', color: f.plan === 'gratuit' ? 'var(--muted)' : '#0b6b3c' }}>{f.plan === 'gratuit' ? t('Gratuit') : t('Partenaire')}</span>
+                    <span style={{ background: f.plan === 'gratuit' ? 'var(--row)' : 'var(--musulmane)', color: f.plan === 'gratuit' ? 'var(--muted)' : '#0b6b3c' }}>{f.plan === 'gratuit' ? t('Gratuit') : f.noAds ? (f.plan === 'pro' ? 'Pro' : 'Premium') : t('Partenaire')}</span>
                     <span style={{ background: 'var(--row)', color: 'var(--muted)', fontWeight: 600 }}>{f.verified ? t('Vérifiée') : t('Vérification à faire')}</span>
                     {f.tag && <small className="db-tag" style={{ alignSelf: 'center' }}>{f.tag}</small>}
                   </em>
@@ -283,7 +283,7 @@ export function ProEspace({ data, page, sec, picker }: { data: ProData; page: Pr
               </div>
               <b>{data.sub.plan}</b>
               <small>{data.sub.dates}</small>
-              <em>{t('Un abonnement apporte la mention « Partenaire » ; il n’achète jamais la vérification.')}</em>
+              <em>{f.noAds ? t('Un abonnement n’achète ni place, ni vérification.') : t('Un abonnement apporte la mention « Partenaire » ; il n’achète jamais la vérification.')}</em>
               <button type="button" onClick={() => router.push(ROUTE.abo + q)}>
                 {data.sub.cta}
               </button>
@@ -473,8 +473,8 @@ export function ProEspace({ data, page, sec, picker }: { data: ProData; page: Pr
           <div className="db-row">
             <section className="db-card" style={{ flex: '1 1 320px', gap: 8 }}>
               <h2 className="db-h2">{t('Mise en avant')}</h2>
-              <span className="db-muted">{t('Votre fiche passe en tête des résultats, toujours marquée « Sponsorisé ».')}</span>
-              <div className="db-kv">
+              <span className="db-muted">{f.noAds ? t('La publicité est interdite à votre profession : aucune place ne s’achète. Votre fiche, vos coordonnées et votre agenda restent visibles de tous.') : t('Votre fiche passe en tête des résultats, toujours marquée « Sponsorisé ».')}</span>
+              {!f.noAds && <div className="db-kv">
                 {(
                   [
                     ['a-la-une', L('À la une')],
@@ -486,7 +486,7 @@ export function ProEspace({ data, page, sec, picker }: { data: ProData; page: Pr
                     <small>{t('Tarif sur demande')}</small>
                   </button>
                 ))}
-              </div>
+              </div>}
               {sponsorMsg && (
                 <span className="db-muted" role="status">
                   {sponsorMsg}

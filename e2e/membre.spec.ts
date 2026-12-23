@@ -26,6 +26,8 @@ test.describe('Parcours d’un membre', () => {
     await member(page, `rdv-${info.project.name}`)
 
     await page.goto('/praticiens/demo-praticien')
+    // Étape 1 : le motif (maquette du 10 déc. 2026).
+    await page.getByRole('button', { name: 'Première consultation' }).click()
     // Un créneau différent par projet : ordinateur et mobile réservent en parallèle.
     await page.locator('main button', { hasText: /^\d\d:\d\d$/ }).nth(info.project.name === 'mobile' ? 4 : 1).click()
     for (const box of await page.locator('main input[type=checkbox]').all()) await box.check()
@@ -37,7 +39,7 @@ test.describe('Parcours d’un membre', () => {
     await expect(page.getByText('Rendez-vous confirmé')).toBeVisible()
 
     await page.goto('/mon-compte')
-    await expect(page.getByText('Dr Démo').first()).toBeVisible()
+    await expect(page.getByText('Docteur Démo').first()).toBeVisible()
   })
 
   test('annonce : un membre dépose une annonce, elle part au contrôle @ecriture', async ({ page }, info) => {

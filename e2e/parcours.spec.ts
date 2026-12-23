@@ -89,7 +89,7 @@ test.describe('Annuaire', () => {
     page.on('console', (m) => { if (m.type() === 'error' && /worker/i.test(m.text())) workerErrors.push(m.text()) })
     const worker = page.waitForResponse((r) => r.url().includes('maplibre-gl-worker'), { timeout: 15_000 })
     await page.goto('/adresses/darna-said-hamdine')
-    const map = page.locator('.pl-map')
+    const map = page.locator('.dd-map, .dd-minimap').first()
     test.skip(!(await map.count()), 'fiche sans position')
     await map.scrollIntoViewIfNeeded()
     await expect(map.locator('.maplibregl-marker')).toHaveCount(1, { timeout: 15_000 })
@@ -107,8 +107,8 @@ test.describe('Annuaire', () => {
 
   test('fiche lieu : modèle unique, sans débordement ni case « à confirmer »', async ({ page }) => {
     await page.goto('/adresses/darna-said-hamdine')
-    await expect(page.locator('.pl-id h1')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Compléter une information' })).toBeVisible()
+    await expect(page.locator('.dd-id h1')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Complétez la fiche/ })).toBeVisible()
     await expect(page.getByText(/à confirmer/i)).toHaveCount(0)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(1)
@@ -235,16 +235,30 @@ test.describe('Aucune catégorie vide', () => {
   // disponibilité, « Prendre rendez-vous »). Une refonte non demandée l’avait réduite le 4 déc.
   test('praticiens : carte complète avec prochaine disponibilité et « Prendre rendez-vous »', async ({ page }) => {
     await page.goto('/praticiens')
-    const card = page.locator('.praticien-card', { hasText: 'Dr Démo' }).first()
+    const card = page.locator('.praticien-card', { hasText: 'Docteur Démo' }).first()
     await expect(card).toBeVisible()
     await expect(card.locator('.praticien-photo')).toBeVisible()
     await expect(card.locator('.praticien-next')).toContainText(/Prochaine disponibilité|Pas de disponibilité/)
     await expect(card.getByRole('link', { name: 'Prendre rendez-vous' })).toBeVisible()
   })
 
+  test('fiche praticien : carte en haut, étapes, en bref, confrères (maquette du 10 déc. 2026)', async ({ page }) => {
+    await page.goto('/praticiens/demo-praticien')
+    await expect(page.locator('h1')).toContainText('Docteur Démo')
+    const map = await page.locator('.dd-map').boundingBox()
+    const id = await page.locator('.dd-id').boundingBox()
+    expect(id!.y).toBeLessThan(map!.y + map!.height)
+    await expect(page.locator('.dd-facts li')).toHaveCount(5)
+    await expect(page.locator('.dd-info')).toContainText('08h30 – 17h30')
+    await expect(page.getByText('Étape 1 sur 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Consultation de suivi' }).click()
+    await expect(page.getByText('Étape 2 sur 3')).toBeVisible()
+    await expect(page.locator('.dd-book .slot:not(.slot-none)').first()).toBeVisible()
+  })
+
   test('praticiens : sans résultat, des établissements de santé réels', async ({ page }) => {
     await page.goto('/praticiens?specialite=orthophonie&wilaya=16')
-    await expect(page.locator('.praticien-card').first()).toBeVisible()
+    await expect(page.locator('.praticien-card, .rl').first()).toBeVisible()
   })
 })
 
@@ -256,15 +270,15 @@ test.describe('Recherche', () => {
 })
 
 test.describe('Recherche complète', () => {
-  test('« hopital oran » : la catégorie et des hôpitaux d’Oran', async ({ page }) => {
+  test('« hopital oran » : les hôpitaux d’Oran', async ({ page }) => {
     await page.goto('/recherche?q=hopital%20oran')
-    await expect(page.locator('.sr-scroll a[href*="/annuaire/sante-soins/hopitaux"]').first()).toBeVisible()
+    await expect(page.locator('.sr h1')).toHaveText('Hôpitaux à Oran')
     await expect(page.locator('.sr a[href^="/adresses/"]').first()).toBeVisible()
   })
 
   test('« mosquée draria » : d’abord les mosquées de Draria (quartier d’Alger)', async ({ page }) => {
     await page.goto('/recherche?q=mosqu%C3%A9e%20draria')
-    await expect(page.locator('.sr-meta')).toContainText('Près de Draria')
+    await expect(page.locator('.sr h1')).toHaveText('Mosquées à Draria')
     await expect(page.locator('.sr a[href^="/adresses/"]').first()).toContainText('Draria')
   })
 
@@ -277,7 +291,7 @@ test.describe('Recherche complète', () => {
 
   test('faute de frappe tolérée : « pharmasie »', async ({ page }) => {
     await page.goto('/recherche?q=pharmasie')
-    await expect(page.locator('.sr-scroll a[href*="pharmacies"]').first()).toBeVisible()
+    await expect(page.locator('.sr h1')).toHaveText('Pharmacies en Algérie')
   })
 
   test('propositions pendant la frappe', async ({ request }) => {

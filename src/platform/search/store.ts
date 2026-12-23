@@ -84,19 +84,19 @@ export async function replaceType(payload: Payload, type: SearchType, rows: Sear
  * `wilaya` : contenus de cette wilaya et contenus nationaux.
  */
 /**
- * Recherche floue dans le corps du texte (`q.p <% norm`) : chère (≈ 300 ms sur 48 000 lignes, contrôle trigramme sur
- * des textes longs). Elle ne sert qu’aux fautes de frappe : on ne l’ajoute que si les correspondances exactes (mots
- * ou titre proche) sont moins de FUZZY_MIN. Mêmes règles pour la liste et pour le total (audit A10).
+ * Correspondance exacte : les mots, ou un nom presque pareil (« Khadija » et « Khadidja »). Recherche floue : seulement si rien
+ * n’est exact. Avant le 23 déc. 2026, elle complétait toute liste de moins de 40 résultats : « passeport » ramenait des
+ * « passengers », « Deramchi » un bureau de poste « Derabla ». Elle est aussi chère (≈ 300 ms sur 48 000 textes).
+ * Mêmes règles pour la liste et pour le total (audit A10).
  */
-const FUZZY_MIN = 40
-const EXACT = sql`(tsv @@ q.tq OR title_norm % q.p)`
+// Un mot : 0,6 (« khadija » trouve « Khadidja »). Plusieurs mots : 0,72 (« mosquée el nour » ne ramène pas toute « Mosquée El … »).
+const EXACT = sql`(tsv @@ q.tq OR (q.p <% title_norm AND word_similarity(q.p, title_norm) > CASE WHEN q.p LIKE '% %' THEN 0.72 ELSE 0.6 END))`
 const FUZZY = sql`(tsv @@ q.tq OR title_norm % q.p OR q.p <% norm)`
 async function matchOf(payload: Payload, tsq: string, phrase: string, filters: ReturnType<typeof sql>) {
-  const exact = EXACT
   const r = await dbOf(payload).execute(sql`
     WITH q AS (SELECT to_tsquery('french', ${tsq}) AS tq, ${phrase}::text AS p)
-    SELECT count(*)::int AS n FROM (SELECT 1 FROM search_index, q WHERE ${exact} ${filters} LIMIT ${FUZZY_MIN}) x`)
-  return Number(r.rows[0]?.n ?? 0) >= FUZZY_MIN ? exact : FUZZY
+    SELECT 1 FROM search_index, q WHERE ${EXACT} ${filters} LIMIT 1`)
+  return r.rows.length ? EXACT : FUZZY
 }
 
 /**
@@ -136,11 +136,10 @@ export async function querySearch(payload: Payload, q: string, opts: { wilaya?: 
         LIMIT ${limit} OFFSET ${offset}`)
     ).rows
   const run = async (tsq: string) => {
-    // Plan point 28 (16 déc. 2026) : sans décalage et avec une limite ≥ FUZZY_MIN, la liste exacte dit elle-même s’il y a
-    // FUZZY_MIN correspondances exactes (même règle que `matchOf`) : une requête au lieu de deux, résultat identique.
-    if (offset === 0 && limit >= FUZZY_MIN) {
+    // Première page : la liste exacte dit elle-même si elle est vide (une requête au lieu de deux).
+    if (offset === 0) {
       const exact = await select(tsq, EXACT)
-      return exact.length >= FUZZY_MIN ? exact : select(tsq, FUZZY)
+      return exact.length ? exact : select(tsq, FUZZY)
     }
     return select(tsq, await matchOf(payload, tsq, phrase, filters))
   }
@@ -186,6 +185,49 @@ export async function countSearch(payload: Payload, q: string, opts: { wilaya?: 
   }
   const n = await run(words.map((w) => `${w}:*`).join(' & '))
   return n || words.length < 2 || opts.anyWords === false ? n : run(words.map((w) => `${w}:*`).join(' | '))
+}
+
+/**
+ * Adresses d’un métier (23 déc. 2026) : toutes celles des catégories `cats`, et celles d’autres catégories dont le nom dit le
+ * métier (`also`). Avec un point de départ, de la plus proche à la plus lointaine ; sinon les mieux classées. Total exact.
+ */
+export async function byTrade(
+  payload: Payload,
+  o: { cats: string[]; also?: { cats: string[]; re: string; not?: string }; wilaya?: string | null; near?: { lat: number; lng: number } | null; radiusKm?: number | null; limit: number; offset?: number },
+): Promise<{ hits: (SearchHit & { address: string | null; city: string | null })[]; total: number }> {
+  const list = (l: string[]) => sql.join(l.map((x) => sql`${x}`), sql`, `)
+  const cat = sql`split_part(s.subtitle, ' · ', 1)`
+  const own = o.cats.length ? sql`${cat} IN (${list(o.cats)})` : sql`false`
+  const also = o.also ? sql`(${cat} IN (${list(o.also.cats)}) AND s.title_norm ~ ${o.also.re} ${o.also.not ? sql`AND s.title_norm !~ ${o.also.not}` : sql``})` : sql`false`
+  const lat0 = o.near?.lat ?? null
+  const lng0 = o.near?.lng ?? null
+  const km = lat0 == null ? sql`NULL::double precision` : sql`(111.32 * sqrt(power(s.lat - ${lat0}::double precision, 2) + power(cos(radians(${lat0}::double precision)) * (s.lng - ${lng0}::double precision), 2)))`
+  const { rows } = await dbOf(payload).execute(sql`
+    SELECT s.type, s.id, s.url, s.title, s.subtitle, s.wilaya, s.boost, s.badge, s.lat, s.lng, p.address, p.city, ${km} AS d, count(*) OVER ()::int AS total
+    FROM search_index s LEFT JOIN places p ON p.id = CASE WHEN s.type = 'adresse' THEN s.id::int END
+    WHERE s.type = 'adresse' AND (${own} OR ${also}) AND s.title NOT LIKE '%nom à compléter%'
+      ${o.wilaya ? sql`AND s.wilaya = ${o.wilaya}` : sql``}
+      ${lat0 != null && o.radiusKm ? sql`AND s.lat IS NOT NULL AND ${km} <= ${o.radiusKm}` : sql``}
+    ORDER BY ${lat0 == null ? sql`` : sql`d NULLS LAST,`} (coalesce(p.phone, '') <> '') DESC, s.boost DESC, p.score DESC NULLS LAST, s.id
+    LIMIT ${Math.min(o.limit, 1000)} OFFSET ${Math.max(0, o.offset ?? 0)}`)
+  const hits = rows.filter((r) => isPublicSearchHref(r.url)).map((r) => ({
+    type: 'adresse' as const,
+    id: String(r.id),
+    url: String(r.url),
+    title: String(r.title),
+    subtitle: (r.subtitle as string) ?? null,
+    wilaya: (r.wilaya as string) ?? null,
+    text: '',
+    boost: Number(r.boost),
+    badge: (r.badge as string) ?? null,
+    lat: r.lat == null ? null : Number(r.lat),
+    lng: r.lng == null ? null : Number(r.lng),
+    score: 0,
+    address: (r.address as string) ?? null,
+    city: (r.city as string) ?? null,
+    distanceKm: r.d == null ? null : Number(r.d),
+  }))
+  return { hits, total: Number(rows[0]?.total ?? 0) }
 }
 
 /**

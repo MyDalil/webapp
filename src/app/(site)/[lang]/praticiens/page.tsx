@@ -7,7 +7,8 @@ import Link from '@/platform/ui/Link'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
 import { LANGUAGES, SPECIALTIES, directorySpecialty, isComplementary, languageLabel, searchPractitioners, specialtyLabel } from '@/modules/sante'
-import { searchPlaces } from '@/modules/annuaire'
+import { linesBySlugs, searchPlaces } from '@/modules/annuaire'
+import { ResultLine } from '@/modules/annuaire/ui'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { withSectionGate } from '@/platform/ui/SectionGate'
 import { lazyBg } from '@/platform/ui/lazyBg'
@@ -20,16 +21,21 @@ type Q = { specialite?: string; wilaya?: string; mode?: string; langue?: string;
 const TZ = 'Africa/Algiers'
 const nextLabel = (iso: string) => new Intl.DateTimeFormat(LOCALE[pageLang()], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso))
 const groups = [...new Set(SPECIALTIES.map((s) => s.group))]
+/** Même présentation que la recherche : nom clair, métier, ville, adresse, appeler, y aller. */
+const linesOf = async (places: { slug: string }[]) => {
+  const lines = await linesBySlugs(places.map((p) => p.slug))
+  return places.flatMap((p) => lines.get(p.slug) ?? [])
+}
 // Seule une catégorie dédiée ou une mention dans le nom permet de rapprocher une adresse de la spécialité.
 async function healthPlaces(wilaya?: string, specialty?: string, language?: string, text?: string) {
   const match = directorySpecialty(specialty)
   const { places } = await searchPlaces({ sector: 'sante-soins', category: match.category, wilaya, q: text || match.term }, 120)
   const eligible = places.filter((p) => ['Médecins', 'Dentistes', 'Cliniques', 'Hôpitaux', 'Hijama'].includes(p.category) && (!language || p.languages.includes(language)))
   const selected = eligible.filter((p) => match.test(p))
-  if (selected.length || !specialty || language || text) return { cards: selected.slice(0, 12), alternative: false }
+  if (selected.length || !specialty || language || text) return { cards: await linesOf(selected.slice(0, 12)), alternative: false }
   // Aucun résultat exact : montrer des établissements locaux clairement séparés, sans élargir la wilaya.
   const other = await searchPlaces({ sector: 'sante-soins', wilaya }, 120)
-  return { cards: other.places.filter((p) => ['Cliniques', 'Hôpitaux'].includes(p.category)).slice(0, 6), alternative: true }
+  return { cards: await linesOf(other.places.filter((p) => ['Cliniques', 'Hôpitaux'].includes(p.category)).slice(0, 6)), alternative: true }
 }
 
 async function Practitioners({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<Q> }) {
@@ -159,30 +165,12 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
         <div className="praticiens-empty">
           <h2>{alternative ? tx('Autres établissements de santé') : nearby.length ? tx('Adresses de l’annuaire') : results.length ? tx('Élargir la recherche') : tx('Aucun résultat pour ces critères')}{wilaya ? ` · ${wilaya}` : ''}</h2>
           {alternative && <p>{tx('La recherche n’a pas identifié de fiche pour la spécialité «')}{' '}{tx(specialtyLabel(q.specialite!))}{' '}{tx('». Vérifiez auprès de ces établissements avant de vous déplacer.')}</p>}
-          {!alternative && !!nearby.length && <p>{tx('Consultez les coordonnées disponibles sur chaque fiche. La réservation en ligne n’est pas proposée pour ces adresses.')}</p>}
+          {!alternative && !!nearby.length && <p>{tx('La réservation en ligne n’est pas proposée pour ces adresses.')}</p>}
           {!!nearby.length && (
-            <ul className="praticien-list">
+            <ul className="sr-list">
               {nearby.map((p) => (
-                <li key={p.slug} className="praticien-card">
-                  <div className="praticien-photo" {...lazyBg(p.photo && !p.photo.includes('/images/lieu') ? tilePhoto(p.photo) : null)} aria-hidden="true">
-                    {(!p.photo || p.photo.includes('/images/lieu')) && p.name.replace(/^(Dr\.?|Docteur|Cabinet|Clinique)\s*/i, '').charAt(0).toUpperCase()}
-                  </div>
-                  <div className="praticien-body">
-                    <Link href={`/adresses/${p.slug}`}>
-                      <h3>{p.name}</h3>
-                    </Link>
-                    <p>{tx(p.category)}</p>
-                    <p className="muted-line">{p.city}</p>
-                    <div className="praticien-tags">
-                      <span className="chip chip-plain">{tx('Annuaire DALIL')}</span>
-                      {!!p.languages.length && <span className="chip chip-plain">{p.languages.map((l) => tx(languageLabel(l))).join(' · ')}</span>}
-                    </div>
-                  </div>
-                  <div className="praticien-next">
-                    <Link className="button primary" href={`/adresses/${p.slug}`}>
-                      {tx('Voir la fiche')}
-                    </Link>
-                  </div>
+                <li key={p.slug}>
+                  <ResultLine p={p} />
                 </li>
               ))}
             </ul>
@@ -201,7 +189,7 @@ async function Practitioners({ params, searchParams }: { params: Promise<{ lang:
 }
 
 // Listes mises en cache (4 déc. 2026, gardé à la restauration du 5 déc.) : la base n’est lue qu’une fois par heure (lieux) ou toutes les 5 min (créneaux), pas à chaque visite.
-const cachedHealthPlaces = unstable_cache(healthPlaces, ['sante-lieux-v3'], { revalidate: 3600, tags: ['places'] })
+const cachedHealthPlaces = unstable_cache(healthPlaces, ['sante-lieux-v4', 'lignes-2'], { revalidate: 3600, tags: ['places'] })
 const cachedPractitioners = unstable_cache((q: Parameters<typeof searchPractitioners>[0]) => searchPractitioners(q), ['sante-praticiens-v2'], { revalidate: 300, tags: ['practitioners'] })
 
 export default withSectionGate(Practitioners, () => '/praticiens')

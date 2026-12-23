@@ -1,5 +1,6 @@
 import { APIError, type CollectionAfterChangeHook, type CollectionAfterDeleteHook, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 import { isAdmin, isStaff } from '@/platform/access'
+import { AD_FORBIDDEN, adForbidden } from '@/platform/referentiel/conformite'
 import { countryField } from './country'
 import { refreshSponsorships } from './refresh'
 import { activationError, type SponsorTarget } from './sponsoringCore'
@@ -8,6 +9,11 @@ import { activationError, type SponsorTarget } from './sponsoringCore'
 const guardActivation: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   const status = data.status ?? originalDoc?.status
   if (status !== 'active' || originalDoc?.status === 'active') return data
+  // Santé et droit : la publicité est interdite à ces professions, aucune activation possible, même par un administrateur.
+  const target = (data.targetCollection ?? originalDoc?.targetCollection) as SponsorTarget
+  const targetId = Number(data.targetId ?? originalDoc?.targetId)
+  const place = target === 'places' && Number.isFinite(targetId) ? await req.payload.findByID({ collection: 'places', id: targetId, depth: 0, overrideAccess: true, disableErrors: true, req }) : null
+  if (adForbidden(target, place?.category)) throw new APIError(AD_FORBIDDEN, 400, undefined, true)
   const paymentNote = data.paymentNote ?? originalDoc?.paymentNote
   let hasReceivedPayment = false
   if (originalDoc?.id != null && !(typeof paymentNote === 'string' && paymentNote.trim())) {

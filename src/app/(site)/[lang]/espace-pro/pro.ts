@@ -8,6 +8,7 @@ import { ACTIVITIES, CATEGORIES, activityLabel, providerMissions, type MissionVi
 import { ficheThreads } from '@/modules/messages'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { payload } from '@/platform/http'
+import { adForbidden } from '@/platform/referentiel/conformite'
 import type { Metadata } from 'next'
 import { isLang, langPath, type Lang } from '@/platform/i18n'
 import { dashText } from '@/platform/i18n/interface'
@@ -235,7 +236,7 @@ export async function loadPro(member: Member, wanted?: string | null, lang: Lang
     text,
     me: { initial: (member.firstName || member.email).charAt(0).toUpperCase(), photo: member.photo && typeof member.photo === 'object' ? (member.photo.sizes?.thumb?.url ?? member.photo.url ?? null) : null, look, unread: activity.pending },
     fiches,
-    fiche: { ...cur, slug: target.slug, path: `${PATH[c]}${target.slug}`, meta, plan, verified, tag: doc.demo ? (c === 'practitioners' ? tr('Démo') : tr('Exemple')) : undefined, draft: c === 'places' && doc._status !== 'published' },
+    fiche: { ...cur, slug: target.slug, path: `${PATH[c]}${target.slug}`, meta, plan, verified, tag: doc.demo ? (c === 'practitioners' ? tr('Démo') : tr('Exemple')) : undefined, draft: c === 'places' && doc._status !== 'published', noAds: adForbidden(c, doc.category) },
     doc: { ...doc, photos: undefined, owner: undefined, internalNote: undefined, source: undefined, contributor: undefined, specialtyLabels: ((doc.specialties as string[]) ?? []).map((x) => specialtyLabel(x)) },
     todos,
     pct: completion(todos),
@@ -253,7 +254,7 @@ export async function loadPro(member: Member, wanted?: string | null, lang: Lang
     history: subs.map((s) => ({ plan: label(s.plan), dates: dates(s), status: (STAT[s.status] ?? STAT.en_attente)[0], tone: (STAT[s.status] ?? STAT.en_attente)[1] })),
     plans: [
       { code: 'gratuit', name: tr('Gratuit'), month: tr('{n} DA', { n: 0 }), year: tr('{n} DA', { n: 0 }), feats: [tr('Fiche publiée sur DALIL'), tr(gratuitMax > 1 ? '{n} photos' : '{n} photo', { n: gratuitMax }), tr('Demandes de contact'), tr('Statistiques de la fiche')] },
-      planCard('pro', [L('Tout le gratuit'), L('Mention « Partenaire »')]),
+      planCard('pro', adForbidden(c, doc.category) ? [L('Tout le gratuit')] : [L('Tout le gratuit'), L('Mention « Partenaire »')]),
       planCard('premium', [L('Tout le Pro'), L('Assistant Premium')]),
     ],
     free,

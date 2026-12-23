@@ -7,3 +7,5 @@ export { PlaceRow, PlacePanel, PlaceCards, PLACE_STATUS, type PlaceRowData } fro
 export { HomeEntries, type EntryPhotos, type EntryStat } from './ui/HomeEntries'
 export { WeekendExplorer } from './ui/WeekendExplorer'
 export { CategoryTiles, CategoryGrid } from './ui/CategoryTiles'
+export { ResultLine } from './ui/ResultLine'
+export { CallButton, ContactCard, type ContactLine } from './ui/Contact'

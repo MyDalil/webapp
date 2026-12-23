@@ -23,7 +23,7 @@ export const Appointments: CollectionConfig = {
     { type: 'row', fields: [{ name: 'waitlist', type: 'checkbox', label: 'Liste d’attente', defaultValue: false, index: true, admin: { description: 'Le patient est prévenu par email si un créneau plus tôt se libère.' } }, { name: 'waitlistNotifiedAt', type: 'date', label: 'Dernière alerte liste d’attente', admin: { readOnly: true } }] },
     { type: 'row', fields: [{ name: 'cancelledBy', type: 'select', options: [{ label: 'Patient', value: 'patient' }, { label: 'Praticien', value: 'practitioner' }, { label: 'Équipe', value: 'staff' }] }, { name: 'cancelReason', type: 'text', label: 'Motif d’annulation' }] },
     { name: 'videoUrl', type: 'text', label: 'Lien visio', admin: { description: 'Page DALIL de la salle de visio (LiveKit), réservée au patient et au praticien.' } },
-    { type: 'row', fields: [{ name: 'consentAt', type: 'date', required: true, label: 'Consentement du patient' }, { name: 'reminderSentAt', type: 'date', label: 'Rappel envoyé' }] },
+    { type: 'row', fields: [{ name: 'consentAt', type: 'date', required: true, label: 'Consentement du patient' }, { name: 'procheConsentAt', type: 'date', label: 'Accord du proche ou de son représentant légal' }, { name: 'reminderSentAt', type: 'date', label: 'Rappel envoyé' }] },
     /** Garantit qu’un créneau n’est réservé qu’une fois : vidé à l’annulation. */
     { name: 'slotKey', type: 'text', unique: true, index: true, admin: { readOnly: true, hidden: true } },
   ],

@@ -1,13 +1,16 @@
 import Link from '@/platform/ui/Link'
-import { CategoryName, Tx } from '@/platform/ui/text'
+import { CategoryName, MetierName, Tx } from '@/platform/ui/text'
 import { Visual } from '@/platform/ui/Visual'
 import { categoryPhoto } from '../listings'
 import { SaveButton } from '@/modules/membres/ui'
-import { Icon } from '@/platform/ui/Icon'
+import { Icon, iconMetier, iconTone } from '@/platform/ui/Icon'
+import { directionsUrl } from '@/platform/maps'
+import { CallButton } from './Contact'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { tilePhoto } from '@/platform/referentiel/photos'
 
-export type PlaceRowData = { slug: string; name: string; photo: string; category: string; city: string; status: string; sectorTitle?: string | null; sector?: string | null }
+/** `titre` : nom écrit comme dans les résultats (« Cabinet dentaire Dr Barkat »), s’il diffère du nom de l’enseigne. */
+export type PlaceRowData = { slug: string; name: string; titre?: string; metier?: string; adresse?: string; tel?: string; appel?: true; itin?: string; pos?: [number, number] | null; exact?: boolean; photo: string; category: string; city: string; status: string; sectorTitle?: string | null; sector?: string | null }
 
 /** Sans photo du lieu : pictogramme du secteur sur sa couleur de rubrique (jamais une vignette grise). */
 const SECTOR_VISUAL: Record<string, [string, string]> = {
@@ -29,35 +32,56 @@ export const placeholderOf = (photo: string) => !photo || photo.includes('/image
 
 export const PLACE_STATUS: Record<string, string> = { spotted: 'À vérifier', checking: 'En vérification', verified: 'Vérifiée', labelled: 'Label Excellence' }
 
-/** Carte unique d’une adresse (modèle des pages de catégorie) : vignette, catégorie · ville, nom, rubrique · statut, favori. */
+/**
+ * Ligne unique d’une adresse, la même que dans les résultats de recherche (exemple A validé par Rad, 23 déc. 2026) : vraie photo ou
+ * pictogramme du métier en couleur, nom, métier et ville, adresse, puis « Appeler », « Itinéraire » et le favori.
+ */
 export function PlaceRow({ p, distance }: { p: PlaceRowData; distance?: string | null }) {
+  const metier = p.metier ?? p.category
+  const icon = iconMetier(metier)
+  const route = p.itin ?? (p.pos && p.exact ? directionsUrl({ position: { lat: p.pos[0], lng: p.pos[1] } }) : null)
+  const title = p.titre ?? p.name
+  const detail = [p.adresse, distance].filter(Boolean).join(' · ')
   return (
-    <article className="place-row">
-      {placeholderOf(p.photo) ? (
-        <div className="place-thumb is-icon" style={{ ['--c' as string]: (SECTOR_VISUAL[p.sector ?? ''] ?? ['pin', '#006b3c'])[1] }} aria-hidden="true">
-          <Icon name={(SECTOR_VISUAL[p.sector ?? ''] ?? ['pin'])[0]} />
-        </div>
-      ) : (
-        <div className="place-thumb" {...lazyBg(tilePhoto(p.photo))} style={{ backgroundSize: 'cover', backgroundPosition: 'center' }} />
-      )}
-      <Link className="place-main" href={`/adresses/${p.slug}`}>
-        <span className="place-type">
-          <CategoryName>{p.category}</CategoryName> · {p.city}
-          {distance ? ` · ${distance}` : ''}
-        </span>
-        <h3>{p.name}</h3>
-        <p hidden={!p.sectorTitle && p.status !== 'verified' && p.status !== 'labelled'}>
-          {p.sectorTitle && <CategoryName>{p.sectorTitle}</CategoryName>}
+    <article className="rl place-row">
+      {/* Le pictogramme reste sous la photo : jamais une case vide si elle tarde ou manque. */}
+      <span className="rl-icon" style={{ ['--ic' as string]: iconTone(icon) }} aria-hidden="true">
+        <Icon name={icon} />
+        {!placeholderOf(p.photo) && <span className="rl-photo" {...lazyBg(tilePhoto(p.photo))} />}
+      </span>
+      <Link className="rl-main" href={`/adresses/${p.slug}`}>
+        <h3>
+          <bdi>{title}</bdi>
+        </h3>
+        <p className="rl-type">
+          <MetierName metier={metier} category={p.category} /> · <bdi>{p.city}</bdi>
           {/* Statut public : seulement une vérification acquise. « À vérifier » reste interne (/admin). */}
           {(p.status === 'verified' || p.status === 'labelled') && (
             <>
-              {p.sectorTitle ? ' · ' : ''}
-              <b className={`status-${p.status}`}><Tx>{PLACE_STATUS[p.status]}</Tx></b>
+              {' · '}
+              <b><Tx>{PLACE_STATUS[p.status]}</Tx></b>
             </>
           )}
         </p>
+        {detail && (
+          <p>
+            <bdi>{detail}</bdi>
+          </p>
+        )}
       </Link>
-      <SaveButton itemType="listing" itemKey={p.slug} label={p.name} />
+      <span className="rl-actions">
+        {(p.tel || p.appel) && (
+          <CallButton slug={p.slug} name={title} tel={p.tel} className="is-primary">
+            <Tx>Appeler</Tx>
+          </CallButton>
+        )}
+        {route && (
+          <a href={route} target="_blank" rel="noreferrer">
+            <Tx>Itinéraire</Tx>
+          </a>
+        )}
+        <SaveButton itemType="listing" itemKey={p.slug} label={p.name} />
+      </span>
     </article>
   )
 }
@@ -100,7 +124,7 @@ export function PlaceCards({ places }: { places: PlaceRowData[] }) {
                 </span>
               </span>
               <span className="dm-card-text">
-                <b>{p.name}</b>
+                <b>{p.titre ?? p.name}</b>
                 <small>
                   <CategoryName>{p.category}</CategoryName> · {p.city}
                 </small>

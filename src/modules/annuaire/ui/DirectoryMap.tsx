@@ -144,7 +144,8 @@ function camera(list: Pin[], zoom?: number): { center: [number, number]; zoom: n
   return { bounds: ALGERIA, fitBoundsOptions: { padding: 24, duration: 0 } }
 }
 
-export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number }) {
+/** `itineraire` (fiche d’un seul lieu) : toute la carte fait comme le bouton « Itinéraire », et le lieu n’a qu’un seul repère. */
+export function DirectoryMap({ places, zoom, itineraire }: { places: Pin[]; zoom?: number; itineraire?: string | null }) {
   const locale = useLang()
   const [unavailable, setUnavailable] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -161,7 +162,7 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
     marker.current = new maplibregl.Marker({ color: one.exact ? GREEN : '#7fb89a' }).setLngLat([one.pos![1], one.pos![0]]).addTo(m)
     // Le repère fait comme « Itinéraire » : ouvre le trajet vers l’adresse.
     const el = marker.current.getElement()
-    const go = () => window.open(directionsUrl(one.pos!), '_blank', 'noopener')
+    const go = () => window.open(itineraire ?? directionsUrl(one.pos!), '_blank', 'noopener')
     el.style.cursor = 'pointer'
     el.setAttribute('role', 'link')
     el.setAttribute('tabindex', '0')
@@ -205,8 +206,13 @@ export function DirectoryMap({ places, zoom }: { places: Pin[]; zoom?: number })
     m.on('style.load', () => {
       installUrbanPoi(m)
       applyLabels(m, lang)
-      addLayers(m, data.current)
+      if (!itineraire) addLayers(m, data.current)
     })
+    if (itineraire) {
+      // Glisser et zoomer restent possibles : MapLibre n’envoie « click » que pour un appui simple.
+      m.on('click', () => window.open(itineraire, '_blank', 'noopener'))
+      m.getCanvas().style.cursor = 'pointer'
+    }
     m.on('click', 'clusters', async (e) => {
       const f = e.features?.[0]
       if (!f) return

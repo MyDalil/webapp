@@ -17,6 +17,8 @@ Stack : Next.js 16 + Payload CMS 3 + Neon Postgres + Vercel (Blob pour les photo
 9. **Menu de /admin par catégories (7 déc. 2026).** Une seule carte, `src/adminNav.ts` : chaque collection et réglage global y reçoit sa catégorie et son rang (menu et tableau de bord) ; `src/adminNav.test.ts` le vérifie. Toute collection nouvelle y est ajoutée.
 10. **Parité admin ↔ conversation (4 déc. 2026).** Toute fonction de /admin est aussi une action du registre (`src/registry.ts`), pilotable par Telegram, WhatsApp et toute IA (MCP). Toute collection ou réglage global nouveau reçoit une décision dans `src/parity.ts` (actions, ou exception motivée) ; `src/parity.test.ts` le vérifie. L’IA prépare ; l’humain confirme par bouton ou lien signé — sauf god mode MCP (ci-dessous). Toute demande d’un administrateur (Rad, Saïd) est appliquée après ce clic, comptes de l’équipe compris (7 déc. 2026) ; une entrée longue (email, texte) est gardée dans `confirmations` (`src/platform/confirmations/`). Le bot refuse seulement pour éviter une erreur, et donne alors un conseil en une phrase. Messages très courts, sans jargon.
 
+11. **Règles de droit : une seule source (23 déc. 2026).** `src/platform/referentiel/conformite.ts` (testé) : professions sans publicité, objets interdits, déclarations des annonceurs, mineurs, durées de conservation, accord d’hébergement hors d’Algérie (`HOSTED_ABROAD`). Toute catégorie ou formulaire nouveau y vérifie sa règle ; un formulaire public qui demande une donnée personnelle demande l’accord d’hébergement.
+
 ## Organisation : un module par métier
 ```
 src/

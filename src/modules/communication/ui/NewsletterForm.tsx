@@ -4,6 +4,7 @@ import { useTx } from '@/platform/ui/text'
 import { useState, type FormEvent } from 'react'
 import { proofHeaders } from '@/platform/security/proofClient'
 import type { Lang } from '@/platform/i18n'
+import { HOSTED_ABROAD } from '@/platform/referentiel/conformite'
 
 const UI = {
   fr: { loading: 'Inscription en cours…', error: 'Une erreur est survenue.', email: 'Votre adresse email', placeholder: 'votre@email.com', submit: 'S’inscrire' },
@@ -66,7 +67,7 @@ export function NewsletterForm({
           </svg>
         </button>
       </label>
-      <small className={state === 'error' ? 'form-error' : state === 'success' ? 'form-success' : ''}>{msg}</small>
+      <small className={state === 'error' ? 'form-error' : state === 'success' ? 'form-success' : ''}>{msg}{HOSTED_ABROAD && state === 'idle' ? ` ${tx('En vous inscrivant, vous acceptez que votre email soit hébergé en Allemagne.')}` : ''}</small>
     </form>
   )
 }
