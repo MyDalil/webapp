@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLangRouter } from '@/platform/ui/lang'
 import { useScrolledAway } from '@/platform/ui/scrolledAway'
 import { toast } from '@/platform/shell/toast'
-import { preferredLang, startDictation, type Dictation, type DictationLang } from '@/platform/ui/speech'
+import { preferredLang, startDictation, type Dictation } from '@/platform/ui/speech'
 import type { Intent } from '../intent'
 import { useWilaya } from '@/platform/shell/wilaya'
 import { Icon } from '@/platform/ui/Icon'
@@ -49,7 +49,6 @@ export function Assistant() {
   const A = ASSIST[useLang()]
   const [expanded, setExpanded] = useState(false)
   const [text, setText] = useState('')
-  const [lang, setLang] = useState<DictationLang>('fr-FR')
   const [listening, setListening] = useState(false)
   const [busy, setBusy] = useState(false)
   const [intent, setIntent] = useState<Intent | null>(null)
@@ -139,7 +138,6 @@ export function Assistant() {
     setText('')
     inputRef.current?.focus()
   }
-  useEffect(() => setLang(preferredLang()), [])
   useEffect(() => () => dictation.current?.stop(), [])
 
   async function submit(e?: FormEvent, forced?: string) {
@@ -194,7 +192,8 @@ export function Assistant() {
     let corrige = (t: string) => t
     void import('@/platform/referentiel/voix').then((m) => (corrige = (t) => m.corrigeDictee(t).texte), () => {})
     dictation.current = startDictation({
-      lang,
+      // Langue lue à chaque appui : le choix « Darija » de la recherche vaut ici aussi.
+      lang: preferredLang(),
       onLive: (t) => setText([base.trim(), corrige(t)].filter(Boolean).join(' ')),
       onError: (m) => toast(m),
       onDone: async (said) => {
