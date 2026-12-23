@@ -11,7 +11,7 @@ import { tilePhoto } from '@/platform/referentiel/photos'
 export type PlaceRowData = { slug: string; name: string; titre?: string; photo: string; category: string; city: string; status: string; sectorTitle?: string | null; sector?: string | null }
 
 /** Sans photo du lieu : pictogramme du secteur sur sa couleur de rubrique (jamais une vignette grise). */
-export const SECTOR_VISUAL: Record<string, [string, string]> = {
+const SECTOR_VISUAL: Record<string, [string, string]> = {
   'mosquees-priere': ['mosque', '#006b3c'],
   'sante-soins': ['health', '#1a56db'],
   'maison-travaux': ['briefcase', '#1a56db'],

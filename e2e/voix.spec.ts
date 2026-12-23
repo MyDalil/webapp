@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Recherche à la voix (23 déc. 2026) : le texte s’écrit pendant qu’on parle, puis la recherche part seule. Le micro est un son
+ * Recherche à la voix (23 déc. 2026) : le texte s’écrit pendant qu’on parle, la ville est vérifiée, puis la recherche part. Le micro est un son
  * fabriqué par le test (`parler` / `taire`) ; `/api/voix` rend les phrases données, sans appel à l’IA.
  */
 type Micro = { parler: () => void; taire: () => void; entendre: (t: string) => void }
@@ -47,38 +47,53 @@ async function micro(page: Page, path = '/', status = 200) {
   }
 }
 
-test('voix : texte en direct, correction parlée, puis la recherche part seule', async ({ page }) => {
+test('voix : texte en direct, correction parlée, retour possible, puis changement de ville', async ({ page }) => {
   const m = await micro(page)
-  await m.dire('Je recherche un ophtalmo à Saïda')
-  const text = page.locator('.voice-text')
-  await expect(text).toContainText('ophtalmo à')
-  await expect(page.locator('.voice-city')).toHaveText('Saïda')
-  await m.dire('Je recherche un ophtalmo à Saïda. Non, à Sétif.')
-  await expect(page.locator('.voice-city')).toHaveText('Sétif')
-  // Demande de Rad : aucun nom de langue, aucun choix à faire.
-  await expect(page.locator('.search-wrap').first()).not.toContainText(/Français|Darija|Arabe|Anglais|C’est bien ça/)
-  await m.taire()
-  await expect(page).toHaveURL(/\/recherche\?q=/, { timeout: 8000 })
+  const panel = page.locator('.voice-panel')
+  await expect(panel).toContainText('Je vous écoute')
+  await m.dire('ophtalmo à Saïda')
+  await expect(panel.locator('.voice-city')).toHaveText('Saïda')
+  await expect(panel.locator('.voice-note')).toContainText('non, à Sétif')
+  await m.dire('ophtalmo à Saïda. Non, à Sétif.')
+  await expect(panel.locator('.voice-city')).toHaveText('Sétif')
+  await expect(panel.locator('.voice-note')).toContainText('Saïda remplacé par Sétif')
+  // Demande de Rad : aucun nom de langue, aucun choix de langue.
+  await expect(panel).not.toContainText(/Français|Darija|Arabe|Anglais/)
+  await panel.getByRole('button', { name: 'Annuler' }).click()
+  await expect(panel.locator('.voice-city')).toHaveText('Saïda')
+  await panel.locator('.voice-actions').getByRole('button', { name: 'Changer de ville' }).click()
+  await expect(panel.locator('.voice-cities button').first()).toHaveText('Sétif')
+  await panel.getByRole('button', { name: 'Toutes les wilayas' }).click()
+  await expect(panel.locator('.voice-cities button')).toHaveCount(69)
+  await panel.getByRole('button', { name: 'Sétif', exact: true }).click()
   await expect(page.locator('.sr h1')).toHaveText('Ophtalmologues à Sétif')
 })
 
-test('voix : un appui sur la ville permet de la changer', async ({ page }) => {
+test('voix : après un silence, « C’est bien ça ? » puis « Oui »', async ({ page }) => {
   const m = await micro(page)
-  await m.dire('Dentiste à Saïda')
-  await page.locator('.voice-city').click()
-  await expect(page.locator('.voice-cities button').first()).toHaveText('Sétif')
-  await page.getByRole('button', { name: 'Toutes les wilayas' }).click()
-  await expect(page.locator('.voice-cities button')).toHaveCount(69)
-  await page.locator('.voice-cities').getByRole('button', { name: 'Oran', exact: true }).click()
-  await expect(page.locator('.sr h1')).toHaveText('Dentistes à Oran')
+  await m.dire('Je recherche un dentiste à Alger vers le centre')
+  await expect(page.locator('.voice-city')).toHaveText('Alger')
+  await m.taire()
+  await expect(page.locator('.voice-panel')).toContainText('C’est bien ça ?', { timeout: 8000 })
+  await page.locator('.voice-actions .is-yes').click()
+  await expect(page.locator('.sr h1')).toHaveText('Dentistes à Alger')
+})
+
+test('voix : sans ville, la recherche part seule', async ({ page }) => {
+  const m = await micro(page)
+  await m.dire('Renouveler mon passeport')
+  await expect(page.locator('.voice-text')).toContainText('passeport')
+  await m.taire()
+  await expect(page).toHaveURL(/\/recherche\?q=/, { timeout: 8000 })
 })
 
 test('voix : darija comprise sans rien choisir, même sur la page arabe', async ({ page }) => {
   const m = await micro(page, '/ar')
   await m.dire('وين كاين طبيب الأسنان؟ في سعيدة. لا لا، في سطيف.')
-  await expect(page.locator('.voice-text')).toContainText('سطيف')
+  await expect(page.locator('.voice-city')).toContainText('سطيف')
   await m.taire()
-  await expect(page).toHaveURL(/\/ar\/recherche\?q=/, { timeout: 8000 })
+  await expect(page.locator('.voice-actions .is-yes')).toHaveText('نعم', { timeout: 8000 })
+  await page.locator('.voice-actions .is-yes').click()
   await expect(page.locator('.sr h1')).toHaveText('أطباء الأسنان في سطيف')
 })
 
@@ -99,7 +114,8 @@ test('voix : sans réponse du serveur, la reconnaissance du navigateur prend la 
   await page.waitForFunction(() => 'entendre' in window)
   await page.evaluate(() => (window as unknown as Micro).entendre('dentiste à Alger'))
   await expect(page.locator('.voice-city')).toHaveText('Alger')
-  await expect(page.locator('.sr h1')).toHaveText('Dentistes à Alger', { timeout: 10000 })
+  await page.locator('.voice-actions .is-yes').click({ timeout: 10000 })
+  await expect(page.locator('.sr h1')).toHaveText('Dentistes à Alger')
 })
 
 test('recherche en darija', async ({ request }) => {

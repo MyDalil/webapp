@@ -310,6 +310,42 @@ export function iconTone(name: string): string {
   return `var(--p${n})`
 }
 
+/**
+ * Pictogramme d’un métier au singulier (« Dentiste », « Plombier »), pour les résultats de recherche (maquette validée par
+ * Rad, 19 nov. 2026 : chaque adresse a son pictogramme en couleur). Vide : `iconFor` décide.
+ */
+const METIER: [string, string][] = [
+  ['tooth', 'Dentiste'],
+  ['stethoscope', 'Médecin,Médecin généraliste,Médecin interniste,Cardiologue,Dermatologue,ORL,Neurochirurgien,Neurologue,Psychiatre,Psychologue,Urologue,Orthopédiste,Gastro-entérologue,Pneumologue,Rhumatologue,Endocrinologue,Néphrologue,Radiologue,Kinésithérapeute,Hématologue,Allergologue,Podologue,Orthophoniste,Nutritionniste,Oncologue,Chirurgien,Ophtalmologue,Gynécologue'],
+  ['stroller', 'Pédiatre'],
+  ['baby', 'Crèche'],
+  ['hospital', 'Hôpital,Clinique'],
+  ['pill', 'Pharmacie'],
+  ['health', 'Laboratoire'],
+  ['paw', 'Vétérinaire'],
+  ['utensils', 'Traiteur,Pizzeria'],
+  ['cup', 'Pâtisserie,Boulangerie,Glacier'],
+  ['school', 'Collège,Lycée'],
+  ['car', 'Auto-école,Garage,Électricien auto,Station-service'],
+  ['spray', 'Hammam'],
+  ['brush', 'Beauté et coiffure,Coiffeur,Spa,Peintre en bâtiment'],
+  ['home', 'Agence immobilière'],
+  ['building', 'Hôtel,Résidence,Mairie,Ministère,Site archéologique,Tribunal'],
+  ['globe', 'Agence de voyages,Office du tourisme'],
+  ['books', 'Bibliothèque,Librairie'],
+  ['leaf', 'Parc'],
+  ['pen', 'Architecte'],
+  ['wrench', 'Artisan,Menuisier'],
+  ['clipboard', 'Comptable'],
+  ['truck', 'Gare ou station'],
+  ['mail', 'Bureau de poste'],
+  ['bolt', 'Électricien'],
+  ['drop', 'Plombier'],
+  ['key', 'Serrurier'],
+]
+const METIER_ICON = new Map(METIER.flatMap(([icon, l]) => l.split(',').map((m) => [m, icon] as const)))
+export const iconMetier = (metier: string) => METIER_ICON.get(metier) ?? iconFor(metier, 'pin')
+
 /** Intitulé de catégorie précédé de son pictogramme en couleur (même rendu partout : chips, pastilles, boutons). */
 export function IconLabel({ label, icon }: { label: string; icon?: string }) {
   const name = icon ?? iconFor(label)

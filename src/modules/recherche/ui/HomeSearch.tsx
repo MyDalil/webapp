@@ -5,7 +5,7 @@ import { useTx } from '@/platform/ui/text'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import Link from '@/platform/ui/Link'
 import { useLangRouter } from '@/platform/ui/lang'
-import { Icon, IconLabel, iconFor, iconTone } from '@/platform/ui/Icon'
+import { Icon, IconLabel, iconFor, iconMetier, iconTone } from '@/platform/ui/Icon'
 import { NearMe } from './NearMe'
 import { readWilaya } from '@/platform/shell/wilaya'
 import { toast } from '@/platform/shell/toast'
@@ -140,7 +140,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
     search(ref.current?.value.trim())
   }
 
-  // Micro : texte en direct, langue reconnue seule, puis la recherche part (demande de Rad, 23 déc. 2026).
+  // Micro : texte en direct, langue reconnue seule, ville vérifiée à la fin (maquette validée par Rad, 23 déc. 2026).
   const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean } | null>(null)
   // Numéro de la dictée en cours : une réponse tardive d’une dictée quittée ne rouvre rien.
   const session = useRef(0)
@@ -227,6 +227,9 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         raw={voice.raw}
         live={voice.live}
         onStop={stopMic}
+        onShow={(q) => {
+          if (ref.current) ref.current.value = q
+        }}
         onPlain={keep}
         onGo={(q) => {
           setVoice(null)
@@ -255,7 +258,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         )}
         {shown.map((it, i) => {
           if (isChip(it)) return null
-          const icon = pick(`${it.subtitle ?? ''} ${it.title}`, TYPE_ICON[it.type] ?? 'pin')
+          const icon = it.type === 'adresse' && it.subtitle ? iconMetier(it.subtitle.split(' · ')[0]) : pick(`${it.subtitle ?? ''} ${it.title}`, TYPE_ICON[it.type] ?? 'pin')
           const head = i === 0 || isChip(shown[i - 1]) || shown[i - 1].type !== it.type
           return (
             <div key={it.url}>

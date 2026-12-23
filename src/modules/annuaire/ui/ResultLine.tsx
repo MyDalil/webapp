@@ -1,8 +1,8 @@
 import Link from '@/platform/ui/Link'
-import { Icon } from '@/platform/ui/Icon'
+import { Icon, iconMetier, iconTone } from '@/platform/ui/Icon'
 import { serverTx } from '@/platform/i18n/site'
 import type { PlaceLine } from '../queries'
-import { PLACE_STATUS, SECTOR_VISUAL } from './PlaceRow'
+import { PLACE_STATUS } from './PlaceRow'
 
 /**
  * Adresse dans une page de résultats (exemple A validé par Rad, 23 déc. 2026) : le nom, le métier et la ville, l’adresse et la
@@ -11,10 +11,11 @@ import { PLACE_STATUS, SECTOR_VISUAL } from './PlaceRow'
 export function ResultLine({ p, distance }: { p: PlaceLine; distance?: string | null }) {
   const tx = serverTx()
   const detail = [p.adresse, distance].filter(Boolean)
+  const icon = iconMetier(p.metier)
   return (
     <article className="rl">
-      <span className="rl-icon" aria-hidden="true">
-        <Icon name={(SECTOR_VISUAL[p.secteur] ?? ['pin'])[0]} />
+      <span className="rl-icon" style={{ ['--ic' as string]: iconTone(icon) }} aria-hidden="true">
+        <Icon name={icon} />
       </span>
       <Link className="rl-main" href={`/adresses/${p.slug}`}>
         <h3 dir="auto">{p.titre}</h3>

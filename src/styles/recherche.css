@@ -361,8 +361,10 @@ html[data-theme="dark"] .sr-icon.is-guide { background: rgba(109, 40, 217, .2); 
 /* Résultats (exemple A validé par Rad, 23 déc. 2026) : un nom clair, le métier et la ville, l’adresse et la distance, deux boutons. */
 .sr-list li + li .rl { border-top: 1px solid var(--line); }
 .rl { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 15px 18px; }
-.rl-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--green-soft); color: var(--green); }
-.rl-icon svg { width: 24px; height: 24px; }
+.rl-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: color-mix(in srgb, var(--ic) 12%, #fff); color: color-mix(in srgb, var(--ic) 82%, #000); }
+/* Couleur fixe par métier, comme dans les propositions de la barre (maquette du 19 nov. 2026). */
+html[data-theme="dark"] .rl-icon { background: color-mix(in srgb, var(--ic) 18%, transparent); color: var(--ic); }
+.rl-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rl-main { display: grid; gap: 3px; min-width: 0; color: var(--text); text-decoration: none; }
 .rl-main h3 { margin: 0; font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; text-align: start; }
 .rl-main:hover h3 { color: var(--green); }

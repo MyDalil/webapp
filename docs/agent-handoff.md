@@ -4,7 +4,8 @@
 - Branche `bot/voix` (base preview 21ddbee) : `/api/voix`, `voixDirecte.ts`, `demande.ts`, `metiers.ts`, `appellation.ts`, `lieuEcrit.ts`, `ResultLine.tsx`, `CityPicker.tsx`. Une migration, réversible : phrase de la page « Confidentialité ».
 - Vérifié en local, sur une copie complète des fiches : `pnpm check`, 1 086 tests, build, 175 parcours (ordinateur et mobile), écrans à 375 et 1440 px.
 - Non vérifié : `/api/voix` avec une vraie voix (jeton Vercel, seulement en ligne) ; le modèle seul a été essayé en ligne le 23 déc. (français et darija).
-- Attend Rad : mise sur preview ; numéros visibles par tous ou non ; bouton rond de la barre sur ordinateur ; déplacement de 417 fiches (à écrire en migration avec copie, sans réindexation complète : transfert Neon de preview presque épuisé jusqu’au 1er janvier).
+- Suite du 23 déc. (soir) : écran de la voix validé remis en entier, sans les langues ; pictogrammes en couleur par métier (maquette du 19 nov.). Tests de la voix verts. Carte urbaine (validée le 11 déc.) dans les résultats : exemple en image envoyé, pas codée.
+- Attend Rad : carte dans les résultats ; mise sur preview (son « Ok » du 23 déc. est donné, une seule mise en ligne prévue avec la carte) ; numéros visibles par tous ou non ; bouton rond de la barre sur ordinateur ; déplacement de 417 fiches (à écrire en migration avec copie, sans réindexation complète : transfert Neon de preview presque épuisé jusqu’au 1er janvier).
 
 # Reprise — 22 décembre 2026, soir (voix)
 
