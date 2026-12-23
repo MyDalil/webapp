@@ -21,6 +21,7 @@ const PUBLIC = {
   'subscribers/unsubscribe': 'désinscription newsletter',
   assistant: 'barre de discussion (aide à la recherche)',
   'ia/demande': 'barre de recherche (l’IA reste réservée aux comptes vérifiés)',
+  voix: 'transcription en direct (rien n’est écrit ; débit, durée et dépense limités)',
   'admin/[...rest]': 'administration Payload (droits propres)',
 }
 const WRITE = /export\s+(async\s+function|const)\s+(POST|PUT|PATCH|DELETE)\b/

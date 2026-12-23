@@ -4,7 +4,7 @@ import { useTx } from '@/platform/ui/text'
 import { getAccount } from './memberHint'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icon'
-import { DICTATION_LANGS, dictationSupported, preferredLang, rememberLang, startDictation, type Dictation, type DictationLang } from './speech'
+import { dictationSupported, startDictation, type Dictation } from './speech'
 
 type Props = {
   name?: string
@@ -56,7 +56,6 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
   // Sans liste de dépendances : `set` et `val` sont recréés à chaque rendu, la poignée doit toujours donner les derniers.
   useImperativeHandle(ref, () => ({ focus: () => field.current?.focus(), value: () => val, set }))
 
-  const [lang, setLang] = useState<DictationLang>('fr-FR')
   const [canDictate, setCanDictate] = useState(false)
   const [member, setMember] = useState(false)
   const [listening, setListening] = useState(false)
@@ -67,7 +66,6 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
   const base = useRef('')
 
   useEffect(() => {
-    setLang(preferredLang())
     setCanDictate(dictationSupported())
     if (p.improve !== false) isMember().then(setMember)
   }, [p.improve])
@@ -89,7 +87,6 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
     setUndo(null)
     base.current = val
     dictation.current = startDictation({
-      lang,
       onLive: (t) => set(join(base.current, t)),
       onError: (m) => setNotice(m),
       onDone: async (t) => {
@@ -147,31 +144,12 @@ export const SmartText = forwardRef<SmartTextHandle, Props>(function SmartText(p
       {p.multiline ? <textarea rows={p.rows ?? 3} {...common} /> : <input {...common} />}
       <div className="smart-tools">
         {canDictate && (
-          <>
-            <select
-              className="smart-lang"
-              value={lang}
-              aria-label={tx('Langue de la dictée')}
-              disabled={listening}
-              onChange={(e) => {
-                const l = e.target.value as DictationLang
-                setLang(l)
-                rememberLang(l)
-              }}
-            >
-              {DICTATION_LANGS.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {tx(l.label)}
-                </option>
-              ))}
-            </select>
             <button type="button" className={`smart-btn smart-mic ${listening ? 'on' : ''}`} aria-pressed={listening} aria-label={listening ? tx('Arrêter la dictée') : tx('Dicter')} title={listening ? tx('Arrêter') : tx('Dicter')} onClick={toggleMic} disabled={busy}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9" y="3" width="6" height="12" rx="3" />
                 <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />
               </svg>
             </button>
-          </>
         )}
         {member && p.improve !== false && (
           <button type="button" className="smart-btn smart-improve" aria-label={tx('Améliorer le texte')} title={tx('Améliorer le texte')} onClick={improve} disabled={busy || listening || !val.trim()}>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { preferredLang, startDictation, type Dictation } from './speech'
+import { startDictation, type Dictation } from './speech'
 import { toast } from '../shell/toast'
 
 /** Écrit dans un champ React (contrôlé ou non) : valeur native + événement « input », comme une frappe. */
@@ -44,7 +44,7 @@ export function MicButton({ label = 'Recherche vocale', stopLabel = 'Arrêter la
     if (!el) return
     const base = el.value.trim()
     dictation.current = startDictation({
-      lang: preferredLang(),
+      autoStop: true,
       onLive: (t) => write(el, [base, t].filter(Boolean).join(' ')),
       onError: (m) => toast(m),
       onDone: (t) => {

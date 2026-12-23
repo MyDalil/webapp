@@ -6,7 +6,6 @@
 .smart-text.is-single .smart-tools { top: 50%; transform: translateY(-50%); }
 .smart-text.is-multi .smart-tools { top: auto; bottom: 8px; }
 .smart-text.is-multi:has(.smart-status) .smart-tools { bottom: 34px; }
-.smart-lang { height: 30px; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font: 600 .72rem/1 Inter, sans-serif; cursor: pointer; }
 .smart-btn { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: .95rem; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
 .smart-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .smart-btn:hover:not(:disabled) { transform: scale(1.06); }

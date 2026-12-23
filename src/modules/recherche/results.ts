@@ -1,9 +1,11 @@
 import { recordMiss } from './misses'
 import 'server-only'
 import { payload } from '@/platform/http'
-import { countSearch, nearestByCategory, querySearch, searchWords, type SearchHit, type SearchType } from '@/platform/search/store'
+import { byTrade, countSearch, nearestByCategory, querySearch, searchWords, type SearchHit, type SearchType } from '@/platform/search/store'
 import { recordError } from '@/platform/monitoring/errors'
 import { enFrancais } from './darija'
+import { plain } from './metiers'
+import { chefLieu, comprendre, type Demande } from './demande'
 import { detectPlace } from './place'
 import { categoryOf, categoryPrefix, nameMatch } from './category'
 import { wilayaSlug } from '@/platform/referentiel/slug'
@@ -12,7 +14,7 @@ import { localIntent, type Intent } from './intent'
 import { PARTNER_LABEL, SPONSORED_LABEL, paidPlans, sponsoredFor } from '@/modules/pros'
 import { PARTNER_TYPES, partnerFirst } from './partner'
 import { nextFreeSlots, santeTaxonomyRows } from '@/modules/sante'
-import { annuaireTaxonomyRows } from '@/modules/annuaire'
+import { annuaireTaxonomyRows, appellation, lieuEcrit, wilayaName } from '@/modules/annuaire'
 import { offSet } from '@/platform/controls/offSections'
 import { hitOff } from '@/platform/controls/sections'
 
@@ -25,7 +27,12 @@ export type SearchGroup = { key: SearchType | 'pistes' | 'sponsorise'; title: st
  * `addresses` : total exact des adresses correspondantes, nombre affiché, page (audit A10).
  * `professional` : la demande parle d’exercer un métier, pas de trouver un professionnel (audit D02).
  */
-export type SearchResults = { intent: Intent; place: string | null; nearby: boolean; total: number; groups: SearchGroup[]; spread: { wilaya: string; name: string; count: number }[] | null; unavailable: boolean; addresses: { total: number; shown: number; page: number; pages: number }; professional: boolean }
+export type SearchResults = { intent: Intent; place: string | null; nearby: boolean; total: number; groups: SearchGroup[]; spread: { wilaya: string; name: string; count: number }[] | null; unavailable: boolean; addresses: { total: number; shown: number; page: number; pages: number }; professional: boolean; metier: MetierView | null }
+/**
+ * Recherche d’un métier (« dentiste à Alger vers le centre ») : titre clair au lieu de la phrase recopiée.
+ * `depuis` : point de départ du classement ; `elargi` : rien dans la wilaya demandée, les plus proches ailleurs.
+ */
+export type MetierView = { label: string; un: string | null; lieu: string | null; depuis: 'vous' | 'centre' | 'commune' | null; elargi: boolean }
 
 /** Projet professionnel (« je suis dentiste et je veux exercer à Alger ») : parcours d’accompagnement, pas un annuaire. */
 const PROFESSIONAL = /\b(je suis|j['’]exerce|exercer|m['’]installer comme|ouvrir (un|mon) (cabinet|commerce|entreprise)|cr[ée]er (une|mon) (entreprise|activit)|dipl[oô]me|[ée]quivalence|autorisation d['’]exercer|statut d['’]auto)/i
@@ -49,8 +56,14 @@ const GROUPS: { key: SearchGroup['key']; title: string; types: SearchType[]; max
  * adresses, praticiens, prestataires, annonces, guides. Sans accent, fautes tolérées, lieu reconnu dans la phrase.
  */
 export async function searchEverything(q: string, opts: { position?: { lat: number; lng: number } | null; prefer?: string | null; page?: number } = {}): Promise<SearchResults> {
-  // Darija et arabe : métiers, services et lieux ramenés au français de l’index ; sinon la phrase reste telle quelle.
-  const text = enFrancais(q.trim().slice(0, 200)) ?? q.trim().slice(0, 200)
+  // Vraie phrase (écrite, dictée, darija, arabe) : métier, lieu et nom, sans les mots de liaison.
+  const demande = comprendre(q.trim().slice(0, 300))
+  // Avec un nom propre (« mosquée El Nour », « dentiste Ghazli »), la recherche par mots classe mieux : nom le plus proche, homonymes.
+  if (demande.metier && !demande.nom && !isProfessionalProject(q)) {
+    const direct = await searchTrade(demande, opts).catch(async (e) => (await recordError(e, { route: '/recherche', routeType: 'recherche' }), null))
+    if (direct) return direct
+  }
+  const text = demande.texte
   let unavailable = false
   const safe = <T,>(p: Promise<T[]>): Promise<T[]> =>
     p.catch(async (e) => {
@@ -159,9 +172,78 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   const addressTotal = nearMode ? lists[GROUPS.findIndex((g) => g.key === 'adresse')].length : typeof counted === 'number' ? counted : shownAddresses
   const addresses = { total: addressTotal, shown: shownAddresses, page: nearMode ? 1 : page, pages: nearMode ? 1 : Math.max(1, Math.ceil(addressTotal / PAGE_SIZE)) }
   const total = groups.reduce((n, g) => n + g.hits.length, 0)
+  // Nom introuvable, métier connu : ses adresses au lieu d’une page vide.
+  if (total === 0 && demande.metier && demande.nom && !unavailable) {
+    const direct = await searchTrade({ ...demande, nom: '' }, opts).catch(() => null)
+    if (direct) return direct
+  }
   // Recherche sans résultat (1re page, index disponible) : notée pour les conseils du tableau de bord (texte seul, jamais d’email ni de numéro).
   if (total === 0 && page === 1 && !unavailable) await recordMiss(p, q.trim().slice(0, 200)).catch(() => false)
-  return { intent, place: opts.position ? 'vous' : place.label, nearby: Boolean(place.near), total, groups, spread, unavailable, addresses, professional: isProfessionalProject(text) }
+  return { intent, place: opts.position ? 'vous' : place.label, nearby: Boolean(place.near), total, groups, spread, unavailable, addresses, professional: isProfessionalProject(q), metier: null }
+}
+
+/** Recherche d’un métier : une seule liste, les adresses du lieu demandé, de la plus proche à la plus lointaine. Null : rien trouvé, la recherche par mots prend le relais. */
+async function searchTrade(d: Demande, opts: { position?: { lat: number; lng: number } | null; prefer?: string | null; page?: number }): Promise<SearchResults | null> {
+  const p = await payload()
+  const m = d.metier!
+  const page = Math.max(1, Math.min(50, Math.floor(opts.page ?? 1)))
+  // Sans lieu dans la phrase : la wilaya choisie dans l’en-tête du site.
+  const chosen = opts.position || d.wilaya || !opts.prefer ? null : wilayaName(opts.prefer)
+  const wilaya = opts.position ? null : (d.wilaya ?? (chosen ? opts.prefer! : null))
+  const near = opts.position ?? d.depuis ?? (chosen ? chefLieu(opts.prefer!) : null)
+  const lieu = d.lieu ?? chosen
+  const from = (page - 1) * PAGE_SIZE
+  // Depuis un point : toutes les adresses sont lues, car une adresse écrite peut contredire sa position (`lieuEcrit`).
+  const base = { cats: m.cats, also: m.also, limit: near ? 1000 : PAGE_SIZE, offset: near ? 0 : from }
+  const off = await offSet()
+  let r = await byTrade(p, { ...base, wilaya, near, radiusKm: opts.position ? 30 : null })
+  let elargi = false
+  // Rien dans cette wilaya : les plus proches ailleurs, et la page le dit.
+  if (!r.total && near) {
+    r = await byTrade(p, { ...base, wilaya: null, near, radiusKm: 900 })
+    elargi = r.total > 0
+  }
+  // « Hôtel El Djazaïr » est aussi un nom : la fiche qui le porte passe devant les hôtels d’Alger.
+  const porte = (h: SearchHit) => ` ${plain(h.title).join(' ')} `.includes(` ${d.texte} `)
+  const sorted = near ? r.hits.map((h) => placed(h, near)).sort((a, b) => Number(porte(b)) - Number(porte(a)) || (a.distanceKm ?? 1e6) - (b.distanceKm ?? 1e6)).slice(from, from + PAGE_SIZE) : r.hits
+  const places = sorted.filter((h) => !hitOff(h, off))
+  if (!places.length) return null
+  // Rendez-vous en ligne et prestataires du même métier : à part, avant les adresses, dans la même wilaya.
+  const online = (types: SearchType[], max: number) => querySearch(p, m.label, { anyWords: false, types, wilaya, limit: max }).then((l) => l.filter((h) => !hitOff(h, off) && (!wilaya || h.wilaya === wilaya)), () => [] as SearchHit[])
+  const [doctors, pros] = page === 1 ? await Promise.all([online(['praticien'], 6), online(['prestataire'], 6)]) : [[], []]
+  const plans = await paidPlans([...places, ...doctors, ...pros].filter((h) => PARTNER_TYPES[h.type]).map((h) => ({ collection: PARTNER_TYPES[h.type]!, id: h.id }))).catch(() => new Map<string, string>())
+  const mark = (h: SearchHit): SearchGroup['hits'][number] => (PARTNER_TYPES[h.type] && plans.has(`${PARTNER_TYPES[h.type]}:${h.id}`) ? { ...h, partenaire: true as const, partnerLabel: PARTNER_LABEL } : h)
+  // Mise en avant payante : jamais mêlée à la liste, comme dans la recherche par mots.
+  const lifted = page === 1 ? await sponsoredFor([...doctors, ...pros, ...places], { wilaya }).catch(() => null) : null
+  const up = new Set((lifted?.sponsored ?? []).map((h) => `${h.type}:${h.id}`))
+  const rest = (l: SearchHit[]) => l.filter((h) => !up.has(`${h.type}:${h.id}`)).map(mark)
+  const title = (k: SearchGroup['key']) => GROUPS.find((g) => g.key === k)!.title
+  const groups: SearchGroup[] = [
+    ...(lifted?.sponsored.length ? [{ key: 'sponsorise' as const, title: SPONSORED_LABEL.fr, hits: lifted.sponsored.map((h) => ({ ...h, badge: SPONSORED_LABEL.fr, sponsored: true as const })) }] : []),
+    { key: 'praticien' as const, title: title('praticien'), hits: rest(doctors) },
+    { key: 'prestataire' as const, title: title('prestataire'), hits: rest(pros) },
+    { key: 'adresse' as const, title: title('adresse'), hits: rest(places) },
+  ].filter((g) => g.hits.length)
+  return {
+    intent: localIntent(d.texte),
+    place: opts.position ? 'vous' : lieu,
+    nearby: Boolean(near),
+    total: groups.reduce((n, g) => n + g.hits.length, 0),
+    groups,
+    spread: null,
+    unavailable: false,
+    addresses: { total: r.total, shown: places.length, page, pages: Math.max(1, Math.min(50, Math.ceil(r.total / PAGE_SIZE))) },
+    professional: false,
+    metier: { label: m.label, un: m.un ?? null, lieu: opts.position ? null : lieu, depuis: opts.position ? 'vous' : d.commune ? 'commune' : near ? 'centre' : null, elargi },
+  }
+}
+
+/** Distance depuis la commune écrite dans l’adresse quand la position de la source la contredit. */
+function placed(h: SearchHit & { address: string | null; city: string | null }, from: { lat: number; lng: number }): SearchHit {
+  const at = lieuEcrit({ adresse: h.address, ville: h.city, wilaya: h.wilaya, lat: h.lat, lng: h.lng })
+  if (!at) return h
+  const km = 111.32 * Math.hypot(at.lat - from.lat, Math.cos((from.lat * Math.PI) / 180) * (at.lng - from.lng))
+  return { ...h, lat: at.lat, lng: at.lng, distanceKm: km }
 }
 
 /** Mots qui précisent pour qui ou comment, sans nommer un lieu précis (« école pour les enfants »). */
@@ -175,9 +257,13 @@ export const isGenericRest = (rest: string) => searchWords(rest).every((w) => GE
  * « École pour les enfants » vise la catégorie : les adresses de la catégorie passent avant un nom qui contient « enfants ».
  * `prefer` : wilaya choisie dans l’en-tête ; ses contenus passent devant, sans écarter les autres.
  */
-export async function suggest(q: string, prefer: string | null = null): Promise<{ items: SearchHit[]; place: string | null }> {
-  const text = enFrancais(q.trim().slice(0, 80)) ?? q.trim().slice(0, 80)
-  if (searchWords(text).join('').length < 2) return { items: [], place: null }
+export async function suggest(q: string, prefer: string | null = null): Promise<{ items: SearchHit[]; place: string | null; metier: MetierView | null }> {
+  const demande = comprendre(q.trim().slice(0, 200))
+  // Un métier est nommé, sans nom propre : mêmes adresses, même ordre que la page de résultats.
+  const trade = demande.metier && !demande.nom && (demande.wilaya || prefer) ? await searchTrade(demande, { prefer }).catch(() => null) : null
+  // Pendant la frappe, la phrase courte reste telle quelle (« de » peut être le début d’un nom).
+  const text = demande.metier || q.trim().split(/\s+/).length > 3 ? demande.texte : (enFrancais(q.trim().slice(0, 80)) ?? q.trim().slice(0, 80))
+  if (searchWords(text).join('').length < 2) return { items: [], place: null, metier: null }
   const place = detectPlace(text)
   const p = await payload()
   const query = place.rest || text
@@ -187,23 +273,31 @@ export async function suggest(q: string, prefer: string | null = null): Promise<
   // 19 déc. 2026 : même règle que la recherche complète — repli « un des mots » seulement si rien ne correspond en entier.
   const both = (anyWords: boolean) =>
     Promise.all([
-      querySearch(p, query, { anyWords, types: ['categorie', 'rubrique'], limit: 4 }).catch(fail),
-      querySearch(p, contentQuery, { anyWords, types: ['demarche', 'consulat', 'adresse', 'praticien', 'prestataire', 'annonce', 'guide'], wilaya: place.wilaya, near: place.near, city: place.near ? place.label : null, limit: 16 }).catch(fail),
+      querySearch(p, trade ? demande.metier!.label : query, { anyWords, types: ['categorie', 'rubrique'], limit: 4 }).catch(fail),
+      trade ? trade.groups.filter((g) => g.key !== 'sponsorise').flatMap((g) => g.hits) : querySearch(p, contentQuery, { anyWords, types: ['demarche', 'consulat', 'adresse', 'praticien', 'prestataire', 'annonce', 'guide'], wilaya: place.wilaya, near: place.near, city: place.near ? place.label : null, limit: 16 }).catch(fail),
     ])
   const [[s0, s1], off] = await Promise.all([both(false), offSet()])
   const [cats0, content0] = s0.length || s1.length ? [s0, s1] : await both(true)
   const cats = cats0.filter((h) => !hitOff(h, off))
   const content = content0.filter((h) => !hitOff(h, off))
   const home = place.wilaya ?? prefer
-  const ranked = home ? [...content].sort((a, b) => Number(b.wilaya === home) - Number(a.wilaya === home) || b.score - a.score) : content
+  const ranked = trade ? content : home ? [...content].sort((a, b) => Number(b.wilaya === home) - Number(a.wilaya === home) || b.score - a.score) : content
   // Groupes dans l’ordre de la maquette validée (Rad, 2026-11-19) : rendez-vous en ligne, adresses, puis le reste. 6 lignes au plus.
   const order = SUGGEST_ORDER
   const rows = ranked.slice(0, 6).sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type))
   // Praticiens : premier créneau libre (au plus 4 lectures d’agenda ; réponse gardée 5 min par le CDN).
   const slots = await nextFreeSlots(rows.filter((h) => h.type === 'praticien').map((h) => h.id)).catch(() => ({}) as Record<string, string>)
-  const withSlots = rows.map((h) => (h.type === 'praticien' && slots[h.id] ? { ...h, slot: slots[h.id] } : h))
+  const withSlots = rows.map((h) => (h.type === 'praticien' && slots[h.id] ? { ...h, slot: slots[h.id] } : named(h)))
   const chips = withRelated(dedupeCategories(cats)).filter((h) => !hitOff(h, off)).slice(0, 4).map((h) => localizeHit(h, place.wilaya))
-  return { items: [...chips, ...withSlots], place: place.wilaya ? place.label : null }
+  return { items: [...chips, ...withSlots], place: place.wilaya ? place.label : null, metier: trade?.metier ?? null }
+}
+
+/** Adresse proposée : même nom et même métier au singulier que sur la page de résultats. */
+function named(h: SearchHit): SearchHit {
+  if (h.type !== 'adresse' || !h.subtitle) return h
+  const [category, ...city] = h.subtitle.split(' · ')
+  const a = appellation(h.title, category, [...city, wilayaName(h.wilaya) ?? ''])
+  return { ...h, title: a.titre, subtitle: [a.metier, ...city].join(' · ') }
 }
 
 /** Pastilles voisines (maquette validée : « Médecins » → Pédiatres, Pharmacies, Hôpitaux). Sans voisins connus : autres catégories du même secteur. */

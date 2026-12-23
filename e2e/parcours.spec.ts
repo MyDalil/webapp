@@ -244,7 +244,7 @@ test.describe('Aucune catégorie vide', () => {
 
   test('praticiens : sans résultat, des établissements de santé réels', async ({ page }) => {
     await page.goto('/praticiens?specialite=orthophonie&wilaya=16')
-    await expect(page.locator('.praticien-card').first()).toBeVisible()
+    await expect(page.locator('.praticien-card, .rl').first()).toBeVisible()
   })
 })
 
@@ -256,15 +256,15 @@ test.describe('Recherche', () => {
 })
 
 test.describe('Recherche complète', () => {
-  test('« hopital oran » : la catégorie et des hôpitaux d’Oran', async ({ page }) => {
+  test('« hopital oran » : les hôpitaux d’Oran', async ({ page }) => {
     await page.goto('/recherche?q=hopital%20oran')
-    await expect(page.locator('.sr-scroll a[href*="/annuaire/sante-soins/hopitaux"]').first()).toBeVisible()
+    await expect(page.locator('.sr h1')).toHaveText('Hôpitaux à Oran')
     await expect(page.locator('.sr a[href^="/adresses/"]').first()).toBeVisible()
   })
 
   test('« mosquée draria » : d’abord les mosquées de Draria (quartier d’Alger)', async ({ page }) => {
     await page.goto('/recherche?q=mosqu%C3%A9e%20draria')
-    await expect(page.locator('.sr-meta')).toContainText('Près de Draria')
+    await expect(page.locator('.sr h1')).toHaveText('Mosquées à Draria')
     await expect(page.locator('.sr a[href^="/adresses/"]').first()).toContainText('Draria')
   })
 
@@ -277,7 +277,7 @@ test.describe('Recherche complète', () => {
 
   test('faute de frappe tolérée : « pharmasie »', async ({ page }) => {
     await page.goto('/recherche?q=pharmasie')
-    await expect(page.locator('.sr-scroll a[href*="pharmacies"]').first()).toBeVisible()
+    await expect(page.locator('.sr h1')).toHaveText('Pharmacies en Algérie')
   })
 
   test('propositions pendant la frappe', async ({ request }) => {

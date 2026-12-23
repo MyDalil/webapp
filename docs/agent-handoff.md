@@ -1,3 +1,11 @@
+# Reprise — 23 décembre 2026, après-midi (voix en direct, résultats clairs)
+
+- Demande de Rad : texte en direct sans choix de langue, résultats bien présentés, noms uniformes, fiches mal rangées. Images validées avant (exemple A) ; « ne prends pas de décision seule » : rien n’est fusionné sans son oui.
+- Branche `bot/voix` (base preview 21ddbee) : `/api/voix`, `voixDirecte.ts`, `demande.ts`, `metiers.ts`, `appellation.ts`, `lieuEcrit.ts`, `ResultLine.tsx`, `CityPicker.tsx`. Une migration, réversible : phrase de la page « Confidentialité ».
+- Vérifié en local, sur une copie complète des fiches : `pnpm check`, 1 086 tests, build, 175 parcours (ordinateur et mobile), écrans à 375 et 1440 px.
+- Non vérifié : `/api/voix` avec une vraie voix (jeton Vercel, seulement en ligne) ; le modèle seul a été essayé en ligne le 23 déc. (français et darija).
+- Attend Rad : mise sur preview ; numéros visibles par tous ou non ; bouton rond de la barre sur ordinateur ; déplacement de 417 fiches (à écrire en migration avec copie, sans réindexation complète : transfert Neon de preview presque épuisé jusqu’au 1er janvier).
+
 # Reprise — 22 décembre 2026, soir (voix)
 
 - En ligne sur `main` : #191 (site public en anglais et en arabe), d8a1a51, contrôle après mise en ligne réussi, aucune erreur.

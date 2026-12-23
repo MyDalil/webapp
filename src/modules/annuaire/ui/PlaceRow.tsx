@@ -7,10 +7,11 @@ import { Icon } from '@/platform/ui/Icon'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { tilePhoto } from '@/platform/referentiel/photos'
 
-export type PlaceRowData = { slug: string; name: string; photo: string; category: string; city: string; status: string; sectorTitle?: string | null; sector?: string | null }
+/** `titre` : nom écrit comme dans les résultats (« Cabinet dentaire Dr Barkat »), s’il diffère du nom de l’enseigne. */
+export type PlaceRowData = { slug: string; name: string; titre?: string; photo: string; category: string; city: string; status: string; sectorTitle?: string | null; sector?: string | null }
 
 /** Sans photo du lieu : pictogramme du secteur sur sa couleur de rubrique (jamais une vignette grise). */
-const SECTOR_VISUAL: Record<string, [string, string]> = {
+export const SECTOR_VISUAL: Record<string, [string, string]> = {
   'mosquees-priere': ['mosque', '#006b3c'],
   'sante-soins': ['health', '#1a56db'],
   'maison-travaux': ['briefcase', '#1a56db'],
@@ -45,7 +46,7 @@ export function PlaceRow({ p, distance }: { p: PlaceRowData; distance?: string |
           <CategoryName>{p.category}</CategoryName> · {p.city}
           {distance ? ` · ${distance}` : ''}
         </span>
-        <h3>{p.name}</h3>
+        <h3>{p.titre ?? p.name}</h3>
         <p hidden={!p.sectorTitle && p.status !== 'verified' && p.status !== 'labelled'}>
           {p.sectorTitle && <CategoryName>{p.sectorTitle}</CategoryName>}
           {/* Statut public : seulement une vérification acquise. « À vérifier » reste interne (/admin). */}
@@ -100,7 +101,7 @@ export function PlaceCards({ places }: { places: PlaceRowData[] }) {
                 </span>
               </span>
               <span className="dm-card-text">
-                <b>{p.name}</b>
+                <b>{p.titre ?? p.name}</b>
                 <small>
                   <CategoryName>{p.category}</CategoryName> · {p.city}
                 </small>

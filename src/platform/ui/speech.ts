@@ -1,16 +1,13 @@
 'use client'
 
+import { liveSupported, startLive } from './voixDirecte'
+
 /**
- * Dictée : interface unique pour tout le site. Moteur actuel = reconnaissance vocale du navigateur
- * (gratuite ; Google sur Chrome, Apple sur Safari/iPhone). Emplacement prévu pour un moteur spécialisé plus tard
- * (enregistrement MediaRecorder envoyé à /api/ia/voix), sans changer les champs qui l’utilisent.
+ * Dictée : interface unique pour tout le site. Moteur principal (23 déc. 2026) : transcription en direct, langue reconnue
+ * seule (`voixDirecte.ts`, `/api/voix`). Repli gratuit : la reconnaissance vocale du navigateur, dans la langue de la page.
+ * Aucun choix de langue n’est montré (demande de Rad).
  */
-export const DICTATION_LANGS = [
-  { value: 'fr-FR', label: 'FR' },
-  { value: 'ar-DZ', label: 'عربي' },
-  { value: 'en-US', label: 'EN' },
-] as const
-export type DictationLang = (typeof DICTATION_LANGS)[number]['value']
+type SpeechLang = 'fr-FR' | 'ar-DZ' | 'en-US'
 
 type Result = { isFinal: boolean; 0: { transcript: string } }
 type Rec = {
@@ -29,58 +26,86 @@ const ctor = () => {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null
 }
 
-export const dictationSupported = () => Boolean(ctor())
+export const dictationSupported = () => liveSupported() || Boolean(ctor())
 
-const LANG_KEY = 'dalil-dictee-langue'
-export function preferredLang(): DictationLang {
-  try {
-    const saved = localStorage.getItem(LANG_KEY)
-    if (DICTATION_LANGS.some((l) => l.value === saved)) return saved as DictationLang
-    // Langue choisie dans le menu du site (FR · عربي · EN) : la même pour la carte et la dictée.
-    const site = localStorage.getItem('dalil-map-lang')
-    if (site === 'ar') return 'ar-DZ'
-    if (site === 'en') return 'en-US'
-    if (site === 'fr') return 'fr-FR'
-  } catch {}
-  const doc = typeof document !== 'undefined' ? document.documentElement.lang : ''
-  return doc.startsWith('ar') ? 'ar-DZ' : doc.startsWith('en') ? 'en-US' : 'fr-FR'
-}
-export function rememberLang(l: DictationLang) {
-  try {
-    localStorage.setItem(LANG_KEY, l)
-  } catch {}
+const pageLang = (): SpeechLang => {
+  const l = typeof document !== 'undefined' ? document.documentElement.lang : ''
+  return l.startsWith('ar') ? 'ar-DZ' : l.startsWith('en') ? 'en-US' : 'fr-FR'
 }
 
-/** `cancel` : abandonne sans rendre de texte, puis appelle `next` une fois le micro libre (changement de langue). */
-export type Dictation = { stop: () => void; cancel: (next: () => void) => void }
+export type Dictation = { stop: () => void }
+type Options = { autoStop?: boolean; onLive: (text: string) => void; onDone: (text: string) => void; onError: (message: string) => void }
 
-/** Démarre une dictée : texte en direct pendant qu’on parle, texte final à l’arrêt. */
-export function startDictation(o: { lang: DictationLang; onLive: (text: string) => void; onDone: (text: string) => void; onError: (message: string) => void }): Dictation | null {
+/** Transcription en direct sans réponse : le moteur du navigateur est pris d’office pendant ce délai. */
+const PAUSE_KEY = 'dalil-voix-repli'
+const PAUSE_MS = 10 * 60_000
+const paused = () => {
+  try {
+    return Date.now() - Number(sessionStorage.getItem(PAUSE_KEY) ?? 0) < PAUSE_MS
+  } catch {
+    return false
+  }
+}
+const REFUSED = 'Micro refusé : autorisez-le dans les réglages du navigateur.'
+
+/** Démarre une dictée : texte en direct pendant qu’on parle, texte final à l’arrêt (ou après un silence, `autoStop`). */
+export function startDictation(o: Options): Dictation | null {
+  if (!liveSupported() || (paused() && ctor())) return startBrowser(o)
+  let current: Dictation | null = null
+  let stopped = false
+  const live = startLive({
+    english: pageLang() === 'en-US',
+    autoStop: Boolean(o.autoStop),
+    onLive: o.onLive,
+    onDone: o.onDone,
+    onRefused: () => (o.onError(REFUSED), o.onDone('')),
+    onFallback: () => {
+      try {
+        sessionStorage.setItem(PAUSE_KEY, String(Date.now()))
+      } catch {}
+      if (stopped) return o.onDone('')
+      current = startBrowser(o)
+      if (!current) o.onDone('')
+    },
+  })
+  return {
+    stop: () => {
+      stopped = true
+      if (current) current.stop()
+      else live.stop()
+    },
+  }
+}
+
+/** Fin d’une recherche avec le moteur du navigateur : aucun mot nouveau pendant ce temps. */
+const BROWSER_SILENCE_MS = 2500
+
+function startBrowser(o: Options): Dictation | null {
   const C = ctor()
   if (!C) {
     o.onError('Dictée indisponible sur ce navigateur : essayez Chrome, Edge ou Safari.')
     return null
   }
   const rec = new C()
-  rec.lang = o.lang
+  rec.lang = pageLang()
   rec.continuous = true
   rec.interimResults = true
   let text = ''
   let ended = false
   let guard = 0
-  let next: (() => void) | null = null
+  let silence = 0
   let retry = false
   // Fin unique : l’arrêt manuel, la fin du navigateur ou l’échec rendent le texte une seule fois.
   const finish = () => {
     if (ended) return
     ended = true
     window.clearTimeout(guard)
-    if (next) next()
-    else o.onDone(text.trim())
+    window.clearTimeout(silence)
+    o.onDone(text.trim())
   }
   rec.onresult = (e) => {
-    // Dictée finie ou abandonnée : un résultat tardif ne compte plus.
-    if (ended || next) return
+    // Dictée finie : un résultat tardif ne compte plus.
+    if (ended) return
     // Liste relue en entier : Safari (iPhone) renvoie des résultats cumulés, sinon les phrases se répètent.
     let finals = ''
     let live = ''
@@ -91,15 +116,17 @@ export function startDictation(o: { lang: DictationLang; onLive: (text: string) 
     }
     text = `${finals} ${live}`.replace(/\s+/g, ' ').trim()
     o.onLive(text)
+    window.clearTimeout(silence)
+    if (o.autoStop) silence = window.setTimeout(stop, BROWSER_SILENCE_MS)
   }
   rec.onerror = (e) => {
     // Téléphone sans l’arabe d’Algérie : on reprend une fois avec l’arabe général.
     if (e.error === 'language-not-supported' && rec.lang === 'ar-DZ') return void (retry = true)
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') o.onError('Micro refusé : autorisez-le dans les réglages du navigateur.')
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') o.onError(REFUSED)
     else if (e.error !== 'no-speech' && e.error !== 'aborted') o.onError('La dictée s’est interrompue. Réessayez.')
   }
   rec.onend = () => {
-    if (!retry || ended || next) return finish()
+    if (!retry || ended) return finish()
     retry = false
     rec.lang = 'ar-SA'
     try {
@@ -114,29 +141,18 @@ export function startDictation(o: { lang: DictationLang; onLive: (text: string) 
     o.onError('Micro indisponible.')
     return null
   }
-  return {
-    stop: () => {
-      if (ended) return
+  function stop() {
+    if (ended) return
+    try {
+      rec.stop()
+    } catch {}
+    // Certains navigateurs (iPhone) ne signalent pas la fin : on termine nous-mêmes après 800 ms.
+    guard = window.setTimeout(() => {
       try {
-        rec.stop()
+        ;(rec as unknown as { abort?: () => void }).abort?.()
       } catch {}
-      // Certains navigateurs (iPhone) ne signalent pas la fin : on termine nous-mêmes après 800 ms.
-      guard = window.setTimeout(() => {
-        try {
-          ;(rec as unknown as { abort?: () => void }).abort?.()
-        } catch {}
-        finish()
-      }, 800)
-    },
-    cancel: (then) => {
-      if (ended) return then()
-      next = then
-      try {
-        const r = rec as unknown as { abort?: () => void }
-        if (r.abort) r.abort()
-        else rec.stop()
-      } catch {}
-      guard = window.setTimeout(finish, 500)
-    },
+      finish()
+    }, 800)
   }
+  return { stop }
 }

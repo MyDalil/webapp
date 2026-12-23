@@ -9,13 +9,11 @@ import { Icon, IconLabel, iconFor, iconTone } from '@/platform/ui/Icon'
 import { NearMe } from './NearMe'
 import { readWilaya } from '@/platform/shell/wilaya'
 import { toast } from '@/platform/shell/toast'
-import { preferredLang, rememberLang, startDictation, type Dictation, type DictationLang } from '@/platform/ui/speech'
+import { startDictation, type Dictation } from '@/platform/ui/speech'
 import type { Lang } from '@/platform/i18n'
 
 /** Panneau de la voix : chargé au premier appui sur le micro (noms des wilayas compris), jamais avant. */
 const VoicePanel = dynamic(() => import('./VoicePanel'), { ssr: false })
-/** Fin de dictée après ce silence : le temps de se corriger, sans avoir à retoucher le micro. */
-const SILENCE_MS = 3000
 
 /**
  * Suggestions sous la barre (validées par Rad, 2026-10-21) : hors tourisme d’abord, selon les recherches
@@ -142,65 +140,29 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
     search(ref.current?.value.trim())
   }
 
-  // Micro : texte en direct dans le panneau, ville vérifiée à la fin (maquette validée par Rad, 23 déc. 2026).
-  const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean; speech: DictationLang } | null>(null)
-  // Numéro de la dictée en cours : tout arrêt le change, et rien ne rallume alors le micro.
+  // Micro : texte en direct, langue reconnue seule, puis la recherche part (demande de Rad, 23 déc. 2026).
+  const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean } | null>(null)
+  // Numéro de la dictée en cours : une réponse tardive d’une dictée quittée ne rouvre rien.
   const session = useRef(0)
-  const before = useRef('')
-  const silence = useRef(0)
-  useEffect(
-    () => () => {
-      session.current++
-      window.clearTimeout(silence.current)
-      dictation.current?.stop()
-    },
-    [],
-  )
+  useEffect(() => () => dictation.current?.stop(), [])
   function stopMic() {
-    session.current++
-    window.clearTimeout(silence.current)
     setListening(false)
     dictation.current?.stop()
   }
   function mic() {
     if (listening) return stopMic()
-    // Seulement une langue proposée sur cette page : la sienne ou la darija (page arabe : darija ou français).
-    const kept = preferredLang()
-    const own = lang === 'ar' ? (kept === 'fr-FR' ? kept : 'ar-DZ') : lang === 'en' ? 'en-US' : 'fr-FR'
-    listen(ref.current?.value.trim() ?? '', kept === 'ar-DZ' ? kept : own)
-  }
-  /** Français ou darija, sur toutes les pages : le choix est gardé pour les prochaines fois. */
-  function speakIn(speech: DictationLang) {
-    window.clearTimeout(silence.current)
-    rememberLang(speech)
-    const ticket = session.current
-    const again = () => {
-      dictation.current = null
-      // Panneau fermé pendant le changement : le micro reste éteint.
-      if (session.current !== ticket) return setVoice(null)
-      listen(before.current, speech)
-    }
-    if (dictation.current) dictation.current.cancel(again)
-    else again()
-  }
-  function listen(base: string, speech: DictationLang) {
     const input = ref.current
     if (!input) return
+    const base = input.value.trim()
     const join = (t: string) => [base, t].filter(Boolean).join(' ')
     const id = ++session.current
-    before.current = base
-    // Une réponse tardive d’une dictée quittée ne rouvre rien.
-    const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, speech, ...v } : c))
+    const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, ...v } : c))
     dictation.current = startDictation({
-      lang: speech,
-      onLive: (t) => {
-        update({ raw: join(t), live: true })
-        window.clearTimeout(silence.current)
-        silence.current = window.setTimeout(stopMic, SILENCE_MS)
-      },
+      autoStop: true,
+      onLive: (t) => update({ raw: join(t), live: true }),
       onError: (m) => toast(m),
       onDone: (t) => {
-        window.clearTimeout(silence.current)
+        if (session.current !== id) return
         setListening(false)
         dictation.current = null
         if (t) return update({ raw: join(t), live: false })
@@ -208,19 +170,17 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         setVoice((c) => (c?.id === id ? null : c))
       },
     })
-    if (!dictation.current) {
-      setListening(false)
-      return setVoice(null)
-    }
+    if (!dictation.current) return
     setListening(true)
     setText('')
     input.value = ''
-    setVoice({ id, raw: base, live: true, speech })
+    setVoice({ id, raw: base, live: true })
     if (window.matchMedia('(max-width: 600px)').matches) input.form?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
   /** Phrase rendue à la barre : modifiable, avec ses propositions. */
   function keep(q: string, focus = true) {
     const input = ref.current
+    session.current++
     setVoice(null)
     if (!input) return
     input.value = q
@@ -243,6 +203,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         // Écrire à la main ferme la dictée.
         if (voice) {
           stopMic()
+          session.current++
           setVoice(null)
         }
         setText(e.target.value)
@@ -265,12 +226,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         lang={lang}
         raw={voice.raw}
         live={voice.live}
-        speech={voice.speech}
-        onSpeech={speakIn}
         onStop={stopMic}
-        onShow={(q) => {
-          if (ref.current) ref.current.value = q
-        }}
         onPlain={keep}
         onGo={(q) => {
           setVoice(null)
@@ -314,7 +270,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
                 )}
                 <span className="ss-text">
                   <b>{tx(it.title)}</b>
-                  {it.subtitle && <small>{tx(it.subtitle)}</small>}
+                  {it.subtitle && <small>{it.subtitle.split(' · ').map((x) => tx(x)).join(' · ')}</small>}
                 </span>
                 {it.slot ? <span className="ss-badge">{slotLabel(it.slot, lang)}</span> : it.badge && <span className={`ss-badge${/vérifi|label|rendez-vous|exemple/i.test(it.badge) ? '' : ' is-neutral'}`}>{it.badge}</span>}
               </Link>

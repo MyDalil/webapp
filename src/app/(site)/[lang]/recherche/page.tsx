@@ -6,13 +6,17 @@ import Link from '@/platform/ui/Link'
 import { getPage } from '@/modules/contenus'
 import { Tree } from '@/modules/contenus/ui'
 import { searchEverything } from '@/modules/recherche'
-import { cardsBySlugs } from '@/modules/annuaire'
-import { PlaceRow } from '@/modules/annuaire/ui'
-import { NearMe } from '@/modules/recherche/ui'
+import { linesBySlugs } from '@/modules/annuaire'
+import { ResultLine } from '@/modules/annuaire/ui'
+import { CityPicker, NearMe } from '@/modules/recherche/ui'
+import { nomVille } from '@/platform/referentiel/voix'
+import { WILAYAS } from '@/platform/referentiel/catalog'
 import { Icon } from '@/platform/ui/Icon'
 
 const ICON: Record<string, string> = { adresse: 'pin', praticien: 'health', prestataire: 'briefcase', annonce: 'grid', guide: 'file', demarche: 'file', consulat: 'building', categorie: 'list', rubrique: 'grid' }
 const distance = (d: number) => (d < 1 ? `${Math.max(50, Math.round(d * 20) * 50)} m` : `${d.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`)
+
+const CITIES = [...WILAYAS].map((w) => w.name).sort((a, b) => a.localeCompare(b, 'fr'))
 
 export const metadata: Metadata = { title: 'Que cherchez-vous en Algérie ?', robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -39,35 +43,56 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
   const position = positionOf(pos)
   const [page, r] = await Promise.all([getPage('/recherche'), query ? searchEverything(query, { position, prefer: /^\d{1,2}$/.test(w ?? '') ? w : null, page: Number(pageParam) || 1 }) : null])
   const pistes = r?.groups.find((g) => g.key === 'pistes')
-  const adresses = r?.groups.find((g) => g.key === 'adresse')
-  // Adresses : même carte que les pages de catégorie (vignette, catégorie · ville, statut, favori).
-  const cards = new Map((await cardsBySlugs((adresses?.hits ?? []).map((h) => h.url.replace(/^\/adresses\//, '')))).map((c) => [`/adresses/${c.slug}`, c]))
+  // Adresses (mises en avant comprises) : une seule présentation, nom clair, métier, ville, adresse, appeler, y aller.
+  const slugOf = (url: string) => url.replace(/^\/adresses\//, '')
+  const lines = await linesBySlugs((r?.groups ?? []).flatMap((g) => g.hits).filter((h) => h.type === 'adresse').map((h) => slugOf(h.url)))
   // Total exact des adresses correspondantes (jamais la taille de la liste affichée).
   const found = r?.addresses.total ?? 0
   const pageHref = (n: number) => `/recherche?${new URLSearchParams({ q: query, ...(pos ? { pos } : {}), ...(w ? { w } : {}), ...(n > 1 ? { p: String(n) } : {}) }).toString()}`
   // Recherche guidée (accompagnement) : seulement sans résultat, ou pour un projet professionnel (« je suis dentiste et je veux exercer »).
   const guided = !r || !r.total || r.professional
+  const m = r?.metier ?? null
+  // En arabe, « الجزائر » dit aussi le pays : la capitale s’écrit « العاصمة ».
+  const ville = (n: string) => (pageLang() === 'ar' && n === 'Alger' ? 'العاصمة' : nomVille(n, pageLang()))
+  const label = m ? tx(m.label) : ''
+  const count = tx(found > 1 ? '{n} adresses' : '{n} adresse', { n: found.toLocaleString('fr-FR') })
+  // « à 300 m du centre » : la distance dit toujours d’où elle part.
+  const away = (km: number) => tx(position ? 'à {distance} de vous' : 'à {distance} du centre', { distance: distance(km) })
+  const again = m ? m.label : query
   return (
     <>
       <HistoryBeacon k="search" text={q.trim()} />
       {r && (
         <section className="sr" aria-label={tx('Résultats')}>
           <header className="sr-head">
-            <p className="sr-eyebrow">{r.unavailable ? tx('Recherche momentanément indisponible') : r.total ? tx('Résultats') : tx('Aucun résultat précis')}</p>
-            <h1>{query.slice(0, 80)}</h1>
-            <p className="sr-meta">
-              {r.place ? (r.nearby ? tx(/^[aeiouyhàâéèêîïôû]/i.test(r.place) ? 'Près d’{place}' : 'Près de {place}', { place: r.place }) : tx('À {place}', { place: r.place })) : tx('Toute l’Algérie')}
-              {found ? ` · ${tx(found > 1 ? '{n} adresses' : '{n} adresse', { n: found.toLocaleString('fr-FR') })}${r.addresses.shown < found ? `, ${tx(r.addresses.shown > 1 ? '{n} affichées' : '{n} affichée', { n: r.addresses.shown })}${r.addresses.pages > 1 ? ` (${tx('page {n} sur {total}', { n: r.addresses.page, total: r.addresses.pages })})` : ''}` : ''}` : ''}
-            </p>
+            {m ? (
+              <>
+                <h1>{position ? tx('{metier} autour de vous', { metier: label }) : m.lieu ? tx('{metier} à {place}', { metier: label, place: ville(m.lieu) }) : tx('{metier} en Algérie', { metier: label })}</h1>
+                <p className="sr-meta">
+                  {m.elargi
+                    ? tx('Aucune adresse à {place} pour le moment. Voici les plus proches.', { place: ville(m.lieu ?? '') })
+                    : found < 2
+                      ? count
+                      : m.depuis === 'vous'
+                      ? tx('{count}, les plus proches de vous d’abord', { count })
+                      : m.depuis
+                        ? tx('{count}, les plus proches du centre d’abord', { count })
+                        : count}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="sr-eyebrow">{r.unavailable ? tx('Recherche momentanément indisponible') : r.total ? tx('Résultats') : tx('Aucun résultat précis')}</p>
+                <h1 dir="auto">{query.slice(0, 80)}</h1>
+                {(r.place || found > 0) && <p className="sr-meta">{[position ? tx('Autour de vous') : r.place ? tx('À {place}', { place: r.place }) : null, found ? count : null].filter(Boolean).join(' · ')}</p>}
+              </>
+            )}
             {r.unavailable && <p className="sr-hint" role="alert">{tx('Une partie de la recherche n’a pas répondu. Ces résultats peuvent être incomplets : réessayez dans un instant.')}</p>}
             {!r.total && !r.unavailable && <p className="sr-hint">{tx('Aucune correspondance exacte. Vérifiez l’orthographe, essayez un mot plus court, ou parcourez les rubriques ci-dessous.')}</p>}
             <div className="sr-actions">
-              <NearMe text={query} label={position ? tx('Actualiser ma position') : tx('Autour de moi')} className="sr-pill" />
-              {r.intent.target !== 'recherche' && (
-                <Link className="sr-pill is-primary" href={r.intent.url}>
-                  {tx('Affiner :')}{' '}{r.intent.chips.map((c) => tx(c)).join(' · ')}
-                </Link>
-              )}
+              {m?.lieu && !position && <span className="sr-pill is-on">{tx('Centre')}</span>}
+              <NearMe text={again} label={tx('Autour de moi')} className={`sr-pill${position ? ' is-on' : ''}`} />
+              {m && <CityPicker text={again} label={m.lieu ? tx('Changer de ville') : tx('Choisir une ville')} wilayas={CITIES} />}
             </div>
           </header>
 
@@ -102,9 +127,9 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
               const more = g.hits.slice(12)
               const rows = (list: typeof g.hits) =>
                 list.map((h) =>
-                  cards.has(h.url) ? (
-                    <li key={`${h.type}:${h.id}`} className="sr-place">
-                      <PlaceRow p={cards.get(h.url)!} distance={h.distanceKm != null ? distance(h.distanceKm) : null} />
+                  lines.has(slugOf(h.url)) ? (
+                    <li key={`${h.type}:${h.id}`}>
+                      <ResultLine p={{ ...lines.get(slugOf(h.url))!, ...(m?.un ? { metier: m.un } : {}) }} distance={h.distanceKm != null ? away(h.distanceKm) : null} />
                     </li>
                   ) : (
                   <li key={`${h.type}:${h.id}`}>
@@ -135,10 +160,8 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
                 )
               return (
                 <section key={g.key} className="sr-group">
-                  <h2>
-                    {tx(g.title)}
-                    {r.nearby && g.key === 'adresse' && <small>{' '}{tx('· les plus proches d’abord')}</small>}
-                  </h2>
+                  {/* Une seule liste d’adresses : le titre de la page suffit. */}
+                  <h2 className={m && g.key === 'adresse' && r.groups.length === 1 ? 'sr-only' : undefined}>{tx(g.title)}</h2>
                   <ul className="sr-list">{rows(first)}</ul>
                   {more.length > 0 && (
                     <details className="sr-more">
