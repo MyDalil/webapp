@@ -166,6 +166,12 @@
 
 # Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
 
+
+## 23 déc. 2026 (nuit) — mise en règle, sur preview
+- Branche `bot/voix`. Règles : `platform/referentiel/conformite.ts`. Migration `20261223_230000_conformite` (4 colonnes ajoutées, 3 pages légales).
+- Vérifié en local : `pnpm check`, tests unitaires, build, `e2e/conformite.spec.ts` et parcours voisins (31 réussis). Le site complet tourne hors Vercel (`next start` + Postgres seul, environ 1 Go de mémoire).
+- Prochaine action : accord de Rad pour `main` ; choix de l’hébergement en Algérie avant l’ouverture.
+
 ## Choix de langue — branche `claude/langue-drapeau` (base preview 51167b0)
 - Demande de Rad (9 déc.) : choix de langue en drapeau à gauche du soleil sur mobile, retiré du menu ; feu vert : push preview.
 - Code : `mockup.css` (drapeau plus masqué sous 460 px ; liste ouverte avec `inset-inline-end`, correcte en arabe), `Header.tsx` (rangée des drapeaux retirée du bas du menu), `i18n.ts` (texte « Langue » devenu inutile, retiré).

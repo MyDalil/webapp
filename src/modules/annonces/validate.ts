@@ -1,3 +1,4 @@
+import { AD_DECLARATION_TEXT, adDeclaration, prohibitedItem } from '@/platform/referentiel/conformite'
 import { CONDITIONS, CONTRACTS, DEALS, FUELS, GEARBOXES, PRICE_MODES, RULES, category, isSub } from './referentiel'
 
 /** Données d’une annonce envoyées par son auteur (formulaire de dépôt ou de modification). */
@@ -23,6 +24,9 @@ export type ClassifiedInput = {
   fuel: string | null
   gearbox: string | null
   condition: string | null
+  /** Déclaration de l’annonceur (emploi, location de vacances, agrément) et numéro d’agrément : lus par l’équipe seulement. */
+  legalDeclaredAt: string | null
+  legalNumber: string | null
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
@@ -36,9 +40,9 @@ const pick = (list: readonly { value: string }[], v: unknown) => (typeof v === '
 
 /**
  * Contrôle et nettoie une annonce. Pur et testé (`validate.test.ts`).
- * `communeOk` vérifie qu’une commune appartient à la wilaya (référentiel des communes).
+ * `communeOk` vérifie qu’une commune appartient à la wilaya (référentiel des communes) ; `pro` : compte professionnel.
  */
-export function parseClassified(raw: Record<string, unknown>, communeOk: (commune: string, wilaya: string) => boolean): ClassifiedInput | { error: string } {
+export function parseClassified(raw: Record<string, unknown>, communeOk: (commune: string, wilaya: string) => boolean, pro = false): ClassifiedInput | { error: string } {
   const cat = category(String(raw.category ?? ''))
   if (!cat) return { error: 'Choisissez une catégorie.' }
   const sub = String(raw.subcategory ?? '').replace(`${cat.value}:`, '')
@@ -47,6 +51,8 @@ export function parseClassified(raw: Record<string, unknown>, communeOk: (commun
   if (title.length < 5) return { error: 'Titre trop court (5 caractères minimum).' }
   const description = longText(raw.description, RULES.descriptionMax)
   if (description.length < 20) return { error: 'Description trop courte (20 caractères minimum).' }
+  const banned = prohibitedItem(`${title}\n${description}`)
+  if (banned) return { error: `La vente en ligne est interdite par la loi (${banned}). Si c’est une erreur, reformulez ou écrivez à l’équipe.` }
   const priceMode = pick(PRICE_MODES, raw.priceMode) ?? 'fixed'
   const price = num(raw.price)
   if (Number.isNaN(price)) return { error: 'Prix invalide : chiffres uniquement, en dinars.' }
@@ -66,6 +72,12 @@ export function parseClassified(raw: Record<string, unknown>, communeOk: (commun
   if (year !== null && (year < 1950 || year > new Date().getFullYear() + 1)) return { error: 'Année invalide.' }
   const deal = has('deal') ? pick(DEALS, raw.deal) : null
   if (has('deal') && !deal) return { error: 'Précisez : vente, location ou location de vacances.' }
+
+  const asked = adDeclaration({ category: cat.value, sub, deal, pro })
+  const yes = raw.legalDeclared === true || raw.legalDeclared === 'true' || raw.legalDeclared === 'on'
+  if (asked && !yes) return { error: `À confirmer avant l’envoi : « ${AD_DECLARATION_TEXT[asked]} »` }
+  const legalNumber = asked === 'agrement' ? text(raw.legalNumber, 40) || null : null
+  if (asked === 'agrement' && !legalNumber) return { error: 'Indiquez votre numéro d’agrément.' }
 
   return {
     title,
@@ -89,5 +101,7 @@ export function parseClassified(raw: Record<string, unknown>, communeOk: (commun
     fuel: has('fuel') ? pick(FUELS, raw.fuel) : null,
     gearbox: has('gearbox') ? pick(GEARBOXES, raw.gearbox) : null,
     condition: has('condition') ? pick(CONDITIONS, raw.condition) : null,
+    legalDeclaredAt: asked ? new Date().toISOString() : null,
+    legalNumber,
   }
 }

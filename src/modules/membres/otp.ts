@@ -1,4 +1,5 @@
 import 'server-only'
+import { HOSTED_ABROAD } from '@/platform/referentiel/conformite'
 import { randomBytes } from 'crypto'
 import { generatePayloadCookie } from 'payload/shared'
 import { clean, isEmail, payload } from '@/platform/http'
@@ -98,6 +99,7 @@ export async function completeSignup(b: Record<string, unknown>): Promise<Result
   if (!firstName || !lastName) return err('Prénom et nom sont obligatoires.')
   if (!/^[+\d][\d\s().-]{6,}$/.test(phone)) return err('Numéro de téléphone invalide.')
   if (b.terms !== true) return err('Merci d’accepter les conditions d’utilisation et la politique de confidentialité.')
+  if (HOSTED_ABROAD && b.hosting !== true) return err('Merci d’accepter l’hébergement de vos données en Allemagne, ou ne créez pas de compte.')
   const p = await payload()
   const exists = await p.find({ collection: 'members', where: { email: { equals: email } }, limit: 1, depth: 0, overrideAccess: true })
   if (exists.docs[0]) return err('Compte déjà créé. Demandez un nouveau code pour vous connecter.', 409)
@@ -107,7 +109,7 @@ export async function completeSignup(b: Record<string, unknown>): Promise<Result
     collection: 'members',
     overrideAccess: true,
     disableVerificationEmail: true,
-    data: { email, password: randomBytes(24).toString('base64url'), firstName, lastName, phone, kind, termsAcceptedAt: new Date().toISOString() } as never,
+    data: { email, password: randomBytes(24).toString('base64url'), firstName, lastName, phone, kind, termsAcceptedAt: new Date().toISOString(), hostingAcceptedAt: HOSTED_ABROAD ? new Date().toISOString() : undefined } as never,
   })
   const cookie = await signIn(doc.id, email)
   return { status: 201, body: { status: 'in', kind }, cookie }

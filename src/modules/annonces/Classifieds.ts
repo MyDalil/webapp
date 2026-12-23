@@ -1,6 +1,6 @@
 import type { Access, CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig, Where } from 'payload'
 import { APIError } from 'payload'
-import { isMember, isStaffUser } from '@/platform/access'
+import { isMember, isStaffField, isStaffUser } from '@/platform/access'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { ALL_SUBS, CATEGORIES, CONDITIONS, CONTRACTS, DEALS, FUELS, GEARBOXES, PRICE_MODES, RULES, STATUSES, expiryFrom, isSub } from './referentiel'
 import { classifiedPublished, classifiedRejected } from './emails'
@@ -145,6 +145,7 @@ export const Classifieds: CollectionConfig = {
           fields: [
             { type: 'row', fields: [{ name: 'status', type: 'select', label: 'État', required: true, defaultValue: 'pending', index: true, options: opts(STATUSES) }, { name: 'reports', type: 'number', label: 'Signalements', defaultValue: 0, admin: { readOnly: true } }] },
             { name: 'example', type: 'checkbox', label: 'Annonce d’exemple (badge « Exemple », non contactable, masquée dès qu’une vraie annonce existe dans le même type)', defaultValue: false, index: true },
+            { type: 'row', fields: [{ name: 'legalDeclaredAt', type: 'date', label: 'Déclaration de l’annonceur', access: { read: isStaffField }, admin: { readOnly: true, description: 'Emploi : poste signalé à l’ANEM. Vacances : location déclarée à la commune. Immobilier pro : agrément.' } }, { name: 'legalNumber', type: 'text', label: 'Numéro d’agrément', maxLength: 40, access: { read: isStaffField } }] },
             { name: 'rejectionReason', type: 'textarea', label: 'Motif du refus (envoyé à l’auteur)', maxLength: 500 },
             { type: 'row', fields: [{ name: 'moderatedBy', type: 'text', label: 'Contrôlée par', admin: { readOnly: true } }, { name: 'moderatedAt', type: 'date', label: 'Contrôlée le', admin: { readOnly: true } }] },
             { type: 'row', fields: [{ name: 'publishedAt', type: 'date', label: 'Publiée le', admin: { readOnly: true } }, { name: 'expiresAt', type: 'date', label: 'Expire le', index: true }, { name: 'expiryWarnedAt', type: 'date', label: 'Prévenu de l’expiration le', admin: { readOnly: true } }] },

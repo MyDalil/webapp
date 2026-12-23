@@ -12,7 +12,7 @@ import { wilayaSlug } from '@/platform/referentiel/slug'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { localIntent, type Intent } from './intent'
 import { PARTNER_LABEL, SPONSORED_LABEL, paidPlans, sponsoredFor } from '@/modules/pros'
-import { PARTNER_TYPES, partnerFirst } from './partner'
+import { partnerFirst, partnerTarget } from './partner'
 import { nextFreeSlots, santeTaxonomyRows } from '@/modules/sante'
 import { annuaireTaxonomyRows, appellation, lieuEcrit, wilayaName } from '@/modules/annuaire'
 import { offSet } from '@/platform/controls/offSections'
@@ -133,9 +133,9 @@ export async function searchEverything(q: string, opts: { position?: { lat: numb
   // Wilaya choisie par le visiteur (en-tête) : ses adresses d’abord quand la recherche ne nomme aucun lieu.
   const home = place.wilaya ?? (opts.position ? null : opts.prefer ?? null)
   // « Partenaire » (plan payant) : à pertinence égale seulement, la fiche payante passe devant ; jamais « Vérifié » (règle 4).
-  const partnerTargets = lists.flat().filter((h) => PARTNER_TYPES[h.type]).map((h) => ({ collection: PARTNER_TYPES[h.type]!, id: h.id }))
+  const partnerTargets = lists.flat().filter((h) => partnerTarget(h)).map((h) => ({ collection: partnerTarget(h)!, id: h.id }))
   const plans = await paidPlans(partnerTargets).catch(() => new Map<string, string>())
-  const isPartner = (h: SearchHit) => Boolean(PARTNER_TYPES[h.type] && plans.has(`${PARTNER_TYPES[h.type]}:${h.id}`))
+  const isPartner = (h: SearchHit) => Boolean(partnerTarget(h) && plans.has(`${partnerTarget(h)}:${h.id}`))
   const mark = (h: SearchHit): SearchGroup['hits'][number] => (isPartner(h) ? { ...h, partenaire: true as const, partnerLabel: PARTNER_LABEL } : h)
   const ranked: SearchGroup[] = GROUPS.map((g, i) => ({ key: g.key, title: g.title, hits: partnerFirst(lists[i].sort((a, b) => Number(b.wilaya === home) - Number(a.wilaya === home) || b.score - a.score), isPartner, (h) => `${Number(h.wilaya === home)}:${h.score}:${h.distanceKm ?? ''}`).slice(0, cat && place.near && g.key === 'adresse' ? 100 : g.max).map(localize).map(mark) }))
   // Mise en avant payante (1re page) : seulement des résultats déjà trouvés, retirés de leur groupe et montrés à part.
@@ -211,8 +211,8 @@ async function searchTrade(d: Demande, opts: { position?: { lat: number; lng: nu
   // Rendez-vous en ligne et prestataires du même métier : à part, avant les adresses, dans la même wilaya.
   const online = (types: SearchType[], max: number) => querySearch(p, m.label, { anyWords: false, types, wilaya, limit: max }).then((l) => l.filter((h) => !hitOff(h, off) && (!wilaya || h.wilaya === wilaya)), () => [] as SearchHit[])
   const [doctors, pros] = page === 1 ? await Promise.all([online(['praticien'], 6), online(['prestataire'], 6)]) : [[], []]
-  const plans = await paidPlans([...places, ...doctors, ...pros].filter((h) => PARTNER_TYPES[h.type]).map((h) => ({ collection: PARTNER_TYPES[h.type]!, id: h.id }))).catch(() => new Map<string, string>())
-  const mark = (h: SearchHit): SearchGroup['hits'][number] => (PARTNER_TYPES[h.type] && plans.has(`${PARTNER_TYPES[h.type]}:${h.id}`) ? { ...h, partenaire: true as const, partnerLabel: PARTNER_LABEL } : h)
+  const plans = await paidPlans([...places, ...doctors, ...pros].filter((h) => partnerTarget(h)).map((h) => ({ collection: partnerTarget(h)!, id: h.id }))).catch(() => new Map<string, string>())
+  const mark = (h: SearchHit): SearchGroup['hits'][number] => (partnerTarget(h) && plans.has(`${partnerTarget(h)}:${h.id}`) ? { ...h, partenaire: true as const, partnerLabel: PARTNER_LABEL } : h)
   // Mise en avant payante : jamais mêlée à la liste, comme dans la recherche par mots.
   const lifted = page === 1 ? await sponsoredFor([...doctors, ...pros, ...places], { wilaya }).catch(() => null) : null
   const up = new Set((lifted?.sponsored ?? []).map((h) => `${h.type}:${h.id}`))

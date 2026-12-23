@@ -93,6 +93,7 @@ import * as migration_20261222_190000_peigne_fin_fiches from './20261222_190000_
 import * as migration_20261222_200000_demarches_etapes from './20261222_200000_demarches_etapes';
 import * as migration_20261223_160000_confidentialite_voix from './20261223_160000_confidentialite_voix';
 import * as migration_20261223_190000_docteur_demo from './20261223_190000_docteur_demo';
+import * as migration_20261223_230000_conformite from './20261223_230000_conformite';
 
 export const migrations = [
   {
@@ -569,5 +570,10 @@ export const migrations = [
     up: migration_20261223_190000_docteur_demo.up,
     down: migration_20261223_190000_docteur_demo.down,
     name: '20261223_190000_docteur_demo'
+  },
+  {
+    up: migration_20261223_230000_conformite.up,
+    down: migration_20261223_230000_conformite.down,
+    name: '20261223_230000_conformite'
   },
 ];

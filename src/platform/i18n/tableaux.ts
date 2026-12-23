@@ -372,6 +372,8 @@ export const DASH_TEXT: Record<string, { en: string; ar: string }> = {
   'Mettre\nen avant': { en: 'Promote\nmy listing', ar: 'إبراز\nبطاقتي' },
   'Les 30 derniers jours': { en: 'Last 30 days', ar: 'آخر 30 يومًا' },
   'Détails': { en: 'Details', ar: 'التفاصيل' },
+  'Un abonnement n’achète ni place, ni vérification.': { en: 'A subscription buys neither position nor verification.', ar: 'لا يشتري الاشتراك الترتيب ولا التحقق.' },
+  'La publicité est interdite à votre profession : aucune place ne s’achète. Votre fiche, vos coordonnées et votre agenda restent visibles de tous.': { en: 'Advertising is prohibited for your profession: no position can be bought. Your page, contact details and calendar stay visible to everyone.', ar: 'الإشهار ممنوع على مهنتك: لا يشترى أي ترتيب. تبقى صفحتك ومعلومات اتصالك وجدول مواعيدك مرئية للجميع.' },
   'Un abonnement apporte la mention « Partenaire » ; il n’achète jamais la vérification.': { en: 'A subscription adds the « Partner » label; it never buys verification.', ar: 'يمنح الاشتراك صفة « شريك »؛ ولا يشتري التحقق أبدًا.' },
   'À ne pas oublier': { en: 'Don’t forget', ar: 'لا تنسَ' },
   '{n} à faire sur {total}': { en: '{n} to do out of {total}', ar: '{n} للإنجاز من أصل {total}' },

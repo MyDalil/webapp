@@ -1,3 +1,5 @@
+import { prohibitedItem } from '@/platform/referentiel/conformite'
+
 /**
  * Score anti-arnaque d’une annonce : une aide au contrôle, jamais une décision.
  * Chaque point vient d’un signal nommé et visible ; un humain publie ou refuse (règle du module).
@@ -23,6 +25,7 @@ export type RiskInput = {
 export type Signal = { key: string; points: number; label: string }
 export type Risk = { score: number; level: 'faible' | 'moyen' | 'eleve'; signals: Signal[] }
 
+/** Mot d’un objet interdit : ajouté dans /admin ou avant la règle, l’annonce est signalée à l’équipe. */
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 const PAYMENT = /\b(western ?union|moneygram|mandat ?(cash|postal)?|avance|acompte|frais de (dossier|reservation|livraison)|paiement (avant|d'avance)|virement (avant|d'abord)|ccp avant|baridimob avant|carte cadeau|gift ?card|crypto|bitcoin|usdt)\b/
@@ -32,6 +35,8 @@ const PRESSURE = /\b(urgent|tres urgent|depart (a|pour) l'etranger|je pars|derni
 export function scoreClassified(a: RiskInput): Risk {
   const text = norm(`${a.title}\n${a.description}`)
   const s: Signal[] = []
+  const banned = prohibitedItem(text)
+  if (banned) s.push({ key: 'interdit', points: 60, label: `Vente interdite en ligne : ${banned}` })
   if (PAYMENT.test(text)) s.push({ key: 'paiement', points: 30, label: 'Demande de paiement ou d’avance avant la remise' })
   if (OFF_PLATFORM.test(text)) s.push({ key: 'contact', points: 15, label: 'Téléphone, email ou messagerie dans le texte (contact hors DALIL)' })
   if (PRESSURE.test(text)) s.push({ key: 'pression', points: 10, label: 'Pression ou excuse classique (urgence, départ, sans visite)' })

@@ -4,7 +4,7 @@ import { publishDue, sendDueCampaigns, sendDueReminders } from '@/modules/commun
 import { monthlyFinance } from '@/platform/finance/actions'
 import { annoncesTaxonomyRows, dailyClassifiedTasks, reindexClassifieds } from '@/modules/annonces'
 import { annuaireTaxonomyRows, importFreePhotos, reindexPlaces } from '@/modules/annuaire'
-import { purgeDemoAppointments, reindexPractitioners, santeTaxonomyRows, sendReminders } from '@/modules/sante'
+import { purgeDemoAppointments, purgeOldAppointments, reindexPractitioners, santeTaxonomyRows, sendReminders } from '@/modules/sante'
 import { dailyServicesTasks, reindexProviders, servicesTaxonomyRows } from '@/modules/services'
 import { reindexProcedures, reindexRepresentations } from '@/modules/contenus'
 import { purgeMisses } from '@/modules/recherche'
@@ -51,6 +51,7 @@ export const TASKS: Record<string, Task> = {
   'veille-neon': { titre: 'Veille des quotas gratuits Neon (décision sur Telegram si coupure prévue)', run: () => runTask('veille-neon', () => watchNeonQuota(), { failed: (r) => ((r as { erreurs?: string[] }).erreurs?.length ? `lecture Neon impossible : ${(r as { erreurs: string[] }).erreurs.join(' ; ')}` : null) }) },
   sauvegarde: { titre: 'Sauvegarde de la base', run: (opts) => runTask('sauvegarde', dailyBackup, { ...opts, failed: (r) => ((r as { ignoree?: string }).ignoree ? `sauvegarde non faite : ${(r as { ignoree: string }).ignoree}` : null) }) },
   'rendez-vous-demo': { titre: 'Ménage des rendez-vous de démonstration', run: () => runTask('rendez-vous-demo', purgeDemoAppointments) },
+  'rendez-vous-anciens': { titre: 'Effacement des rendez-vous de plus de 12 mois', run: () => runTask('rendez-vous-anciens', purgeOldAppointments) },
   'photos-proposees': { titre: 'Ménage des photos proposées', run: () => runTask('photos-proposees', purgeContributionPhotos) },
   'limites-de-debit': { titre: 'Ménage des limites de débit', run: () => runTask('limites-de-debit', purgeRateLimits) },
   corbeille: { titre: 'Vidage de la corbeille (30 jours)', run: () => runTask('corbeille', async () => purgeTrash(await payload())) },
@@ -84,7 +85,7 @@ export const TASKS: Record<string, Task> = {
 }
 
 export const DAILY = ['rappels-rendez-vous', 'rappels-equipe', 'canal-telegram', 'campagnes-programmees', 'finance-mensuelle', 'sponsorisations-expirees', 'abonnements', 'annonces', 'services', 'veille-neon', 'chiffres-du-jour'] as const
-export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
+export const WEEKLY = ['sauvegarde', 'rendez-vous-demo', 'rendez-vous-anciens', 'photos-proposees', 'limites-de-debit', 'corbeille', 'recherches-sans-resultat', 'rapport-semaine'] as const
 export const ON_DEMAND = ['index-recherche', 'traductions', 'photos-libres', 'sauvegarde', 'veille-neon'] as const
 
 /** Exécute des tâches : isolées, un échec réessayé une fois (15 s plus tard la nuit). Voir `platform/tasks/runEach.ts`. */

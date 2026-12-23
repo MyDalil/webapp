@@ -17,7 +17,7 @@ export type ProData = {
   text: DashText
   me: { initial: string; photo: string | null; look: Look; unread: number }
   fiches: ProFiche[]
-  fiche: ProFiche & { slug: string; path: string; meta: string; plan: 'gratuit' | 'pro' | 'premium'; verified: boolean; tag?: string; draft: boolean }
+  fiche: ProFiche & { slug: string; path: string; meta: string; plan: 'gratuit' | 'pro' | 'premium'; verified: boolean; tag?: string; draft: boolean; noAds: boolean }
   doc: Record<string, unknown>
   todos: Todo[]
   pct: number

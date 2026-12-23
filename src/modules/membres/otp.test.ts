@@ -71,7 +71,7 @@ describe('connexion par code : adresse d’un compte de l’équipe', () => {
 
   it('inscription refusée pour une adresse de l’équipe : aucun compte public créé', async () => {
     const ticket = makeTicket(SECRET, TEAM)
-    const r = await completeSignup({ ticket, firstName: 'A', lastName: 'B', phone: '+213 555 00 00 00', terms: true })
+    const r = await completeSignup({ ticket, firstName: 'A', lastName: 'B', phone: '+213 555 00 00 00', terms: true, hosting: true })
     expect(r.status).toBe(409)
     expect(String(r.body.error)).toContain('/admin/login')
     expect(created).toHaveLength(0)
@@ -91,7 +91,7 @@ it('une inscription terminée ne peut pas rouvrir une session avec le même tick
   const email = 'qa-pro@example.test'
   db.members.push(email)
   const ticket = makeTicket(SECRET, email)
-  const result = await completeSignup({ ticket, firstName: 'Test', lastName: 'Dalil', phone: '+213 555 00 00 00', terms: true })
+  const result = await completeSignup({ ticket, firstName: 'Test', lastName: 'Dalil', phone: '+213 555 00 00 00', terms: true, hosting: true })
   expect(result.status).toBe(409)
   expect(result.cookie).toBeUndefined()
   expect(created).toHaveLength(0)

@@ -1,5 +1,6 @@
 'use client'
 
+import { HOSTED_ABROAD } from '@/platform/referentiel/conformite'
 import { useTx } from '@/platform/ui/text'
 import Link from '@/platform/ui/Link'
 import { useSearchParams } from 'next/navigation'
@@ -29,7 +30,7 @@ async function otp(body: Record<string, unknown>) {
 
 /** Brouillon de connexion gardé dans l’onglet : un retour arrière ne fait rien retaper (jamais le code lui-même). */
 const DRAFT = 'dalil-auth-brouillon'
-type Draft = { step: Step; kind: Kind; email: string; challenge: string; ticket: string; firstName: string; lastName: string; phone: string; terms: boolean }
+type Draft = { step: Step; kind: Kind; email: string; challenge: string; ticket: string; firstName: string; lastName: string; phone: string; terms: boolean; hosting: boolean }
 const readDraft = (): Partial<Draft> => {
   try {
     return JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}') as Partial<Draft>
@@ -67,7 +68,7 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
   const [busy, setBusy] = useState(false)
   const [wait, setWait] = useState(0)
   const [msg, setMsg] = useState<{ type: 'error' | 'ok'; text: string } | null>(null)
-  const [who, setWho] = useState({ firstName: '', lastName: '', phone: '', terms: false })
+  const [who, setWho] = useState({ firstName: '', lastName: '', phone: '', terms: false, hosting: !HOSTED_ABROAD })
   const codeRef = useRef<HTMLInputElement>(null)
   const restored = useRef(false)
 
@@ -78,7 +79,7 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
     if (d.kind) setKind(d.kind)
     if (d.challenge) setChallenge(d.challenge)
     if (d.ticket) setTicket(d.ticket)
-    setWho({ firstName: d.firstName ?? '', lastName: d.lastName ?? '', phone: d.phone ?? '', terms: Boolean(d.terms) })
+    setWho({ firstName: d.firstName ?? '', lastName: d.lastName ?? '', phone: d.phone ?? '', terms: Boolean(d.terms), hosting: Boolean(d.hosting) || !HOSTED_ABROAD })
     if (d.step === 'profile' && d.ticket) setStep('profile')
     else if (d.step === 'code' && d.challenge) setStep('code')
     restored.current = true
@@ -262,9 +263,15 @@ export function AuthPanel({ kind: initialKind = 'particulier' }: { kind?: Kind }
           <label className="auth-check">
             <input type="checkbox" name="terms" required checked={who.terms} onChange={(e) => setWho({ ...who, terms: e.target.checked })} />
             <span>
-              {tx('J’accepte les')}{' '}<Link href="/conditions-utilisation">{tx('conditions d’utilisation')}</Link>{' '}{tx('et la')}{' '}<Link href="/confidentialite">{tx('politique de confidentialité')}</Link>.
+              {tx('J’accepte les')}{' '}<Link href="/conditions-utilisation">{tx('conditions d’utilisation')}</Link>{' '}{tx('et la')}{' '}<Link href="/confidentialite">{tx('politique de confidentialité')}</Link>.{' '}{tx('Un compte s’ouvre à partir de 19 ans.')}
             </span>
           </label>
+          {HOSTED_ABROAD && (
+            <label className="auth-check">
+              <input type="checkbox" name="hosting" required checked={who.hosting} onChange={(e) => setWho({ ...who, hosting: e.target.checked })} />
+              <span>{tx('J’accepte que mes données soient hébergées hors d’Algérie, en Allemagne.')}</span>
+            </label>
+          )}
           <button className="button primary auth-submit" disabled={busy}>
             {busy ? tx('Création…') : tx('Créer mon compte gratuitement')}
           </button>
