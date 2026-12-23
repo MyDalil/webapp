@@ -1,0 +1,108 @@
+/* Fiche praticien — maquette « Docteur Démo » validée par Rad (10 déc. 2026). Mesures et couleurs reprises de la maquette. */
+.dd-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--t); color: #fff; }
+.dd-ico.is-sm { width: 20px; height: 20px; border-radius: 6px; }
+.dd-pic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dd-ico .dd-pic { width: 17px; height: 17px; stroke-width: 1.9; }
+.dd-ico.is-sm .dd-pic { width: 12px; height: 12px; stroke-width: 2.2; }
+
+.dd-card { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.dd-card h2 { margin: 0; font: 650 17px/1.25 Inter, sans-serif; letter-spacing: -.02em; }
+.dd .booking-note { font-size: 12.5px; line-height: 1.5; }
+
+/* Carte en haut, identité posée dessus. */
+.dd-map { position: relative; height: 300px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #ece7dc; }
+.dd-map .leaflet-box { position: absolute; inset: 0; }
+.dd-map::after { content: ""; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+.dd-map .map-lang { display: none; }
+.dd-map .maplibregl-ctrl-bottom-right { inset: 0 0 auto auto; }
+.dd-map .maplibregl-marker > svg { visibility: hidden; }
+.dd-map .maplibregl-marker::before { content: ""; position: absolute; left: -6.5px; top: -12px; width: 40px; height: 40px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: radial-gradient(circle, #06140e 6.5px, #38d181 7px); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
+.dd-map .maplibregl-marker::after { content: ""; position: absolute; z-index: -1; left: -4.5px; top: 16.5px; width: 36px; height: 36px; border-radius: 50%; background: rgba(56, 209, 129, .45); animation: dd-pulse 2.4s ease-out infinite; }
+@keyframes dd-pulse { 0% { transform: scale(.6); opacity: .55; } 100% { transform: scale(2.4); opacity: 0; } }
+
+.dd-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "rest id" "rest rdv"; grid-template-rows: auto 1fr; gap: 16px 24px; align-items: start; padding-inline: 24px; }
+.dd.has-map .dd-grid { margin-top: -84px; }
+.dd-id { grid-area: id; gap: 12px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .35); }
+.dd-rdv { grid-area: rdv; min-width: 0; }
+.dd-rest { grid-area: rest; display: grid; gap: 16px; min-width: 0; }
+
+.dd-who { display: flex; align-items: center; gap: 14px; }
+.dd-who > div { display: grid; gap: 6px; min-width: 0; }
+.dd-photo { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px; object-fit: cover; background: color-mix(in srgb, #2f6bff 16%, var(--surface)); color: #2f6bff; font-size: 10px; font-weight: 600; }
+.dd-tag { color: var(--green); font-size: 12px; font-weight: 600; }
+.dd-who h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font: 700 26px/1.1 Manrope, Inter, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.dd-demo { padding: 3px 8px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font: 700 10px/1.2 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.dd-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
+.dd-status.is-verified { color: var(--green); font-weight: 600; }
+
+div.dd-acts, .dd div.dd-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; overflow: visible; }
+div.dd-acts > .button, div.dd-acts > button.button.primary { display: grid; justify-items: center; align-content: center; gap: 5px; width: 100%; min-width: 0; min-height: 54px; padding: 8px 4px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text); font: 500 12px/1 Inter, sans-serif; box-shadow: none; }
+div.dd-acts > .button.is-route { background: var(--green); color: #fff; }
+html[data-theme="dark"] div.dd-acts > .button.is-route { color: #06140e; }
+div.dd-acts > .button svg { width: 18px; height: 18px; margin: 0; }
+div.dd-acts > .button.outline > svg { color: #2563eb; }
+div.dd-acts > .button.saved > svg { fill: currentColor; }
+.dd-id .pl-claim { margin: 0; font-size: 12px; }
+.dd-id .pl-claim a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 11px 12px; border-radius: 12px; background: var(--green-soft); font-weight: 500; }
+.dd-id .pl-claim a:hover { text-decoration: none; }
+.dd-id .pl-claim span { font-size: 18px; }
+
+/* Prendre rendez-vous */
+.dd-book, .dd-done { gap: 16px; }
+.dd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dd-head span { color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dd-bars { display: flex; gap: 6px; }
+.dd-bars i { flex: 1; height: 3px; border-radius: 3px; background: var(--line); }
+.dd-bars i.is-on { background: var(--green); }
+.dd-choices { display: grid; gap: 10px; }
+.dd-choices p { margin: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+.dd-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 12px; border: 1px solid transparent; border-radius: 14px; background: var(--surface-2); color: var(--text); font: 500 14px/1.2 Inter, sans-serif; text-align: start; cursor: pointer; transition: border-color .2s, background .2s; }
+.dd-choice > span:nth-child(2) { flex: 1; }
+.dd-choice:hover, .dd-choice:focus-visible { border-color: var(--green); background: var(--green-soft); }
+.dd-choice > i, .dd-near i { color: var(--muted); font-size: 18px; font-style: normal; }
+[dir="rtl"] :is(.dd-choice > i, .dd-near i, .dd-all span, .dd-id .pl-claim span) { transform: scaleX(-1); }
+.dd-motif { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.dd-motif b, .dd-next b { color: var(--text); }
+.dd-seg button { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
+.dd-next { margin: 0; color: var(--muted); font-size: 14px; }
+.dd-next::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; background: var(--green); }
+.dd-picked { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--green-soft); }
+.dd-picked > span:nth-child(2) { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.dd-picked b { font-size: 15px; } .dd-picked b::first-letter, .dd-recap span::first-letter { text-transform: uppercase; }
+.dd-picked small, .dd-recap small { color: var(--muted); font-size: 14px; }
+.dd-book .booking-submit { width: 100%; justify-content: center; }
+.dd-book > .booking-note, .dd-book .booking-confirm > .booking-note { text-align: center; }
+.dd-done { justify-items: center; text-align: center; }
+.dd-done h2 { font-size: 20px; }
+.dd-recap { display: grid; gap: 4px; width: 100%; padding: 16px; border-radius: 16px; background: var(--surface-2); text-align: start; }
+.dd-done .button { width: 100%; min-height: 48px; justify-content: center; }
+
+.dd-book .slot { min-width: 0; padding: 0; font-size: 13px; font-weight: 600; }
+.dd .pl-text { margin: 0; font-size: 14px; line-height: 1.6; }
+
+/* En bref, infos pratiques, confrères */
+.dd-facts, .dd-near, .dd-info { display: grid; margin: -8px 0 -12px; padding: 0; list-style: none; }
+.dd-facts li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-bottom: .5px solid var(--line); font-size: 14px; }
+.dd-facts li > span:nth-child(2) { flex: 1; color: var(--muted); }
+.dd-facts b { font-weight: 500; text-align: end; }
+.dd-info > div { display: grid; gap: 4px; padding: 12px 0; border-bottom: .5px solid var(--line); }
+.dd-info dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.dd-info dd { display: grid; gap: 4px; margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.dd-info dd small { color: var(--muted); font-size: 12px; font-weight: 400; }
+:is(.dd-facts, .dd-info) > :last-child { border-bottom: 0; }
+.dd-near a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: .5px solid var(--line); color: var(--text); text-decoration: none; }
+.dd-near a > span:nth-child(2) { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.dd-near b { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.dd-near small { color: var(--muted); font-size: 12px; }
+.dd-all { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-bottom: -12px; color: var(--green); font-size: 13px; font-weight: 500; text-decoration: none; }
+
+@media (max-width: 980px) {
+  .dd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "rdv" "rest"; grid-template-rows: none; padding-inline: 16px; }
+}
+@media (max-width: 640px) {
+  .dd .pl-crumbs { display: none; }
+  .dd-map { border: 0; border-radius: 0; }
+  .dd-map .maplibregl-ctrl-top-left { display: none; }
+  .dd:not(.has-map) .dd-grid { padding-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .dd-map .maplibregl-marker::after { animation: none; } }

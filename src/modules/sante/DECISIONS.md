@@ -47,3 +47,5 @@ Format : `- AAAA-MM-JJ — décision — raison`.
 ## 12 décembre 2026 — Parcours de lancement
 
 Une adresse de l’annuaire ne vaut pas un créneau. Respecter spécialité, langue et wilaya. Séparer les alternatives et ne pas proposer l’annuaire en visio. Une mention textuelle reste un indice documentaire.
+- 2026-12-23 — fiche praticien : maquette « Docteur Démo » du 10 déc. codée à l’identique (carte en haut, identité posée dessus, rendez-vous en étapes, « En bref » et « Infos pratiques » à pictogrammes pleins, « Autres médecins à … ») — demande de Rad des 19 et 23 déc. Styles : `src/styles/praticien.css`. Erreur à ne pas refaire : une maquette validée le 10 déc. est restée hors du code sans être notée ici ; toute maquette validée s’écrit dans ce journal le jour même, avec ce qui manque.
+- 2026-12-23 — la fiche d’exemple avait été supprimée en production le 7 déc. ; la migration `20261223_190000_docteur_demo` la recrée (Tizi Ouzou, deux motifs). Son adresse reste « Adresse d’exemple » : celle de la maquette est l’adresse d’un vrai cabinet.

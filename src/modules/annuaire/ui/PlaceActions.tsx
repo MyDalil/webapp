@@ -20,7 +20,10 @@ export function PlaceActions({
   whatsapp,
   directions,
   target,
+  shareIcon,
 }: {
+  /** Dessin placé dans le bouton Partager (fiche praticien). */
+  shareIcon?: React.ReactNode
   name: string
   /** Fiche mesurée (collection et identifiant). */
   target?: BeaconTarget | null
@@ -57,6 +60,7 @@ export function PlaceActions({
   return (
     <>
       <button className="button primary" type="button" onClick={share}>
+        {shareIcon}
         {ACTION_LABELS.share[lang]}
       </button>
       {contactActions({ phone, whatsapp, directions }, lang).map((a) => (

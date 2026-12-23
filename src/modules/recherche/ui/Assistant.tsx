@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLangRouter } from '@/platform/ui/lang'
 import { useScrolledAway } from '@/platform/ui/scrolledAway'
 import { toast } from '@/platform/shell/toast'
-import { preferredLang, startDictation, type Dictation } from '@/platform/ui/speech'
+import { startDictation, type Dictation } from '@/platform/ui/speech'
 import type { Intent } from '../intent'
 import { useWilaya } from '@/platform/shell/wilaya'
 import { Icon } from '@/platform/ui/Icon'
@@ -17,14 +17,15 @@ const ASSIST = {
   ar: { listening: 'أنا أستمع…', busy: 'دليل يفكّر…', answer: 'إجابتك…', ask: 'اسأل دليل…', open: 'فتح مساعد دليل', send: 'إرسال' },
 }
 
-type Hit = { type: string; url: string; title: string; subtitle: string | null; badge: string | null }
-type Turn = { q: string; intent: Intent; hits: Hit[] }
+type Hit = { type: string; url: string; title: string; subtitle: string | null; badge: string | null; adresse?: string | null; tel?: string | null; itineraire?: string | null }
+type Metier = { label: string; lieu: string | null }
+type Turn = { q: string; intent: Intent; hits: Hit[]; metier: Metier | null }
 
 const KIND: Record<string, string> = { demarche: 'Démarche', consulat: 'Consulat', adresse: 'Adresse', praticien: 'Praticien', prestataire: 'Prestataire', annonce: 'Annonce', guide: 'Guide', categorie: 'Catégorie', rubrique: 'Rubrique' }
-const hitsFor = async (q: string): Promise<Hit[]> => {
-  const r = await fetch(`/api/recherche?q=${encodeURIComponent(q.slice(0, 80))}`).catch(() => null)
+const hitsFor = async (q: string, w?: string | null, cartes = false): Promise<{ hits: Hit[]; metier: Metier | null }> => {
+  const r = await fetch(`/api/recherche?q=${encodeURIComponent(q.slice(0, 200))}${w ? `&w=${w}` : ''}${cartes ? '&cartes=1' : ''}`).catch(() => null)
   const d = r && r.ok ? await r.json().catch(() => ({})) : {}
-  return (d.items ?? []) as Hit[]
+  return { hits: (d.items ?? []) as Hit[], metier: (d.metier ?? null) as Metier | null }
 }
 /** Exemples de départ selon la page (la barre vide propose ses premières idées). */
 const EXAMPLES: [RegExp, string[]][] = [
@@ -44,6 +45,8 @@ const sentence = (it: Intent) => (it.target === 'recherche' ? `Résultats pour �
  */
 export function Assistant() {
   const tx = useTx()
+  /** « Dentiste · Alger » : chaque partie est traduite, un nom de lieu reste tel quel. */
+  const parts = (x: string) => x.split(' · ').map((p) => tx(p)).join(' · ')
   const router = useLangRouter()
   const path = usePath()
   const A = ASSIST[useLang()]
@@ -65,9 +68,9 @@ export function Assistant() {
   useEffect(() => {
     const q = text.trim()
     if (listening || busy || q.length < 2 || context) return setSugg([])
-    const t = window.setTimeout(async () => setSugg((await hitsFor(q)).slice(0, 6)), 250)
+    const t = window.setTimeout(async () => setSugg((await hitsFor(q, wilaya?.code ? String(wilaya.code) : null)).hits.slice(0, 6)), 250)
     return () => window.clearTimeout(t)
-  }, [text, listening, busy, context])
+  }, [text, listening, busy, context, wilaya?.code])
   const inputRef = useRef<HTMLInputElement>(null)
   const dictation = useRef<Dictation | null>(null)
   // Accueil : la barre flottante s’efface tant que la grande recherche de la photo est à l’écran.
@@ -158,8 +161,12 @@ export function Assistant() {
     setIntent(it)
     setSugg([])
     // Réponse directe : les meilleurs résultats du site s’affichent dans le panneau, sans changer de page.
-    const hits = it.question ? [] : (await hitsFor(it.text || q)).slice(0, 5)
-    setTurns((t) => [...t, { q, intent: it, hits }])
+    const found = it.question ? { hits: [], metier: null } : await hitsFor(full, wilaya?.code ? String(wilaya.code) : null, true)
+    // Un métier reconnu : ses adresses seulement, et « Tous les résultats » ouvre la même liste en entier.
+    const hits = (found.metier ? found.hits.filter((h) => h.type !== 'categorie' && h.type !== 'rubrique') : found.hits).slice(0, 5)
+    const next = found.metier ? { ...it, url: `/recherche?q=${encodeURIComponent(full)}${wilaya ? `&w=${wilaya.code}` : ''}` } : it
+    setIntent(next)
+    setTurns((t) => [...t, { q, intent: next, hits, metier: found.metier }])
     setPanel(true)
     setText('')
     if (it.question) {
@@ -192,21 +199,18 @@ export function Assistant() {
     let corrige = (t: string) => t
     void import('@/platform/referentiel/voix').then((m) => (corrige = (t) => m.corrigeDictee(t).texte), () => {})
     dictation.current = startDictation({
-      // Langue lue à chaque appui : le choix « Darija » de la recherche vaut ici aussi.
-      lang: preferredLang(),
+      autoStop: true,
       onLive: (t) => setText([base.trim(), corrige(t)].filter(Boolean).join(' ')),
       onError: (m) => toast(m),
-      onDone: async (said) => {
+      // Fin de la dictée : la demande part toute seule, comme dans la grande recherche.
+      onDone: (said) => {
         const t = corrige(said)
         setListening(false)
         dictation.current = null
         if (!t) return setText(base)
-        setBusy(true)
-        const r = await fetch('/api/ia/texte', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t, mode: 'dictation' }) })
-        const d = await r.json().catch(() => ({}))
-        setBusy(false)
-        setText([base.trim(), String(d.text ?? t)].filter(Boolean).join(' '))
-        inputRef.current?.focus()
+        const full = [base.trim(), t].filter(Boolean).join(' ')
+        setText(full)
+        void submit(undefined, full)
       },
     })
     if (dictation.current) setListening(true)
@@ -266,16 +270,23 @@ export function Assistant() {
                     </div>
                   ) : (
                     <div className="assistant-reply">
-                      <p className="assistant-sentence">{sentence(t.intent)}</p>
+                      <p className="assistant-sentence">{t.metier ? (t.metier.lieu ? tx('{metier} à {place}', { metier: tx(t.metier.label), place: t.metier.lieu }) : tx(t.metier.label)) : sentence(t.intent)}</p>
                       {!!t.hits.length && (
                         <ul className="assistant-hits">
                           {t.hits.map((h) => (
                             <li key={h.url}>
                               <button type="button" onClick={() => go({ ...t.intent, url: h.url })}>
-                                <small>{KIND[h.type] ?? h.type}{h.badge ? ` · ${h.badge}` : ''}</small>
+                                {h.type !== 'adresse' && <small>{tx(KIND[h.type] ?? h.type)}</small>}
                                 <b>{tx(h.title)}</b>
-                                {h.subtitle && <span>{tx(h.subtitle)}</span>}
+                                {h.subtitle && <span>{parts(h.subtitle)}</span>}
+                                {h.adresse && <span>{h.adresse}</span>}
                               </button>
+                              {(h.tel || h.itineraire) && (
+                                <span className="assistant-hit-actions">
+                                  {h.tel && <a className="is-primary" href={`tel:${h.tel}`}>{tx('Appeler')}</a>}
+                                  {h.itineraire && <a href={h.itineraire} target="_blank" rel="noreferrer">{tx('Itinéraire')}</a>}
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -309,9 +320,9 @@ export function Assistant() {
             {sugg.length ? (
               sugg.map((h) => (
                 <button key={h.url} type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => router.push(h.url)}>
-                  <small>{KIND[h.type] ?? h.type}</small>
+                  {h.type !== 'adresse' && <small>{tx(KIND[h.type] ?? h.type)}</small>}
                   <b>{tx(h.title)}</b>
-                  {h.subtitle && <span>{tx(h.subtitle)}</span>}
+                  {h.subtitle && <span>{parts(h.subtitle)}</span>}
                 </button>
               ))
             ) : (

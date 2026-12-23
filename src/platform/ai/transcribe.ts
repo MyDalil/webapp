@@ -37,7 +37,7 @@ async function token(): Promise<string | null> {
 }
 
 /** Texte entendu, ou null (passerelle absente, audio vide ou trop lourd, échec) : l’appelant répond « écrivez votre message ». */
-export async function transcribe(bytes: Uint8Array, mime: string, memberId: number | null = null, forced?: string): Promise<string | null> {
+export async function transcribe(bytes: Uint8Array, mime: string, memberId: number | null = null, forced?: string, opts: { langs?: string[]; timeoutMs?: number; record?: boolean } = {}): Promise<string | null> {
   if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) return null
   const key = await token()
   if (!key) return null
@@ -45,7 +45,7 @@ export async function transcribe(bytes: Uint8Array, mime: string, memberId: numb
   try {
     const r = await fetch(TRANSCRIBE_URL, {
       method: 'POST',
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000),
       headers: {
         authorization: `Bearer ${key}`,
         'ai-gateway-protocol-version': '0.0.1',
@@ -53,7 +53,7 @@ export async function transcribe(bytes: Uint8Array, mime: string, memberId: numb
         'ai-model-id': model,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime), ...(model === 'openai/gpt-transcribe' ? { providerOptions: { openai: { languages: LANGS, keywords: MOTS_LIEUX } } } : {}) }),
+      body: JSON.stringify({ audio: Buffer.from(bytes).toString('base64'), mediaType: mediaTypeOf(mime), ...(model === 'openai/gpt-transcribe' ? { providerOptions: { openai: { languages: opts.langs ?? LANGS, keywords: MOTS_LIEUX } } } : {}) }),
     })
     if (!r.ok) {
       console.error(`[voix] échec HTTP ${r.status} ${model} : ${(await r.text()).slice(0, 300)}`)
@@ -61,7 +61,8 @@ export async function transcribe(bytes: Uint8Array, mime: string, memberId: numb
     }
     const j = (await r.json()) as { text?: string; durationInSeconds?: number }
     const seconds = Number(j.durationInSeconds) || Math.ceil(bytes.length / 4000)
-    await recordAi('voice', memberId, { inputTokens: 0, outputTokens: 0, model, costMicros: transcriptionCost(model, seconds) }).catch(() => {})
+    // Écoute en direct : un seul enregistrement, à la fin de la phrase (`/api/voix`).
+    if (opts.record !== false) await recordAi('voice', memberId, { inputTokens: 0, outputTokens: 0, model, costMicros: transcriptionCost(model, seconds) }).catch(() => {})
     return j.text?.trim() || null
   } catch (e) {
     console.error(`[voix] appel interrompu ${model} : ${(e as Error).name}`)

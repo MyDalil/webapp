@@ -1,3 +1,12 @@
+# Reprise — 23 décembre 2026, après-midi (voix en direct, résultats clairs)
+
+- Demande de Rad : texte en direct sans choix de langue, résultats bien présentés, noms uniformes, fiches mal rangées. Images validées avant (exemple A) ; « ne prends pas de décision seule » : rien n’est fusionné sans son oui.
+- Branche `bot/voix` (base preview 21ddbee) : `/api/voix`, `voixDirecte.ts`, `demande.ts`, `metiers.ts`, `appellation.ts`, `lieuEcrit.ts`, `ResultLine.tsx`, `CityPicker.tsx`. Une migration, réversible : phrase de la page « Confidentialité ».
+- Vérifié en local, sur une copie complète des fiches : `pnpm check`, 1 086 tests, build, 175 parcours (ordinateur et mobile), écrans à 375 et 1440 px.
+- Non vérifié : `/api/voix` avec une vraie voix (jeton Vercel, seulement en ligne) ; le modèle seul a été essayé en ligne le 23 déc. (français et darija).
+- Suite du 23 déc. (soir) : écran de la voix validé remis en entier, sans les langues ; pictogrammes en couleur par métier (maquette du 19 nov.). Tests de la voix verts. Carte urbaine (validée le 11 déc.) dans les résultats : exemple en image envoyé, pas codée.
+- Attend Rad : carte dans les résultats ; mise sur preview (son « Ok » du 23 déc. est donné, une seule mise en ligne prévue avec la carte) ; numéros visibles par tous ou non ; bouton rond de la barre sur ordinateur ; déplacement de 417 fiches (à écrire en migration avec copie, sans réindexation complète : transfert Neon de preview presque épuisé jusqu’au 1er janvier).
+
 # Reprise — 22 décembre 2026, soir (voix)
 
 - En ligne sur `main` : #191 (site public en anglais et en arabe), d8a1a51, contrôle après mise en ligne réussi, aucune erreur.
@@ -632,3 +641,8 @@
 ## 2026-12-17 — PR #161 reprise (parcours) sans la refonte de la coque
 - Repris : connexion par code (erreurs de saisie), spécialité recherchée (sante), annonces réelles séparées des exemples, carte et itinéraire lisibles sans WebGL2, raccourci passeport, textes historiques corrigés, libellés traduits des catégories.
 - Laissé de côté (règle 1, refonte visuelle sans validation de Rad) : `public.css`, `tokens.css`, en-tête, cercle d'inscription, assistant déplacé dans l'en-tête. Toujours sur la branche `fix/parcours-lancement-1212`.
+
+## 2026-12-23 (soir) — fiche praticien à la maquette du 10 déc.
+- Branche `bot/voix`. `praticiens/[slug]/page.tsx`, `sante/ui/SlotPicker.tsx`, `sante/ui/Tile.tsx`, `styles/praticien.css`, migration de données `20261223_190000_docteur_demo` (recrée la fiche d’exemple en production).
+- Vérifié en local : `pnpm check`, 1 089 tests, build, 177 parcours + 18 rejoués (rendez-vous réel compris). Non vérifié en local : fond de carte (fournisseur de tuiles bloqué ici) et transcription d’une vraie voix.
+- Suite, après validation de Rad sur preview : même modèle pour les fiches officielles, puis les autres catégories.

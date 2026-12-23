@@ -28,9 +28,9 @@ test('le raccourci passeport mène au dossier dédié et la candidature explique
 
 test('recherche dentiste et annonces de démonstration distinctes des résultats', async ({ page }) => {
   await page.goto('/praticiens?specialite=dentiste&wilaya=16')
-  const rows = page.locator('.praticiens-empty .praticien-card')
+  const rows = page.locator('.praticiens-empty .rl')
   await expect(rows.first()).toBeVisible()
-  expect((await rows.allTextContents()).every((text) => text.includes('Dentistes'))).toBe(true)
+  expect((await rows.allTextContents()).every((text) => text.includes('Dentiste · '))).toBe(true)
   await page.goto('/annonces/immobilier?type=appartement&transaction=location')
   const real = page.locator('.section > .classified-grid .classified-card')
   await expect(page.locator('.classified-bar')).toContainText((await real.count()) ? `${await real.count()} annonce` : 'Aucune annonce disponible')

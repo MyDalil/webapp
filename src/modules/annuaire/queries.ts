@@ -8,7 +8,12 @@ import type { Media, Place } from '@/payload-types'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { RESULT_LABEL, STATUS_LABEL } from '@/modules/confiance'
 import { keptSlug } from './duplicates'
+import { appellation } from './appellation'
 import { categoryPhoto } from './listings'
+import { dialNumber } from '@/platform/phone'
+import { directionsUrl } from '@/platform/maps'
+import { lieuEcrit } from './lieuEcrit'
+import { latinCity } from '@/platform/referentiel/communes'
 import { coverCredit, coverOf, external, mediaUrl, sized } from './photos'
 import { localize } from '@/platform/i18n/content'
 
@@ -41,6 +46,8 @@ export { coverCredit, coverOf, galleryOf } from './photos'
 export type PlaceCard = {
   slug: string
   name: string
+  /** Nom affiché uniforme, s’il diffère du nom de l’enseigne. */
+  titre?: string
   category: string
   city: string
   wilaya: string | null
@@ -80,9 +87,12 @@ export function position(p: Pick<Place, 'lat' | 'lng' | 'city'>): { pos: [number
 
 export function toCard(p: Place): PlaceCard {
   const { pos, exact } = position(p)
+  const { titre } = appellation(p.name, p.category, [p.city, wilayaName(p.wilaya) ?? ''])
   return {
     slug: p.slug ?? String(p.id),
     name: p.name,
+    // Envoyé seulement s’il diffère du nom de l’enseigne.
+    ...(titre !== p.name ? { titre } : {}),
     category: p.category,
     city: p.city,
     wilaya: wilayaName(p.wilaya),
@@ -268,6 +278,65 @@ export async function cardsBySlugs(slugs: string[]): Promise<PlaceCard[]> {
     return slugs.flatMap((s) => (by.has(s) ? [by.get(s)!] : []))
   } catch {
     return []
+  }
+}
+
+/** Ligne de résultat (23 déc. 2026, exemple A validé par Rad) : un nom clair, le métier et la ville, l’adresse, appeler, y aller. */
+export type PlaceLine = {
+  slug: string
+  titre: string
+  metier: string
+  ville: string
+  adresse: string | null
+  /** Numéro à composer, si la fiche le montre à tous et que l’établissement n’échange pas déjà dans DALIL. */
+  tel: string | null
+  itineraire: string | null
+  secteur: string
+  statut: string
+}
+
+/** Lignes de résultat par slug. Lecture publique : la règle des coordonnées (`contactField`) s’applique ici comme sur la fiche. */
+export async function linesBySlugs(slugs: string[]): Promise<Map<string, PlaceLine>> {
+  if (!slugs.length) return new Map()
+  try {
+    const payload = await client()
+    // Établissement inscrit sur DALIL : ses échanges passent par sa fiche, son numéro n’est pas affiché (règle du 11 déc. 2026).
+    const inscrits = payload.find({ collection: 'places', where: { and: [{ slug: { in: slugs } }, { owner: { exists: true } }] }, depth: 0, select: { slug: true }, limit: slugs.length, overrideAccess: true })
+    const { docs } = await payload.find({
+      collection: 'places',
+      where: { and: [{ _status: { equals: 'published' } }, { slug: { in: slugs } }] },
+      depth: 0,
+      select: { slug: true, name: true, category: true, city: true, wilaya: true, sector: true, address: true, place: true, phone: true, showContacts: true, lat: true, lng: true, verification: true },
+      limit: slugs.length,
+      overrideAccess: false,
+    })
+    const joined = new Set((await inscrits).docs.map((d) => d.slug))
+    return new Map((docs as unknown as Place[]).map((p) => [p.slug!, toLine(p, joined.has(p.slug))]))
+  } catch {
+    return new Map()
+  }
+}
+
+function toLine(p: Place, joined: boolean): PlaceLine {
+  const ecrit = lieuEcrit({ adresse: p.address, ville: p.city, wilaya: p.wilaya, lat: p.lat, lng: p.lng })
+  const ville = ecrit?.ville ?? latinCity(p.city)
+  const wilaya = wilayaName(p.wilaya) ?? ''
+  const { titre, metier } = appellation(p.name, p.category, [ville, wilaya])
+  // Rue seule : la ville est déjà écrite au-dessus. Un « repère » qui ne dit que la ville n’apporte rien.
+  const known = new Set([ville, wilaya, 'Algérie', 'Algeria', 'Algiers'].map((x) => x.toLowerCase()))
+  // Un numéro de téléphone glissé dans l’adresse suit la règle des coordonnées : il n’est pas affiché ici.
+  const parts = (p.address || p.place || '').replace(/(?:\+213|\b0)[\s.-]?\d(?:[\s.-]?\d){7,8}\b/g, ' ').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !known.has(x.toLowerCase()) && x !== p.name && !/^\d{5}$/.test(x))
+  return {
+    slug: p.slug!,
+    titre,
+    metier,
+    ville,
+    // « 01 » ou « 3 » seul n’est pas une adresse.
+    adresse: /\p{L}{3}/u.test(parts.join(' ')) ? parts.join(', ').slice(0, 90) : null,
+    tel: p.showContacts && !joined ? dialNumber(p.phone) : null,
+    itineraire: directionsUrl({ titre: p.name, adresse: p.address, ville, position: !ecrit && typeof p.lat === 'number' && typeof p.lng === 'number' ? { lat: p.lat, lng: p.lng } : null }),
+    secteur: p.sector,
+    statut: p.verification ?? 'spotted',
   }
 }
 
