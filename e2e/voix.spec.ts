@@ -89,6 +89,27 @@ for (const [path, own] of [['/', 'Français'], ['/en', 'English'], ['/ar', 'Fran
     await expect(langs.getByRole('button', { name: 'Darija' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+test('voix : changer de langue garde le texte écrit ; fermer pendant le changement laisse le micro éteint', async ({ page }) => {
+  await open(page)
+  await page.keyboard.press('Escape')
+  await page.locator('.xp-hero .search-bar input').fill('dentiste')
+  await page.locator('.xp-hero .search-mic').click()
+  await page.locator('.voice-langs').getByRole('button', { name: 'Darija' }).click()
+  const micro = () => page.evaluate(() => (window as unknown as { langueMicro: string }).langueMicro)
+  await expect.poll(micro).toBe('ar-DZ')
+  await say(page, 'في سطيف')
+  await expect(page.locator('.voice-text')).toContainText('Dentiste في سطيف')
+  // Même instant : retour au français, puis fermeture.
+  await page.evaluate(() => {
+    ;[...document.querySelectorAll<HTMLButtonElement>('.voice-langs button')].find((b) => b.textContent === 'Français')!.click()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  await page.waitForTimeout(900)
+  await expect(page.locator('.voice-panel')).toHaveCount(0)
+  await expect(page.locator('.xp-hero .search-mic')).not.toHaveClass(/recording/)
+  expect(await micro()).toBe('ar-DZ')
+})
+
 test('recherche en darija', async ({ request }) => {
   const r = await request.get('/api/recherche?q=' + encodeURIComponent('win kayen tbib snan f wahran'))
   expect((await r.json()).place).toBe('Oran')

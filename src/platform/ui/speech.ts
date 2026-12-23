@@ -79,6 +79,8 @@ export function startDictation(o: { lang: DictationLang; onLive: (text: string) 
     else o.onDone(text.trim())
   }
   rec.onresult = (e) => {
+    // Dictée finie ou abandonnée : un résultat tardif ne compte plus.
+    if (ended || next) return
     // Liste relue en entier : Safari (iPhone) renvoie des résultats cumulés, sinon les phrases se répètent.
     let finals = ''
     let live = ''

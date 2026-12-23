@@ -144,10 +144,20 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
 
   // Micro : texte en direct dans le panneau, ville vérifiée à la fin (maquette validée par Rad, 23 déc. 2026).
   const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean; speech: DictationLang } | null>(null)
+  // Numéro de la dictée en cours : tout arrêt le change, et rien ne rallume alors le micro.
   const session = useRef(0)
+  const before = useRef('')
   const silence = useRef(0)
-  useEffect(() => () => (window.clearTimeout(silence.current), dictation.current?.stop()), [])
+  useEffect(
+    () => () => {
+      session.current++
+      window.clearTimeout(silence.current)
+      dictation.current?.stop()
+    },
+    [],
+  )
   function stopMic() {
+    session.current++
     window.clearTimeout(silence.current)
     setListening(false)
     dictation.current?.stop()
@@ -163,7 +173,13 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
   function speakIn(speech: DictationLang) {
     window.clearTimeout(silence.current)
     rememberLang(speech)
-    const again = () => listen('', speech)
+    const ticket = session.current
+    const again = () => {
+      dictation.current = null
+      // Panneau fermé pendant le changement : le micro reste éteint.
+      if (session.current !== ticket) return setVoice(null)
+      listen(before.current, speech)
+    }
     if (dictation.current) dictation.current.cancel(again)
     else again()
   }
@@ -172,6 +188,7 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
     if (!input) return
     const join = (t: string) => [base, t].filter(Boolean).join(' ')
     const id = ++session.current
+    before.current = base
     // Une réponse tardive d’une dictée quittée ne rouvre rien.
     const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, speech, ...v } : c))
     dictation.current = startDictation({
