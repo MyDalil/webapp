@@ -9,7 +9,7 @@ import { Icon, IconLabel, iconFor, iconTone } from '@/platform/ui/Icon'
 import { NearMe } from './NearMe'
 import { readWilaya } from '@/platform/shell/wilaya'
 import { toast } from '@/platform/shell/toast'
-import { preferredLang, startDictation, type Dictation } from '@/platform/ui/speech'
+import { preferredLang, rememberLang, startDictation, type Dictation, type DictationLang } from '@/platform/ui/speech'
 import type { Lang } from '@/platform/i18n'
 
 /** Panneau de la voix : chargé au premier appui sur le micro (noms des wilayas compris), jamais avant. */
@@ -143,25 +143,56 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
   }
 
   // Micro : texte en direct dans le panneau, ville vérifiée à la fin (maquette validée par Rad, 23 déc. 2026).
-  const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean } | null>(null)
+  const [voice, setVoice] = useState<{ id: number; raw: string; live: boolean; speech: DictationLang } | null>(null)
+  // Numéro de la dictée en cours : tout arrêt le change, et rien ne rallume alors le micro.
+  const session = useRef(0)
+  const before = useRef('')
   const silence = useRef(0)
-  useEffect(() => () => (window.clearTimeout(silence.current), dictation.current?.stop()), [])
+  useEffect(
+    () => () => {
+      session.current++
+      window.clearTimeout(silence.current)
+      dictation.current?.stop()
+    },
+    [],
+  )
   function stopMic() {
+    session.current++
     window.clearTimeout(silence.current)
     setListening(false)
     dictation.current?.stop()
   }
   function mic() {
     if (listening) return stopMic()
+    // Seulement une langue proposée sur cette page : la sienne ou la darija (page arabe : darija ou français).
+    const kept = preferredLang()
+    const own = lang === 'ar' ? (kept === 'fr-FR' ? kept : 'ar-DZ') : lang === 'en' ? 'en-US' : 'fr-FR'
+    listen(ref.current?.value.trim() ?? '', kept === 'ar-DZ' ? kept : own)
+  }
+  /** Français ou darija, sur toutes les pages : le choix est gardé pour les prochaines fois. */
+  function speakIn(speech: DictationLang) {
+    window.clearTimeout(silence.current)
+    rememberLang(speech)
+    const ticket = session.current
+    const again = () => {
+      dictation.current = null
+      // Panneau fermé pendant le changement : le micro reste éteint.
+      if (session.current !== ticket) return setVoice(null)
+      listen(before.current, speech)
+    }
+    if (dictation.current) dictation.current.cancel(again)
+    else again()
+  }
+  function listen(base: string, speech: DictationLang) {
     const input = ref.current
     if (!input) return
-    const base = input.value.trim()
     const join = (t: string) => [base, t].filter(Boolean).join(' ')
-    const id = Date.now()
+    const id = ++session.current
+    before.current = base
     // Une réponse tardive d’une dictée quittée ne rouvre rien.
-    const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, ...v } : c))
+    const update = (v: { raw: string; live: boolean }) => setVoice((c) => (c?.id === id ? { id, speech, ...v } : c))
     dictation.current = startDictation({
-      lang: preferredLang(),
+      lang: speech,
       onLive: (t) => {
         update({ raw: join(t), live: true })
         window.clearTimeout(silence.current)
@@ -177,11 +208,14 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         setVoice((c) => (c?.id === id ? null : c))
       },
     })
-    if (!dictation.current) return
+    if (!dictation.current) {
+      setListening(false)
+      return setVoice(null)
+    }
     setListening(true)
     setText('')
     input.value = ''
-    setVoice({ id, raw: base, live: true })
+    setVoice({ id, raw: base, live: true, speech })
     if (window.matchMedia('(max-width: 600px)').matches) input.form?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
   /** Phrase rendue à la barre : modifiable, avec ses propositions. */
@@ -231,6 +265,8 @@ export function HomeSearch({ lang = 'fr', idBase = 'home-search', autoFocus = fa
         lang={lang}
         raw={voice.raw}
         live={voice.live}
+        speech={voice.speech}
+        onSpeech={speakIn}
         onStop={stopMic}
         onShow={(q) => {
           if (ref.current) ref.current.value = q

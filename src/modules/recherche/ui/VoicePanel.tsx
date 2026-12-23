@@ -5,18 +5,22 @@ import { simpleClean } from '@/platform/ai/clean'
 import type { Lang } from '@/platform/i18n'
 import { TOUTES_LES_VILLES, autourVille, changeVille, corrigeDictee, nomVille, villesProches } from '@/platform/referentiel/voix'
 import { Icon } from '@/platform/ui/Icon'
+import type { DictationLang } from '@/platform/ui/speech'
 
 const T = {
-  fr: { panel: 'Recherche à la voix', listening: 'Je vous écoute', example: 'Par exemple : « dentiste à Alger ».', hint: (v: string) => `Une erreur ? Dites « non, à ${v} ».`, replaced: 'remplacé par', undo: 'Annuler', check: 'C’est bien ça ?', yes: 'Oui', change: 'Changer de ville', which: 'Quelle ville ?', all: 'Toutes les wilayas' },
-  en: { panel: 'Voice search', listening: 'Listening', example: 'For example: “dentist in Algiers”.', hint: (v: string) => `A mistake? Say “no, in ${v}”.`, replaced: 'replaced by', undo: 'Undo', check: 'Is this right?', yes: 'Yes', change: 'Change city', which: 'Which city?', all: 'All wilayas' },
-  ar: { panel: 'البحث بالصوت', listening: 'أنا أستمع إليك', example: 'مثلًا: «طبيب أسنان في الجزائر».', hint: (v: string) => `خطأ؟ قل: «لا، في ${v}».`, replaced: 'عُوّضت بـ', undo: 'تراجع', check: 'هل هذا صحيح؟', yes: 'نعم', change: 'تغيير المدينة', which: 'أي مدينة؟', all: 'كل الولايات' },
+  fr: { speak: 'Langue parlée', darija: 'Darija', dzExample: 'Par exemple : « win kayen tbib snan f Oran ».', dzHint: (v: string) => `Une erreur ? Dites « lala, f ${v} ».`, panel: 'Recherche à la voix', listening: 'Je vous écoute', example: 'Par exemple : « dentiste à Alger ».', hint: (v: string) => `Une erreur ? Dites « non, à ${v} ».`, replaced: 'remplacé par', undo: 'Annuler', check: 'C’est bien ça ?', yes: 'Oui', change: 'Changer de ville', which: 'Quelle ville ?', all: 'Toutes les wilayas' },
+  en: { speak: 'Spoken language', darija: 'Darija', dzExample: 'For example: “win kayen tbib snan f Oran”.', dzHint: (v: string) => `A mistake? Say “lala, f ${v}”.`, panel: 'Voice search', listening: 'Listening', example: 'For example: “dentist in Algiers”.', hint: (v: string) => `A mistake? Say “no, in ${v}”.`, replaced: 'replaced by', undo: 'Undo', check: 'Is this right?', yes: 'Yes', change: 'Change city', which: 'Which city?', all: 'All wilayas' },
+  ar: { speak: 'لغة الكلام', darija: 'دارجة', dzExample: 'مثلًا: «وين كاين طبيب السنان في وهران».', dzHint: (v: string) => `خطأ؟ قل: «لا لا، في ${v}».`, panel: 'البحث بالصوت', listening: 'أنا أستمع إليك', example: 'مثلًا: «طبيب أسنان في الجزائر».', hint: (v: string) => `خطأ؟ قل: «لا، في ${v}».`, replaced: 'عُوّضت بـ', undo: 'تراجع', check: 'هل هذا صحيح؟', yes: 'نعم', change: 'تغيير المدينة', which: 'أي مدينة؟', all: 'كل الولايات' },
 }
+
+/** Langues proposées au micro : celle de la page et la darija ; sur la page arabe, la darija et le français. */
+const SPEECH: Record<Lang, [DictationLang, string][]> = { fr: [['fr-FR', 'Français']], en: [['en-US', 'English']], ar: [['fr-FR', 'Français']] }
 
 /**
  * Recherche à la voix (maquette validée par Rad, 23 déc. 2026) : texte en direct, ville en évidence, correction parlée
  * (« non, à Sétif ») avec retour possible, puis « C’est bien ça ? » avant de chercher. Sans ville, le texte va dans la barre.
  */
-export default function VoicePanel({ lang, raw, live, onStop, onShow, onPlain, onGo }: { lang: Lang; raw: string; live: boolean; onStop: () => void; onShow: (text: string) => void; onPlain: (text: string, focus?: boolean) => void; onGo: (text: string) => void }) {
+export default function VoicePanel({ lang, raw, live, speech, onSpeech, onStop, onShow, onPlain, onGo }: { lang: Lang; raw: string; live: boolean; speech: DictationLang; onSpeech: (l: DictationLang) => void; onStop: () => void; onShow: (text: string) => void; onPlain: (text: string, focus?: boolean) => void; onGo: (text: string) => void }) {
   const t = T[lang]
   // Phrase choisie à la main (retour en arrière) : elle remplace ce que la dictée rendra ensuite.
   const [fixed, setFixed] = useState<string | null>(null)
@@ -80,13 +84,28 @@ export default function VoicePanel({ lang, raw, live, onStop, onShow, onPlain, o
   const other = city ? nomVille(villesProches(city.nom, 1)[0], lang) : null
   const cities = all ? [...TOUTES_LES_VILLES].sort((a, b) => nomVille(a, lang).localeCompare(nomVille(b, lang), lang)) : city ? villesProches(city.nom) : []
 
+  const darija = speech === 'ar-DZ'
+  const dz: [DictationLang, string] = ['ar-DZ', t.darija]
+  const choices = lang === 'ar' ? [dz, ...SPEECH.ar] : [...SPEECH[lang], dz]
+
   return (
     <div ref={box} className="voice-panel" role="group" aria-label={t.panel}>
       <div className="voice-top">
-        <span>{choosing ? t.which : listening ? t.listening : t.check}</span>
+        <span className="voice-title">
+          {choosing ? t.which : listening ? t.listening : t.check}
+          {listening && (
+            <span className="voice-wave" aria-hidden="true">
+              <i /><i /><i /><i /><i /><i />
+            </span>
+          )}
+        </span>
         {listening && (
-          <span className="voice-wave" aria-hidden="true">
-            <i /><i /><i /><i /><i /><i />
+          <span className="voice-langs" role="group" aria-label={t.speak}>
+            {choices.map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={value === speech} onClick={() => value !== speech && onSpeech(value)}>
+                {label}
+              </button>
+            ))}
           </span>
         )}
       </div>
@@ -112,8 +131,8 @@ export default function VoicePanel({ lang, raw, live, onStop, onShow, onPlain, o
                 <button type="button" className="voice-city" onClick={choose} aria-label={`${city.ville} : ${t.change}`}>
                   <Icon name="pin" />
                   {city.ville}
-                </button>{' '}
-                {city.apres}
+                </button>
+                {city.apres && ` ${city.apres}`}
               </>
             ) : (
               text
@@ -128,9 +147,9 @@ export default function VoicePanel({ lang, raw, live, onStop, onShow, onPlain, o
               </button>
             </p>
           ) : city && other ? (
-            <p className="voice-note">{t.hint(other)}</p>
+            <p className="voice-note">{darija ? t.dzHint(other) : t.hint(other)}</p>
           ) : (
-            !text && <p className="voice-note">{t.example}</p>
+            !text && <p className="voice-note">{darija ? t.dzExample : t.example}</p>
           ))}
           {asking && (
             <div className="voice-actions">
