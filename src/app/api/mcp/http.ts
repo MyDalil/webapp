@@ -34,14 +34,31 @@ export async function answer(req: Request, tools: McpTools): Promise<Response> {
   return reply(r.status, r.body)
 }
 
-/**
- * GET : le transport MCP « Streamable HTTP » sans flux SSE répond 405 (spécification MCP). Un navigateur reçoit
- * en plus une page lisible (8 déc. 2026, Rad : « l’adresse ne s’ouvre pas, erreur 405 ») : l’adresse se colle
- * dans Claude ou ChatGPT, elle ne s’ouvre pas dans un navigateur.
- */
+// Seule la navigation HTML affiche le lien de connexion. En MCP, pas de flux SSE.
+const adminUrl = 'https://www.mydalil.com/api/mcp/admin'
+
+const connection = `<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>MyDalil · Connexion IA</title>
+<main style="font:1rem/1.5 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;color:#18251f">
+<h1>Connecter une IA</h1><p>Adresse du serveur à ajouter dans Codex, Claude Code ou ChatGPT</p>
+<code style="user-select:all;overflow-wrap:anywhere">${adminUrl}</code>
+<p>Seul votre compte MyDalil peut autoriser une application.</p>
+<a style="color:#075837" href="/admin#acces-mcp">Gérer mes connexions</a></main></html>`
+
 export const methodNotAllowed = (req?: Request) => {
-  if (!req?.headers.get('accept')?.includes('text/html')) return reply(405, null, { allow: 'POST, OPTIONS' })
-  const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Serveur MCP DALIL</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a"><h1 style="font-size:1.3rem">Serveur MCP de DALIL</h1><p>Cette adresse est faite pour une IA, pas pour un navigateur. Il est normal qu’elle ne s’ouvre pas ici.</p><p><b>Claude</b> : Paramètres › Connecteurs › Ajouter un connecteur personnalisé, puis collez l’adresse.<br><b>ChatGPT</b> : Paramètres › Applications et connecteurs › mode développeur › Créer, puis collez l’adresse.</p><p>La connexion se fait ensuite avec votre compte /admin.</p></body></html>`
-  return new Response(html, { status: 405, headers: { allow: 'POST, OPTIONS', 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
+  const headers = { 'cache-control': 'no-store', vary: 'Accept' }
+  if (!req?.headers.get('accept')?.includes('text/html') || req.headers.get('accept')?.includes('text/event-stream')) {
+    return reply(405, null, { ...headers, allow: 'POST, OPTIONS' })
+  }
+  if (new URL(req.url).pathname !== '/api/mcp/admin') {
+    return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><title>MyDalil</title><h1>Serveur MCP de DALIL</h1><p>Ajoutez https://www.mydalil.com/api/mcp dans votre application pour consulter le guide public.</p></html>', {
+      status: 405, headers: { ...headers, allow: 'POST, OPTIONS', 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' },
+    })
+  }
+  return new Response(connection, { status: 200, headers: {
+    ...headers, 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    'referrer-policy': 'no-referrer',
+  } })
 }
 export const preflight = () => reply(204, null)

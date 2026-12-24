@@ -1,15 +1,18 @@
-import { oauthJson, preflight } from '@/platform/oauth/server'
+import { REFRESH_TTL, revocableFamily } from '@/platform/oauth/core'
+import { revokeFamily } from '@/platform/oauth/connections'
+import { disabled, oauthConfig, oauthJson, preflight, readParams } from '@/platform/oauth/server'
 import { guard } from '@/platform/security/rateLimit'
 
-/**
- * Révocation (RFC 7009) : répond toujours 200, sans rien stocker (jetons signés, pas de table).
- * Effet réel : le jeton d’accès expire en 1 h au plus. Révocation immédiate :
- * - d’un compte : changer son mot de passe, lui donner le rôle conseiller ou supprimer le compte invalide tous ses jetons ;
- * - de tout : changer OAUTH_KEY_VERSION dans Vercel puis redéployer.
- */
-export async function POST() {
+/** Accès et renouvellement de cette seule famille sont coupés ensemble. Réponse identique pour un jeton inconnu. */
+export async function POST(req: Request) {
+  const cfg = oauthConfig()
+  if (!cfg) return disabled()
   const limited = await guard('oauth-revoke', 60, 600)
   if (limited) return limited
+  const p = await readParams(req)
+  if (!p?.token) return oauthJson({ error: 'invalid_request' }, 400)
+  const fam = revocableFamily(cfg, p)
+  if (fam) await revokeFamily(fam, REFRESH_TTL + 60)
   return oauthJson({})
 }
 export const OPTIONS = preflight

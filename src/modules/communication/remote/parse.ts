@@ -1,4 +1,5 @@
 import type { ActionDef, Principal } from '@/platform/actions/types'
+import { blocked } from '@/platform/actions/run'
 
 /**
  * Télécommande DALIL (Telegram, WhatsApp) — analyse pure, testée, sans accès réseau ni base.
@@ -7,6 +8,7 @@ import type { ActionDef, Principal } from '@/platform/actions/types'
 export type RemoteCommand =
   | { kind: 'start' }
   | { kind: 'aide' }
+  | { kind: 'acces' }
   | { kind: 'voix'; args: string }
   | { kind: 'action'; cmd: CommandName; args: string }
   | { kind: 'publier'; ref: string }
@@ -63,6 +65,7 @@ export function parseRemote(raw: string, botName?: string): RemoteCommand {
   const arg = rest.join(' ').trim()
   if (cmd === 'start') return { kind: 'start' }
   if (cmd === 'aide' || cmd === 'help') return { kind: 'aide' }
+  if (cmd === 'acces' || cmd === 'accès') return { kind: 'acces' }
   if (cmd === 'voix') return { kind: 'voix', args: arg.slice(0, 40) }
   if ((SIMPLE as readonly string[]).includes(cmd)) {
     if (!arg && ['chercher', 'fiche', 'brouillon', 'traduire', 'restaurer'].includes(cmd)) return { kind: 'erreur', message: `Texte manquant. Exemple : /${cmd} ${cmd === 'chercher' ? 'pharmacie de garde Oran' : '…'}` }
@@ -169,6 +172,18 @@ export function formatResults(result: unknown, site: string, max = 3): string {
     .join('\n\n')
 }
 
+/** Un refus métier peut être retourné sans exception. Ne pas répéter le motif déjà présent dans le résumé. */
+export function failureText(result: unknown): string | null {
+  if (!blocked(result)) return null
+  const r = result as Record<string, unknown>
+  const lines = ['Échec.']
+  for (const part of [r.summary ?? r.message, r.cause, r.prochaineAction]) {
+    if (typeof part !== 'string' || !part.trim() || lines.some((line) => line.includes(part.trim()))) continue
+    lines.push(part.trim().slice(0, 1000))
+  }
+  return lines.join('\n')
+}
+
 /** Résumé lisible du résultat d’une action (avant/après si l’action les donne). */
 export function formatOutcome(result: unknown): string {
   if (result == null) return 'Fait.'
@@ -212,6 +227,7 @@ export const AIDE_EQUIPE = [
   '/publier ID · /rejeter ID motif · /corriger ID correction',
   '/csv + fichier joint — simulation · /csv confirmer — import en brouillon',
   '/controle · /newsletter · /traduire · /restaurer',
+  '/acces — voir ou couper mes connexions IA sur Telegram en privé',
   '/etat — état du site · /finir — pause de l’IA (lecture seule) · /relancer — lever l’arrêt (bouton Confirmer, patron et admin)',
   '/defi Oran pharmacies — défi wilaya pour le canal (Publier après clic)',
   '/signalement texte reçu — corriger une fiche signalée (seulement les champs fautifs, en brouillon)',

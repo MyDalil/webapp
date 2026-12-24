@@ -3,6 +3,7 @@ import type { I18nClient } from '@payloadcms/translations'
 import type { Payload, SanitizedPermissions } from 'payload'
 import type { ContentSource, NavTarget } from './adminSearch'
 import { RechercheAdminClient } from './RechercheAdminClient'
+import { isTeam } from './accueil'
 
 /**
  * Barre de recherche de l’en-tête de /admin (à enregistrer en `admin.components.actions`), raccourci ⌘K ou Ctrl+K.
@@ -28,6 +29,7 @@ export function RechercheAdmin({ payload, i18n, permissions, user }: Props) {
   if (!payload?.config || !user) return null
   const t = (v: unknown, fallback: string) => (v ? String(getTranslation(v as never, i18n)) : fallback)
   const targets: NavTarget[] = [...TOOLS]
+  if (isTeam(user)) targets.push({ label: 'Mes connexions IA', group: 'Outils de l’équipe', href: '/admin#acces-mcp', keywords: 'oauth mcp accès codex chatgpt claude code telegram couper' })
   const sources: ContentSource[] = []
   for (const c of payload.config.collections) {
     const p = permissions?.collections?.[c.slug]

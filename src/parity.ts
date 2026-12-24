@@ -31,7 +31,7 @@ export const PARITY: Record<string, Parity> = {
   'telegram-posts': { actions: ['publier_canal'] },
   rappels: { actions: ['programmer_rappel', 'lister_rappels', 'annuler_rappel'] },
   depenses: { actions: ['noter_depense', 'valider_depense', 'arreter_depense', 'lister_depenses', 'rapport_financier', 'importer_couts'] },
-  'demandes-dev': { actions: ['proposer_developpement', 'lancer_developpement', 'demandes_developpement', 'prendre_demande_dev', 'livrer_demande_dev'] },
+  'demandes-dev': { actions: ['proposer_developpement', 'lancer_developpement', 'reserver_ticket_dev', 'demandes_developpement', 'prendre_demande_dev', 'signaler_blocage_dev', 'reprendre_demande_dev', 'livrer_demande_dev', 'suivre_livraisons_dev'] },
   'savoir-faire': { actions: ['proposer_savoir_faire', 'valider_savoir_faire', 'refuser_savoir_faire', 'retirer_savoir_faire', 'lister_savoir_faire'] },
   'work-threads': { actions: ['mes_travaux_en_cours', 'voir_travail', 'reprendre_travail', 'terminer_travail', 'lien_de_confirmation', 'noter_au_fil'] },
   'error-logs': { actions: ['etat_du_site', 'controle_securite'] },

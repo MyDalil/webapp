@@ -95,6 +95,8 @@ import * as migration_20261223_160000_confidentialite_voix from './20261223_1600
 import * as migration_20261223_190000_docteur_demo from './20261223_190000_docteur_demo';
 import * as migration_20261223_230000_conformite from './20261223_230000_conformite';
 import * as migration_20261224_200000_laboratoires_mal_ranges from './20261224_200000_laboratoires_mal_ranges';
+import * as migration_20261224_230000_oauth_connections from './20261224_230000_oauth_connections';
+import * as migration_20261224_231000_dev_idempotence from './20261224_231000_dev_idempotence';
 
 export const migrations = [
   {
@@ -581,5 +583,15 @@ export const migrations = [
     up: migration_20261224_200000_laboratoires_mal_ranges.up,
     down: migration_20261224_200000_laboratoires_mal_ranges.down,
     name: '20261224_200000_laboratoires_mal_ranges'
+  },
+  {
+    up: migration_20261224_230000_oauth_connections.up,
+    down: migration_20261224_230000_oauth_connections.down,
+    name: '20261224_230000_oauth_connections'
+  },
+  {
+    up: migration_20261224_231000_dev_idempotence.up,
+    down: migration_20261224_231000_dev_idempotence.down,
+    name: '20261224_231000_dev_idempotence'
   },
 ];

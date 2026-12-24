@@ -59,3 +59,16 @@ describe('MCP', () => {
     expect((await handleBody([], tools)).status).toBe(400)
   })
 })
+
+it('ne prétend pas gérer le protocole 2026 et garde les permissions réduites', async () => {
+  const limited = { ...tools, list: () => [tool('lister_savoir_faire')] }
+  const r = (await handleMessage(rpc('initialize', { protocolVersion: '2026-07-28' }), limited))?.result
+  expect(r).toMatchObject({ protocolVersion: '2025-06-18', instructions: expect.not.stringContaining('noter_au_fil') })
+})
+it('expose une cause et une reprise sans masquer les échecs métier', async () => {
+  const failure = { ok: false, cause: 'agent', prochaineAction: 'Reprendre' }
+  const result = await handleMessage(rpc('tools/call', { name: 'lire' }), { ...tools, call: async () => failure })
+  expect(result?.result).toMatchObject({ isError: true, structuredContent: failure })
+  const invalid = await handleMessage(rpc('tools/call', { name: 'lire', arguments: { fail: 'action' } }), tools)
+  expect(invalid?.result).toMatchObject({ isError: true, structuredContent: { cause: 'invalid_input', prochaineAction: expect.any(String) } })
+})

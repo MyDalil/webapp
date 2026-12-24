@@ -14,7 +14,9 @@ import { dataActions } from '@/platform/data/actions'
 import { storageActions } from '@/platform/storage/actions'
 import { savoirActions } from '@/platform/savoir/actions'
 import { financeActions } from '@/platform/finance/actions'
+import { deliveryAction } from '@/platform/dev/monitor'
 import { devActions } from '@/platform/dev/actions'
+import { connectionActions } from '@/platform/auth/connectionActions'
 import { teamActions } from '@/platform/auth/actions'
 import { taskActions } from '@/taches'
 import { backupActions } from '@/platform/backup/actions'
@@ -51,7 +53,9 @@ export function allActions(): ActionDef[] {
     ...savoirActions,
     ...financeActions,
     ...devActions,
+    deliveryAction,
     ...teamActions,
+    ...connectionActions,
     ...pilotageActions,
     ...dataActions,
     ...storageActions,

@@ -28,6 +28,8 @@ describe('commandes de la télécommande', () => {
     expect(parseRemote('/defi Oran pharmacies de garde')).toEqual({ kind: 'defi', wilaya: 'Oran', theme: 'pharmacies de garde' })
     expect(parseRemote('/defi Oran')).toMatchObject({ kind: 'erreur' })
     expect(parseRemote('/aide')).toEqual({ kind: 'aide' })
+    expect(parseRemote('/acces@DalilBot', 'DalilBot')).toEqual({ kind: 'acces' })
+    expect(parseRemote('/accès')).toEqual({ kind: 'acces' })
     expect(parseRemote('/start')).toEqual({ kind: 'start' })
     expect(parseRemote('/valider 12')).toMatchObject({ kind: 'erreur' })
   })
@@ -89,6 +91,15 @@ describe('boutons signés', () => {
   })
   it('référence invalide : pas de bouton', () => {
     expect(signCallback('p', 'a.b')).toBeNull()
+  })
+  it('choix, confirmation et annulation de /acces expirent en cinq minutes', () => {
+    const now = 1_800_000_000
+    for (const op of ['a', 'd', 'n'] as const) {
+      const signed = signCallback(op, '2147483647-2147483647-123456789abc', now)!
+      expect(Buffer.byteLength(signed)).toBeLessThanOrEqual(64)
+      expect(readCallback(signed, now + 299)).toMatchObject({ ok: true, op })
+      expect(readCallback(signed, now + 301)).toEqual({ ok: false, reason: 'expire' })
+    }
   })
   it('horodatage signé : valable 7 jours, puis « expire » ; horodatage modifié = invalide', () => {
     const t0 = 1_800_000_000

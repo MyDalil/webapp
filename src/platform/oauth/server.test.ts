@@ -6,8 +6,13 @@ vi.mock('@/platform/security/rateLimit', () => ({ hit: async () => 0, peek: asyn
 const recordError = vi.fn(async () => {})
 vi.mock('@/platform/monitoring/errors', () => ({ recordError: (...a: unknown[]) => recordError(...(a as [])) }))
 
-const { oauthSecret, wwwAuthenticate, resourceMetadataUrl } = await import('./server')
+const { oauthSecret, wwwAuthenticate, resourceMetadataUrl, loadUser, requireUserRecord } = await import('./server')
 const { makeConfig } = await import('./core')
+
+it('une base indisponible interdit l’authentification et signale l’échec lors de la consultation', async () => {
+  await expect(loadUser(8)).resolves.toBeNull()
+  await expect(requireUserRecord(8)).rejects.toThrow('Impossible de vérifier le compte.')
+})
 
 describe('secret OAuth', () => {
   const long = 'o'.repeat(32)

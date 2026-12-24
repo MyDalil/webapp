@@ -111,6 +111,7 @@ export const TOOL_PICTOS: Record<string, string> = {
   import: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>',
   rubriques: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   controle: SHIELD_CHECK,
+  acces: PICTOS.claims,
   aide: PICTOS.faqs,
 }
 

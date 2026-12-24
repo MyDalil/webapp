@@ -3,6 +3,7 @@ import { CRITICAL_ACTIONS } from '@/platform/actions/types'
 import { isOwnerRole } from '@/platform/access'
 import { resolvePrincipal } from '@/platform/auth/apiKeys'
 import { oauthConfig, wwwAuthenticate } from '@/platform/oauth/server'
+import { mcpAllows, mcpConfirmed } from '@/platform/oauth/scopes'
 import { actionsFor, newActionId, runAction } from '@/registry'
 import { answer, langOfUrl, methodNotAllowed, preflight, reply } from '../http'
 import { LIMITS, accountLimit, countCall, ipLimit } from '../limits'
@@ -21,15 +22,15 @@ export async function POST(req: Request) {
   if (perAccount) return perAccount
   const lang = langOfUrl(req.url)
   const owner = isOwnerRole(principal.role)
+  const scope = principal.oauthScope
   return answer(req, {
-    // God mode (8 déc. 2026, décision de Rad) : un propriétaire (patron, admin) voit et exécute tout ; son ordre vaut
-    // validation. Un rédacteur garde les brouillons, sans action d’administration qui écrit.
-    list: () => (owner ? actionsFor(principal) : actionsFor(principal).filter((a) => a.readOnly || a.access !== 'admin')),
+    // Le moteur MCP impose la même liste à tools/list et tools/call. Le rôle reste vérifié par le registre.
+    list: () => actionsFor(principal).filter((action) => mcpAllows(action, owner, scope)),
     call: async (name, args) => {
       await countCall('mcp-admin-compte', `user:${principal.userId}`, LIMITS.adminPerAccount)
       // Rayon d’action borné même pour un propriétaire : 30 actions critiques par heure au plus (ordre caché, jeton volé).
       if (CRITICAL_ACTIONS.includes(name)) await countCall('mcp-critique', `user:${principal.userId}`, LIMITS.criticalPerHour, 3600)
-      return runAction(name, args, { principal, channel: 'mcp', actionId: newActionId(), lang, confirmed: owner })
+      return runAction(name, args, { principal, channel: 'mcp', actionId: newActionId(), lang, confirmed: mcpConfirmed(name, owner, scope) })
     },
   })
 }

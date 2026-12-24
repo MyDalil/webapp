@@ -21,6 +21,17 @@ a.ae-card:focus-visible, .ae-rows a:focus-visible { outline: 2px solid var(--the
 .ae-act svg { width: 20px; height: 20px; flex: none; }
 .ae-card small { color: var(--theme-elevation-600); font-size: .84rem; line-height: 1.4; }
 .ae-help summary { cursor: pointer; }
+.ae-access { grid-column: 1 / -1; scroll-margin-top: 85px; overflow-wrap: anywhere; }
+.ae-access summary { min-height: 44px; cursor: pointer; }
+.ae-access summary::after { content: ''; margin-inline-start: auto; margin-inline-end: 6px; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.ae-access[open] summary::after { transform: rotate(225deg); }
+.ae-access p { margin: 0; }
+.ae-access .ct-row { align-items: center; gap: 10px 16px; }
+.ae-access .ct-row > * { min-width: 0; }
+.ae-access .ct-list, .ae-access > small, .ae-access > [role]:not(:empty) { display: block; margin-top: 12px; }
+.ae-access .vl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
+.ae-access .vl-btn.is-danger { border-color: var(--theme-error-700); background: var(--theme-error-700); color: var(--theme-elevation-0); }
+.ae-access .vl-btn:hover { border-color: currentColor; }
 .ae-help ol { margin: 6px 0 0; padding-inline-start: 18px; font-size: .86rem; color: var(--theme-elevation-700); display: grid; gap: 4px; }
 .ae-links { display: grid; gap: 2px; padding: 8px 0; }
 .ae-links a { display: block; padding: 4px 0; color: var(--theme-text); text-decoration: none; font-size: .95rem; }

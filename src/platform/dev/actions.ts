@@ -1,49 +1,40 @@
 import 'server-only'
-import type { Payload } from 'payload'
 import type { ActionContext, ActionDef } from '@/platform/actions/types'
-import { ActionError } from '@/platform/actions'
-import { payload } from '@/platform/http'
+import { ActionError } from '@/platform/actions/run'
 import { OUTILS } from './DemandesDev'
-import { LABEL, LABEL_EN_COURS, addLabel, commentIssue, createIssue, githubConfigured, issueBody, issueState } from './github'
-
-/**
- * Demandes de développement (5 déc. 2026) — mêmes outils pour Telegram, /admin et toute IA (MCP), IA locale comprise.
- * proposer_developpement : l’IA décrit le besoin ; lancer_developpement : Rad ou Saïd, clic signé → issue `a-coder`.
- * Les outils qui codent lisent la file (demandes_developpement), prennent (prendre_demande_dev), livrent (livrer_demande_dev).
- */
-const SLUG = 'demandes-dev'
-type Demande = { id: number; titre: string; description: string; criteres?: string | null; statut: string; prisePar?: string | null; issue?: number | null; issueUrl?: string | null; prUrl?: string | null; demandeePar?: string | null; updatedAt?: string }
+import { LABEL, LABEL_EN_COURS, addLabel, commentIssue, devBranch, issueBody, issueMarker } from './github'
+import { claim, deliver, launch, list, propose, reportBlock, reserveTicket, resume, waitingForMac, type Demande, type Proposal } from './queue'
 
 const staffOf = (ctx: ActionContext) => {
   if (ctx.principal.kind !== 'staff') throw new ActionError('forbidden', 'Réservé à l’équipe DALIL.')
   return ctx.principal
 }
 
-async function get(p: Payload, id: number): Promise<Demande> {
-  const d = (await p.findByID({ collection: SLUG as never, id, depth: 0, overrideAccess: true }).catch(() => null)) as unknown as Demande | null
-  if (!d) throw new ActionError('not_found', `Demande de développement n° ${id} introuvable.`)
-  return d
+const idField = { type: 'integer', minimum: 1, maximum: 2147483647 }
+const parField = { type: 'string', enum: OUTILS.map((o) => o.value) }
+const tentativeField = { ...idField, description: 'Numéro reçu dans demande.tentative. Obligatoire après une reprise.' }
+const metadata = (d: Demande) => ({
+  id: d.id, statut: d.statut, prisePar: d.prisePar, issue: d.issueUrl, pr: d.prUrl, attenteMac: waitingForMac(d),
+  blocage: d.blocage, tentative: d.tentativeDev, branche: devBranch(d.id),
+})
+const view = (d: Demande) => ({ ...metadata(d), titre: d.titre, description: d.description, criteres: d.criteres })
+const result = (doc: Demande, rejoue: boolean, summary: string, prochaineAction: string, cause?: string) => ({
+  ok: !cause, ordre: `dev-${doc.id}`, etat: cause ? 'bloqué' : 'réussi', rejoue, summary,
+  demande: view(doc), prochaineAction, ...(cause ? { cause } : {}),
+})
+const causes = {
+  agent: 'L’agent n’a pas pu terminer. Vérifiez son journal avant de le relancer.',
+  tests: 'Tests en échec. Corrigez la branche de travail avant livraison.',
+  acces: 'Accès interrompu. Reconnectez l’outil et vérifiez ses droits.',
+  annulation: 'Traitement annulé. Vérifiez la branche et reprenez le travail existant.',
+  timeout: 'Délai dépassé. Vérifiez la branche et la pull request avant de reprendre.',
 }
-
-const set = async (p: Payload, id: number, data: Partial<Demande>) => (await p.update({ collection: SLUG as never, id, data: data as never, depth: 0, overrideAccess: true })) as unknown as Demande
-
-/** Met l’état à jour depuis GitHub (issue fermée, étiquette en cours, pull request liée). */
-async function sync(p: Payload, d: Demande): Promise<Demande> {
-  if (!d.issue || !githubConfigured() || ['terminee', 'refusee', 'proposee'].includes(d.statut)) return d
-  const s = await issueState(d.issue)
-  if (!s) return d
-  const statut = s.fermee ? 'terminee' : s.pr ? 'pr-ouverte' : s.enCours ? 'en-cours' : d.statut
-  if (statut === d.statut && (s.pr ?? null) === (d.prUrl ?? null)) return d
-  return set(p, d.id, { statut, prUrl: s.pr ?? d.prUrl ?? null })
-}
-
-const view = (d: Demande) => ({ id: d.id, titre: d.titre, statut: d.statut, prisePar: d.prisePar ?? null, issue: d.issueUrl ?? null, pr: d.prUrl ?? null, description: d.description, criteres: d.criteres ?? null })
 
 export const devActions: ActionDef[] = [
   {
     name: 'proposer_developpement',
     title: 'Proposer un développement',
-    description: 'Décrit un changement de code utile (bogue, amélioration, nouvelle fonction) : besoin précis, résultat attendu, critères d’acceptation. Rien n’est lancé avant le clic de Rad ou Saïd (lancer_developpement, demandé automatiquement). Ne code jamais toi-même.',
+    description: 'Décrit un changement de code utile, le résultat attendu et les critères d’acceptation. Rien n’est lancé avant validation de Rad ou Saïd. Réutiliser la même clé et le même contenu en cas de nouvelle tentative.',
     module: 'platform',
     access: 'staff',
     readOnly: false,
@@ -54,87 +45,151 @@ export const devActions: ActionDef[] = [
         titre: { type: 'string', minLength: 5, maxLength: 120 },
         description: { type: 'string', minLength: 20, maxLength: 6000 },
         criteres: { type: 'string', maxLength: 3000, description: 'Critères d’acceptation, un par ligne.' },
+        cleIdempotence: { type: 'string', maxLength: 128, description: 'Facultative. Par défaut, le même contenu pour le même compte retrouve sa demande. Nouvelle clé pour un nouvel ordre volontairement identique.' },
       },
     },
-    run: async (i: { titre: string; description: string; criteres?: string }, ctx) => {
+    run: async (i: Proposal, ctx) => {
       const me = staffOf(ctx)
-      const doc = (await (await payload()).create({ collection: SLUG as never, depth: 0, overrideAccess: true, data: { titre: i.titre.trim(), description: i.description.trim(), criteres: i.criteres?.trim() || null, statut: 'proposee', demandeePar: `${me.name} (${ctx.channel})` } as never })) as unknown as Demande
-      return { summary: `Demande de développement n° ${doc.id} préparée : « ${doc.titre} ». À lancer.`, demande: view(doc), aConfirmer: { name: 'lancer_developpement', input: { id: doc.id }, titre: `Lancer le développement « ${doc.titre} »` } }
+      const { doc, rejoue } = await propose(i, me.userId, `${me.name} (${ctx.channel})`)
+      const waiting = doc.statut === 'proposee' && !doc.marker
+      return {
+        ...result(doc, rejoue, `Demande n° ${doc.id} · ${doc.statut} · ${doc.titre}`, waiting ? 'Faire valider le lancement par Rad ou Saïd.' : 'Consulter son avancement.'),
+        ...(waiting ? { aConfirmer: { name: 'lancer_developpement', input: { id: doc.id }, titre: `Lancer le développement « ${doc.titre} »` } } : {}),
+      }
     },
   },
   {
     name: 'lancer_developpement',
     title: 'Lancer un développement',
-    description: `Lance une demande proposée : issue GitHub étiquetée « ${LABEL} », prise par Claude Code, Codex (@codex) ou l’IA locale. Réservé à Rad ou Saïd (clic signé).`,
+    description: `Après validation de Rad ou Saïd, ouvre une seule issue GitHub « ${LABEL} ». Le besoin reste dans la file privée. En cas de retour incertain, réessayer avec le même identifiant.`,
     module: 'platform',
     access: 'admin',
     readOnly: false,
-    input: { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } },
+    input: { type: 'object', required: ['id'], properties: { id: idField } },
     run: async (i: { id: number }) => {
-      const p = await payload()
-      const d = await get(p, i.id)
-      if (d.statut !== 'proposee') return { summary: `Demande n° ${d.id} déjà lancée (statut « ${d.statut} »).`, demande: view(d) }
-      const issue = await createIssue(d.titre, issueBody(d))
-      const next = await set(p, d.id, { statut: 'a-coder', ...(issue ? { issue: issue.number, issueUrl: issue.html_url } : {}) })
+      const { doc, rejoue, cause } = await launch(i.id)
+      if (waitingForMac(doc)) return {
+        ok: true, etat: 'en cours', ordre: `dev-${doc.id}`, rejoue, demande: metadata(doc), attenteMac: true,
+        summary: `Demande n° ${doc.id} validée. Sur le Mac, dites à Codex ou Claude Code « Traite la demande MyDalil n° ${doc.id} avec le relais local ».`,
+        prochaineAction: 'Dans le dossier MyDalil, demandez à votre IA de traiter cette demande avec le relais local.',
+      }
+      const problem = cause ?? (doc.statut === 'refusee' ? 'Demande refusée.' : !doc.issue ? 'Demande sans issue vérifiée.' : undefined)
+      if (problem) {
+        const next = doc.statut === 'refusee' || cause?.startsWith('Contenu modifié') ? 'Vérifier la demande à approuver.' : `Vérifier GitHub puis reprendre le lancement n° ${doc.id} sans créer de nouvelle demande.`
+        return result(doc, rejoue, `Demande n° ${doc.id} bloquée. ${problem} ${next}`, next, problem)
+      }
+      return result(doc, rejoue, `Demande n° ${doc.id} · ${doc.statut} · ${doc.issueUrl}`, doc.statut === 'a-coder' ? 'Prendre la demande avant de coder.' : 'Consulter son avancement.')
+    },
+  },
+  {
+    name: 'reserver_ticket_dev',
+    title: 'Réserver une issue au relais Mac',
+    description: 'MCP du relais Mac uniquement. Indiquer l’identifiant numérique du compte GitHub connecté. Créer une issue a-coder uniquement si ok=true, rejoue=false et ticket présent. Rappeler ensuite cet outil pour vérifier le rapprochement, sans seconde création.',
+    module: 'platform',
+    access: 'admin',
+    readOnly: false,
+    input: { type: 'object', required: ['id', 'auteur'], properties: { id: idField, auteur: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } } },
+    run: async (i: { id: number; auteur: number }, ctx) => {
+      if (ctx.channel !== 'mcp' || !ctx.confirmed || ctx.agent)
+        throw new ActionError('forbidden', 'Réservé au relais MCP autorisé.')
+      const { doc, rejoue, ticket, cause } = await reserveTicket(i.id, i.auteur)
+      const problem = cause ?? (doc.statut === 'refusee' ? 'Demande refusée.' : undefined)
       return {
-        summary: issue ? `Lancée : issue #${issue.number} (${issue.html_url}), étiquette « ${LABEL} ».` : `Lancée sans issue GitHub (${githubConfigured() ? 'GitHub injoignable' : 'jeton DALIL_GITHUB_TOKEN absent'}) : l’IA locale peut la prendre par MCP.`,
-        demande: view(next),
+        ok: !problem, ordre: `dev-${doc.id}`, etat: problem ? 'bloqué' : ticket ? 'en cours' : 'réussi', rejoue,
+        demande: metadata(doc), ...(ticket ? { ticket } : {}), ...(problem ? { cause: problem } : {}),
+        summary: `Demande n° ${doc.id} · ${problem ?? (ticket ? 'issue réservée au relais Mac' : doc.statut)}`,
+        prochaineAction: ticket ? 'Créer une seule issue a-coder avec ce ticket puis rappeler cet outil.' : 'Vérifier l’issue existante sans en créer une autre.',
       }
     },
   },
   {
     name: 'demandes_developpement',
     title: 'Demandes de développement',
-    description: 'File des demandes de développement, état suivi sur GitHub. Par défaut : à coder et en cours. Pour un outil qui code (IA locale, Codex) : prendre la plus ancienne « a-coder ». Lecture seule.',
+    description: 'Consulter les demandes et l’état du suivi GitHub. Un outil qui code doit appeler prendre_demande_dev sur la plus ancienne demande « a-coder » avant toute exécution.',
     module: 'platform',
-    access: 'staff',
+    access: 'admin',
     readOnly: true,
     input: { type: 'object', properties: { statut: { type: 'string', enum: ['ouvertes', 'proposee', 'a-coder', 'en-cours', 'pr-ouverte', 'terminee', 'refusee', 'toutes'] } } },
-    run: async (i: { statut?: string }) => {
-      const p = await payload()
-      const st = i.statut ?? 'ouvertes'
-      const where = st === 'toutes' ? {} : st === 'ouvertes' ? { statut: { in: ['proposee', 'a-coder', 'en-cours', 'pr-ouverte'] } } : { statut: { equals: st } }
-      const r = await p.find({ collection: SLUG as never, where: where as never, sort: 'createdAt', limit: 30, depth: 0, overrideAccess: true })
-      const list: Demande[] = []
-      for (const d of r.docs as unknown as Demande[]) list.push(await sync(p, d))
-      return { summary: list.length ? list.map((d) => `n° ${d.id} · ${d.statut} · ${d.titre}${d.prUrl ? ` · ${d.prUrl}` : ''}`).join('\n') : 'Aucune demande.', demandes: list.map(view) }
+    run: async (i: { statut?: string }, ctx) => {
+      // Le profil de l’agent ne lit aucun texte libre de tiers avant la prise atomique.
+      const scoped = 'oauthScope' in ctx.principal && ctx.principal.oauthScope === 'mcp:dev'
+      const docs = await list(i.statut ?? 'ouvertes', scoped)
+      return {
+        ok: true, etat: 'réussi',
+        summary: docs.length ? docs.map((d) => `n° ${d.id} · ${d.statut}${scoped ? '' : ` · ${d.titre}`}${d.blocage ? ` · blocage ${d.blocage}` : ''}${d.prUrl ? ` · ${d.prUrl}` : ''}`).join('\n') : 'Aucune demande.',
+        demandes: docs.map((d) => {
+          if (scoped || waitingForMac(d)) return metadata(d)
+          if (d.statut === 'proposee' && d.marker && d.auteur && !d.issue)
+            return { ...metadata(d), marqueurPublic: issueMarker(d.id, d.marker), auteurGithub: d.auteur }
+          return view(d)
+        }),
+      }
     },
   },
   {
     name: 'prendre_demande_dev',
     title: 'Prendre une demande de développement',
-    description: `Un outil qui code annonce qu’il prend une demande « a-coder » (statut en cours, étiquette « ${LABEL_EN_COURS} » sur l’issue). Ensuite : branche depuis preview, pull request vers preview.`,
+    description: 'Réserve une demande approuvée. Coder uniquement si ok=true, rejoue=false et consignes présentes. Un rejeu ne donne pas une seconde autorisation de coder.',
     module: 'platform',
-    access: 'staff',
+    access: 'admin',
     readOnly: false,
-    input: { type: 'object', required: ['id', 'par'], properties: { id: { type: 'integer', minimum: 1 }, par: { type: 'string', enum: OUTILS.map((o) => o.value) } } },
-    run: async (i: { id: number; par: string }) => {
-      const p = await payload()
-      const d = await get(p, i.id)
-      if (d.statut !== 'a-coder') throw new ActionError('invalid_input', `Demande n° ${d.id} : statut « ${d.statut} », elle n’est pas à prendre.`)
-      const next = await set(p, d.id, { statut: 'en-cours', prisePar: i.par })
-      if (d.issue) {
-        await addLabel(d.issue, LABEL_EN_COURS)
-        await commentIssue(d.issue, `Prise par ${OUTILS.find((o) => o.value === i.par)?.label ?? i.par}.`)
+    input: { type: 'object', required: ['id', 'par'], properties: { id: idField, par: parField, tentative: tentativeField } },
+    run: async (i: { id: number; par: string; tentative?: number }, ctx) => {
+      const { doc, rejoue } = await claim(i.id, i.par, staffOf(ctx).userId, i.tentative)
+      if (rejoue) return result(doc, true, `Demande n° ${doc.id} déjà prise. Aucun nouveau lancement.`, 'Vérifier le travail en cours.')
+      await addLabel(doc.issue, LABEL_EN_COURS)
+      return {
+        ...result(doc, false, `Demande n° ${doc.id} prise par ${i.par}.`, `Utiliser la branche ${devBranch(doc.id)} depuis preview et toute PR existante. Citer la tentative ${doc.tentativeDev}.`),
+        consignes: issueBody(doc),
       }
-      return { summary: `Demande n° ${d.id} prise par ${i.par}. Branche depuis preview, pull request vers preview.`, demande: view(next), consignes: issueBody(d) }
+    },
+  },
+  {
+    name: 'signaler_blocage_dev',
+    title: 'Signaler un blocage de développement',
+    description: 'Après prise, signaler une interruption pour prévenir l’équipe. Aucun journal, secret ou texte libre.',
+    module: 'platform',
+    access: 'admin',
+    readOnly: false,
+    input: { type: 'object', required: ['id', 'cause'], properties: { id: idField, cause: { type: 'string', enum: Object.keys(causes) }, tentative: tentativeField } },
+    run: async (i: { id: number; cause: keyof typeof causes; tentative?: number }, ctx) => {
+      const { doc, rejoue } = await reportBlock(i.id, i.cause, staffOf(ctx).userId, i.tentative)
+      const next = `${causes[i.cause]} Puis utiliser reprendre_demande_dev pour la tentative ${doc.tentativeDev}.`
+      return result(doc, rejoue, `Demande n° ${doc.id} bloquée. ${next}`, next, i.cause)
+    },
+  },
+  {
+    name: 'reprendre_demande_dev',
+    title: 'Reprendre un développement bloqué',
+    description: 'Rad ou Saïd peuvent remettre en file après un blocage signalé ou une heure sans activité. Vérifier l’arrêt du précédent agent. Il faut prendre à nouveau la demande avec sa nouvelle tentative, sans changer de branche.',
+    module: 'platform',
+    access: 'admin',
+    readOnly: false,
+    input: { type: 'object', required: ['id', 'tentative'], properties: { id: idField, tentative: tentativeField } },
+    run: async (i: { id: number; tentative: number }, ctx) => {
+      if (ctx.agent || ctx.channel === 'cron' || (ctx.channel !== 'admin' && !ctx.confirmed) ||
+        ('oauthScope' in ctx.principal && ctx.principal.oauthScope === 'mcp:dev'))
+        throw new ActionError('forbidden', 'Reprise réservée à la décision explicite d’un propriétaire.')
+      const { doc, rejoue } = await resume(i.id, i.tentative)
+      return {
+        ok: true, ordre: `dev-${doc.id}`, etat: 'en cours', rejoue, demande: metadata(doc),
+        summary: `Demande n° ${doc.id} remise en file, tentative ${doc.tentativeDev}.`,
+        prochaineAction: `Prendre la tentative ${doc.tentativeDev} et réutiliser la branche ${devBranch(doc.id)}.`,
+      }
     },
   },
   {
     name: 'livrer_demande_dev',
     title: 'Livrer une demande de développement',
-    description: 'Un outil qui code signale la pull request ouverte vers preview pour une demande en cours. La revue et la fusion restent à Rad.',
+    description: 'Rattache la seule pull request de la demande prise, dans le dépôt configuré depuis sa branche dédiée vers preview. La fusion reste soumise à revue.',
     module: 'platform',
-    access: 'staff',
+    access: 'admin',
     readOnly: false,
-    input: { type: 'object', required: ['id', 'pr'], properties: { id: { type: 'integer', minimum: 1 }, pr: { type: 'string', pattern: '^https://github\\.com/.+/pull/\\d+$' } } },
-    run: async (i: { id: number; pr: string }) => {
-      const p = await payload()
-      const d = await get(p, i.id)
-      if (!['en-cours', 'a-coder'].includes(d.statut)) throw new ActionError('invalid_input', `Demande n° ${d.id} : statut « ${d.statut} ».`)
-      const next = await set(p, d.id, { statut: 'pr-ouverte', prUrl: i.pr })
-      if (d.issue) await commentIssue(d.issue, `Pull request : ${i.pr}`)
-      return { summary: `Demande n° ${d.id} : pull request ${i.pr} à relire.`, demande: view(next) }
+    input: { type: 'object', required: ['id', 'pr'], properties: { id: idField, pr: { type: 'string', maxLength: 300, pattern: '^https://github\\.com/.+/pull/\\d+$' }, tentative: tentativeField } },
+    run: async (i: { id: number; pr: string; tentative?: number }, ctx) => {
+      const { doc, rejoue } = await deliver(i.id, i.pr, staffOf(ctx).userId, i.tentative)
+      if (!rejoue && doc.issue) await commentIssue(doc.issue, `Pull request : ${i.pr}`)
+      return result(doc, rejoue, `Demande n° ${doc.id} · ${doc.statut} · ${i.pr}`, 'Vérifier la CI et la prévisualisation avant la revue.')
     },
   },
 ]

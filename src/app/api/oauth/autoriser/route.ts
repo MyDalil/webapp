@@ -1,6 +1,7 @@
 import { payload } from '@/platform/http'
 import { checkAuthorize, checkConsent, consentHash, issueCode, staffPrincipal, userStamp, withParams, type UserRecord } from '@/platform/oauth/core'
 import { loadUser, oauthConfig, readParams } from '@/platform/oauth/server'
+import { chosenScope } from '@/platform/oauth/scopes'
 import { guard } from '@/platform/security/rateLimit'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -50,7 +51,10 @@ export async function POST(req: Request) {
   if (params.decision !== 'allow')
     return page(200, 'Accès refusé. Retour vers l’application…', withParams(check.redirectUri, { error: 'access_denied', state: check.state, iss: cfg.issuer }))
   const full = await loadUser(me.userId)
-  if (!full) return page(401, 'Compte introuvable.')
-  const code = issueCode(cfg, { clientId: check.clientId, redirectUri: check.redirectUri, challenge: check.challenge, userId: me.userId, stamp: userStamp(cfg, full) })
+  const current = staffPrincipal(full)
+  if (!full || !current) return page(401, 'Compte indisponible.')
+  const scope = chosenScope(current.role, check.scope, params.profile)
+  if (!scope) return page(403, 'Droits refusés. Relancez la connexion depuis l’application.')
+  const code = issueCode(cfg, { clientId: check.clientId, redirectUri: check.redirectUri, challenge: check.challenge, userId: me.userId, stamp: userStamp(cfg, full), scope })
   return page(200, 'Accès autorisé. Retour vers l’application…', withParams(check.redirectUri, { code, state: check.state, iss: cfg.issuer }))
 }

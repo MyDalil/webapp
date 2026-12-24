@@ -8,7 +8,7 @@ import { MAX_CSV_BYTES, MAX_CSV_LABEL } from '@/platform/ops/csv'
 import { SITE } from '@/platform/mail'
 import { hit } from '@/platform/security/rateLimit'
 import { cleanImage } from '@/platform/storage/images'
-import { confirmRef, confirmUrl, pendingRef, readCallback, readConfirmRef, readPendingRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
+import { confirmRef, confirmUrl, isConnectionOp, pendingRef, readCallback, readConfirmRef, readPendingRef, signCallback, SIGNING_OFF, type CallbackOp, type CallbackRead } from '@/platform/telegram/callback'
 import { closeConfirm, decidedConfirm, holdConfirm, takeConfirm } from '@/platform/confirmations/store'
 import { inputSummary } from '@/platform/confirmations/summary'
 import { MIRROR_LABEL, mirrorToOwner, notifyStaff } from '@/platform/telegram/notify'
@@ -17,12 +17,13 @@ import { bloc, noterUsages, pertinents, valides, type Savoir } from '@/platform/
 import { OUT_OF_REACH, runAgent, type AgentOutcome } from './agent'
 import { transcribe, transcriptionConfigured } from '@/platform/ai/transcribe'
 import { chooseModel, monthSpentMicros, teamAiCall } from '@/platform/ai'
-import { AIDE_EQUIPE, COMMAND_ACTIONS, fitInput, formatOutcome, isPublisher, parseRemote, photoIntent, resolveAction, textInput } from './parse'
+import { AIDE_EQUIPE, COMMAND_ACTIONS, failureText, fitInput, formatOutcome, isPublisher, parseRemote, photoIntent, resolveAction, textInput } from './parse'
 import { corrigeDictee, villeEntendue } from '@/platform/referentiel/voix'
 import { payloadSessions, type SessionStore } from './sessions'
 import { commandeVoix, vocalTest, voteVoix } from './voix'
 import { understand } from './understand'
 import { visitor } from './visitor'
+import { manageConnections } from './connections'
 
 /**
  * Cœur commun de la télécommande DALIL (Telegram, WhatsApp). Canal-agnostique : l’adaptateur fournit le message
@@ -147,6 +148,8 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
     const c = ctx()
     try {
       const result = await deps.runAction(a.name, input, c)
+      const failure = failureText(result)
+      if (failure) return reply(failure)
       if (a.readOnly) return reply(formatOutcome(result))
       const ref = docRef(result) ?? c.actionId
       const link = docRef(result) && isPublisher(principal) ? confirmUrl('p', ref) : null
@@ -159,6 +162,7 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
   const voix = () => ({ sessions: deps.sessions ?? payloadSessions(payload), channel: msg.channel, chatId: msg.chatId, send: reply })
   if (msg.callback) {
     const vote = readCallback(msg.callback)
+    if (vote.ok && isConnectionOp(vote.op)) return manageConnections(msg, deps, ctx(), reply, vote)
     if (vote.ok && vote.op === 'v') return voteVoix(voix(), vote.ref)
     return onClick(payload, msg, principal, user, deps, ctx, reply)
   }
@@ -191,6 +195,7 @@ async function staffInbound(payload: Payload, msg: Inbound, deps: RemoteDeps, ou
   switch (cmd.kind) {
     case 'start':
     case 'aide': return reply(`Salam ${principal.name}.\n${AIDE_EQUIPE}`)
+    case 'acces': return manageConnections(msg, deps, ctx(), reply)
     case 'erreur': return reply(cmd.message)
     case 'voix': return commandeVoix(voix(), cmd.args)
     case 'action': {
@@ -343,7 +348,7 @@ async function turn(payload: Payload, channel: Channel, principal: Extract<Princ
     call: (system, user) => teamAiCall(system, user, 800, { model, timeoutMs: 8000, feature: 'agent' }),
     run: async (name, input) => {
       const r = await deps.runAction(name, input, ctx())
-      seen.push(r)
+      if (!failureText(r)) seen.push(r)
       return r
     },
   }, { savoir: savoir.map((s) => ({ id: s.id, texte: bloc(s) })) })
@@ -469,6 +474,8 @@ export async function csvImport(deps: RemoteDeps, a: ActionDef, input: Record<st
   try {
     for (;;) {
       const r = (await deps.runAction(a.name, depuis ? { ...input, depuis } : input, ctx())) as CsvLot
+      const failure = failureText(r)
+      if (failure) throw new ActionError('failed', failure)
       first ??= r
       last = r
       sum.lots++
@@ -555,6 +562,7 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
   const ctx = (): ActionContext => ({ principal, channel, actionId: deps.newActionId(), lang: 'fr', confirmed: true })
   if ((cb.op === 'p' || cb.op === 't' || cb.op === 'x') && !isPublisher(principal)) return { ok: false, text: 'Réservé aux comptes patron et admin.' }
   if (cb.op === 'v') return { ok: false, text: 'Vote possible dans la conversation du bot seulement.' }
+  if (isConnectionOp(cb.op)) return { ok: false, text: 'Utilisez /acces dans votre discussion privée Telegram.' }
   if (cb.op === 'c') return { ok: false, text: `Correction : /corriger ${cb.ref} votre correction` }
   // Publier : la fiche ne doit pas avoir changé depuis l’émission du bouton.
   const confirmed = cb.op === 'x' ? readConfirmRef(cb.ref) : null
@@ -594,6 +602,11 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
     const stamp = `${principal.name} a confirmé le ${new Date().toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' })}`
     try {
       const result = await deps.runAction(def.name, fitInput(def, { ...held.input, confirmer: true }), ctx())
+      const failure = failureText(result)
+      if (failure) {
+        await closeConfirm(payload, heldId, false, `${stamp} — échec.\n${failure}`).catch(() => null)
+        return { ok: false, text: failure }
+      }
       await closeConfirm(payload, heldId, true, `${stamp} : ${def.title}.\n${formatOutcome(result)}`).catch(() => null)
       // Les autres propriétaires voient la décision : plus de double clic, plus de doute.
       await notifyStaff(`✅ ${stamp} : ${def.title}.`, { exceptUserId: principal.userId }).catch(() => null)
@@ -609,6 +622,8 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
     if (!confirmed || !def) return { ok: false, text: 'Bouton expiré ou action indisponible.' }
     try {
       const result = await deps.runAction(def.name, fitInput(def, confirmed.input), ctx())
+      const failure = failureText(result)
+      if (failure) return { ok: false, text: failure }
       const follow = reportFollowUp(result)
       return done({ ok: true, text: `Fait : ${def.title} (${cb.ref}).\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
     } catch (e) {
@@ -619,6 +634,8 @@ export async function applySigned(payload: Payload, cb: Extract<CallbackRead, { 
   if (!a) return { ok: false, text: `Action « ${cb.op === 'p' ? 'publier' : 'rejeter'} » indisponible pour votre compte.` }
   try {
     const result = await deps.runAction(a.name, fitInput(a, { ...refInput(cb.ref), ...(cb.op === 'r' ? { motif: `Rejeté depuis ${LABEL[channel] ?? channel} par ${principal.name}` } : {}) }), ctx())
+    const failure = failureText(result)
+    if (failure) return { ok: false, text: failure }
     const follow = cb.op === 'p' ? reportFollowUp(result) : null
     return done({ ok: true, text: `${cb.op === 'p' ? 'Publié' : 'Rejeté'} (${cb.ref}).\n${formatOutcome(result)}`, followUps: follow ? [follow] : [] })
   } catch (e) {
