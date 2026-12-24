@@ -51,7 +51,7 @@ export function AppointmentList({ items, side, onChange }: { items: A[]; side: '
                 <>
                   <Link href={`/praticiens/${a.practitioner.slug}`}>{a.practitioner.name}</Link>
                   <span>{a.mode === 'visio' ? (a.videoUrl ? <a href={a.videoUrl}>{tx('Rejoindre la consultation')}</a> : tx('Lien envoyé avant la consultation')) : [a.practitioner.address, a.practitioner.city].filter(Boolean).join(', ')}</span>
-                  {(a.practitioner.fee || a.practitioner.payment) && <small>{[a.practitioner.fee, a.practitioner.payment].filter(Boolean).join(' · ')}{' '}{tx('— à régler au praticien')}</small>}
+                  {a.practitioner.payment && <small>{a.practitioner.payment}{' '}{tx('— à régler au praticien')}</small>}
                 </>
               ) : (
                 <>

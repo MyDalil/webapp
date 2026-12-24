@@ -64,7 +64,7 @@ const social = (v: string, base: string) => (/^https?:\/\//.test(v) ? v : `${bas
 const meters = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`)
 
 /**
- * Fiche lieu — modèle unique du 10 déc. 2026, étendu à toutes les catégories (Rad, 23 déc.) : carte ou vraie photo en haut,
+ * Fiche lieu — modèle unique du 10 déc. 2026, étendu à toutes les catégories (Rad, 23 et 24 déc.) : carte en haut partout, photos juste dessous,
  * identité posée dessus, action propre à la catégorie (`contact.ts`), « En bref », « Infos pratiques », même métier à proximité,
  * provenance discrète en bas. Une photo d’illustration ne passe plus pour une photo du lieu : la carte prend sa place.
  */
@@ -160,13 +160,13 @@ async function PlacePage({ params }: Props) {
         )}
       </nav>
 
-      {gallery.length > 0 ? (
-        <div className="dd-hero">
-          <PhotoGallery photos={gallery} title={p.name} />
-        </div>
-      ) : pos ? (
+      {pos ? (
         <div className="dd-map">
           <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} itineraire={directions} />
+        </div>
+      ) : gallery.length > 0 ? (
+        <div className="dd-hero">
+          <PhotoGallery photos={gallery} title={p.name} />
         </div>
       ) : null}
 
@@ -248,6 +248,12 @@ async function PlacePage({ params }: Props) {
         </div>
 
         <div className="dd-rest">
+          {pos && gallery.length > 0 && (
+            <section className="dd-card dd-photos">
+              <h2>{tx('Photos')}</h2>
+              <PhotoGallery photos={gallery} title={p.name} />
+            </section>
+          )}
           <FicheFacts
             title={tx('En bref')}
             facts={[...facts, ...(p.languages?.length ? [{ label: 'Langues', value: p.languages.map(languageLabel).join(', ') }] : [])]}
@@ -280,11 +286,6 @@ async function PlacePage({ params }: Props) {
                 </FicheInfo>
               )}
             </dl>
-            {pos && gallery.length > 0 && (
-              <div className="dd-minimap">
-                <PlaceMap places={[{ slug: p.slug ?? slug, name: p.name, category: p.category, city: p.city, pos, exact }]} itineraire={directions} />
-              </div>
-            )}
             <Link className="dd-all" href={`/proposer?fiche=${p.slug ?? slug}`} prefetch={false}>
               {tx('Vous connaissez ce lieu ? Complétez la fiche')} <span aria-hidden="true">›</span>
             </Link>

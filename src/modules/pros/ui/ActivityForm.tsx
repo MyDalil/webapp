@@ -5,6 +5,7 @@ import { useLang, useLangRouter } from '@/platform/ui/lang'
 import { CATEGORY_T, SECTOR_T, tr } from '@/platform/i18n'
 import { EXISTING_FLOW, PLACE_SECTORS, type ActivityKind } from './parcours'
 import { t } from './t'
+import { Icon, iconTone } from '@/platform/ui/Icon'
 
 type Fields = { wilaya: string; sector: string; category: string; name: string; city: string; address: string; phone: string; intro: string }
 const KEY = 'dalil-inscrire'
@@ -15,6 +16,8 @@ const KINDS: { k: ActivityKind; label: string; lead: string }[] = [
   { k: 'services', label: 'Services à domicile', lead: 'Ménage, bricolage, garde d’enfants, cours, coaching…' },
   { k: 'etablissement', label: 'Autre établissement', lead: 'Restaurant, commerce, école, hôtel, agence…' },
 ]
+
+const KIND_ICON: Record<ActivityKind, string> = { sante: 'stethoscope', services: 'home', etablissement: 'building' }
 
 /**
  * « Inscrire mon activité » : un seul formulaire. Santé et services → parcours existants de l’espace pro ;
@@ -76,12 +79,17 @@ export function ActivityForm({ wilayas, loggedIn, prefill }: { wilayas: { code: 
 
   if (kind !== 'etablissement')
     return (
-      <div className="auth-choice">
+      <div className="sr-list choice-list">
         {KINDS.map(({ k, label, lead }) => (
-          <button key={k} type="button" className="auth-card" onClick={() => choose(k)}>
-            <span className="auth-card-kicker">{t('Je suis', lang)}</span>
-            <b>{t(label, lang)}</b>
-            <span>{t(lead, lang)}</span>
+          <button key={k} type="button" className="rl" onClick={() => choose(k)}>
+            <span className="rl-icon" style={{ ['--ic' as string]: iconTone(KIND_ICON[k]) }} aria-hidden="true">
+              <Icon name={KIND_ICON[k]} />
+            </span>
+            <span className="rl-main">
+              <b>{t(label, lang)}</b>
+              <small>{t(lead, lang)}</small>
+            </span>
+            <i aria-hidden="true">›</i>
           </button>
         ))}
       </div>

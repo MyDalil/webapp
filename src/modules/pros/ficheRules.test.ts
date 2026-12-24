@@ -4,10 +4,10 @@ import { completion, imageSize, isLeadState, photoQuotaFor, sectionDone, todosOf
 describe('espace pro : à ne pas oublier', () => {
   it('calcule les points depuis les vrais champs, ce qui reste d’abord', () => {
     const t = todosOf('sante', { bio: 'x', weekly: [{}], minNoticeHours: 2, horizonDays: 60, cancelNoticeHours: 24 })
-    expect(t).toHaveLength(17)
+    expect(t).toHaveLength(16)
     expect(t[0].done).toBe(false)
     expect(t.filter((x) => x.done).map((x) => x.key).sort()).toEqual(['delais', 'horaires', 'pres'])
-    expect(completion(t)).toBe(18)
+    expect(completion(t)).toBe(19)
     expect(sectionDone(t, 'horaires')).toBe(true)
     expect(sectionDone(t, 'cab')).toBe(false)
   })

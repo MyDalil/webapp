@@ -44,7 +44,6 @@ async function Accompagnement() {
                   <b>{tx(p.demarche)}</b>
                   <small>{summary(p.summary)}</small>
                 </span>
-                <span className="ac-row-price">{tx(p.price.main)}</span>
                 <span className="sr-chev" aria-hidden="true">›</span>
               </Link>
             </li>

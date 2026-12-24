@@ -1,5 +1,8 @@
 # Annonces — décisions
 
+## 24 déc. 2026 — Présentation (demande de Rad)
+Annonces en lignes, un seul bouton « Déposer une annonce », le type se choisit par les pastilles seulement. Le prix reste : il fait partie de l’objet. Sans photo, la fiche montre la carte de la ville. Règles : `docs/regles-ui-ux.md`.
+
 ## 23 déc. 2026 — Mise en règle (demande de Rad)
 - Objets interdits à la vente en ligne refusés au dépôt (mots francs seulement) et signalés à l’équipe.
 - Déclaration exigée : offre d’emploi (poste signalé à l’ANEM), location de vacances (commune), professionnel de l’immobilier (agrément et numéro, lus par l’équipe).

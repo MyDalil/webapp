@@ -7,7 +7,7 @@ import { payload as getPayload } from '@/platform/http'
 import { localize } from '@/platform/i18n/content'
 import { SITE, TEAM, esc, layout, send } from '@/platform/mail'
 import { WILAYAS } from '@/platform/referentiel/catalog'
-import { commune as communeOf, communeName } from '@/platform/referentiel/communes'
+import { centreOf, commune as communeOf, communeName } from '@/platform/referentiel/communes'
 import { cleanImage } from '@/platform/storage/images'
 import { savePublicPhoto } from '@/platform/storage/upload'
 import { classifiedExpired, classifiedExpiring, classifiedMessage, classifiedSubmitted, type ClassifiedMail } from './emails'
@@ -106,6 +106,7 @@ export async function classifiedCounts() {
 }
 
 export type ClassifiedView = ClassifiedCard & {
+  centre: [number, number] | null
   description: string
   facts: [string, string][]
   gallery: { thumb: string; cover: string; alt: string }[]
@@ -163,6 +164,7 @@ export async function getClassified(slug: string, lang?: 'fr' | 'en' | 'ar'): Pr
   const author = typeof c.author === 'object' ? c.author : null
   return {
     ...toCard(c),
+    centre: centreOf(c.commune, c.wilaya),
     description: c.description,
     facts: facts(c),
     gallery: (c.photos ?? []).filter((m): m is Media => typeof m === 'object').map((m) => ({ thumb: photoUrl(m) ?? '', cover: photoUrl(m, 'cover') ?? '', alt: m.alt ?? c.title })),

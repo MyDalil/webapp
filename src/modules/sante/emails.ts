@@ -17,7 +17,7 @@ const where = (r: Rdv) =>
 /** Consignes du cabinet pour le motif choisi (ajout du 11 déc. 2026). */
 const brief = (r: Rdv) => (r.consignes?.length ? `<p><b>Consignes du cabinet</b><br>${r.consignes.map((c) => esc(c)).join('<br>')}</p>` : '')
 const pay = (r: Rdv) =>
-  r.fee || r.payment ? `<p>Tarif : ${esc(r.fee ?? 'indiqué par le praticien')}${r.payment ? ` · Paiement : ${esc(r.payment)}` : ''}. Vous réglez directement le praticien ; DALIL n’encaisse rien.${r.paymentLink ? ` <a href="${esc(r.paymentLink)}">Lien de paiement du praticien</a>.` : ''}</p>` : ''
+  r.payment ? `<p>Paiement : ${esc(r.payment)}. Vous réglez directement le praticien ; DALIL n’encaisse rien.${r.paymentLink ? ` <a href="${esc(r.paymentLink)}">Lien de paiement du praticien</a>.` : ''}</p>` : ''
 
 export const bookingConfirmed = (p: Mail, r: Rdv) =>
   send(

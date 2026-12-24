@@ -18,7 +18,6 @@ const wd = (d: string) => fmt({ weekday: 'short' }).format(new Date(`${d}T12:00:
 const dm = (d: string) => fmt({ day: 'numeric', month: 'short' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '')
 const hour = (iso: string) => fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 const longDate = (iso: string) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso))
-const money = (n: number) => `${new Intl.NumberFormat('fr-FR').format(Math.round(n))} DA`
 const today = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10)
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 const DAYS = 14
@@ -60,7 +59,6 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
   }, [])
   useEffect(() => setStart(null), [activity, hours, date])
 
-  const estimate = useMemo(() => (offer?.price ? (offer.pricing === 'flat' ? offer.price : offer.price * hours) : null), [offer, hours])
   const starts = days?.find((d) => d.date === date)?.starts ?? []
   const needGender = clientele !== 'all' && me && !me.gender
   const wrongGender = clientele !== 'all' && me?.gender && me.gender !== (clientele === 'women' ? 'femme' : 'homme')
@@ -88,7 +86,7 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
   if (!offers.length) return null
   return (
     <form className="booking-card request-form" onSubmit={submit}>
-      <h3>{tx('Demander une mission')}</h3>
+      <h2>{tx('Demander une mission')}</h2>
 
       <fieldset className="req-step">
         <legend>{tx('Prestation')}</legend>
@@ -96,7 +94,6 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
           {offers.map((o) => (
             <button key={o.activity} type="button" role="radio" aria-checked={activity === o.activity} className="req-offer" onClick={() => setActivity(o.activity)}>
               <span>{tx(o.label)}</span>
-              <b>{o.priceLabel}</b>
             </button>
           ))}
         </div>
@@ -116,13 +113,7 @@ export function RequestForm({ slug, name, offers, communes, clientele, initialAc
           </div>
         </fieldset>
       )}
-      {estimate !== null && (
-        <p className="req-estimate">
-          {tx('Estimation :')}{' '}<b>{money(estimate)}</b>
-          {offer?.pricing === 'hour' ? ` (${money(offer.price ?? 0)}/h × ${hours} h)` : tx(' (forfait)')}
-          <small>{tx('À régler directement au prestataire. Prix final confirmé ensemble dans la messagerie.')}</small>
-        </p>
-      )}
+      <p className="booking-note">{tx('Le prix se décide avec le prestataire, avant la mission. DALIL n’encaisse rien.')}</p>
 
       <fieldset className="req-step">
         <legend>{tx('Quand ?')}</legend>

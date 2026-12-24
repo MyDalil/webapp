@@ -1,4 +1,5 @@
-import { priceText } from '@/platform/shell/dashboard/textCore'
+import { MoreFilters } from '@/platform/ui/MoreFilters'
+import { Line } from '@/platform/ui/Line'
 import { serverTx } from '@/platform/i18n/site'
 import { langPath, type Lang } from '@/platform/i18n'
 import { PHOTOS, type PhotoKey } from '@/platform/referentiel/photos'
@@ -10,7 +11,7 @@ import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
 import { PlacePanel } from '@/modules/annuaire/ui'
 import { communeName, communesOf } from '@/platform/referentiel/communes'
-import { languageLabel, LANGUAGES } from '@/platform/referentiel/languages'
+import { LANGUAGES } from '@/platform/referentiel/languages'
 import { IconLabel, iconFor } from '@/platform/ui/Icon'
 import { lazyBg } from '@/platform/ui/lazyBg'
 
@@ -33,52 +34,38 @@ export type BrowseQuery = { categorie?: string; activite?: string; wilaya?: stri
 const WILAYA_LIST = [...WILAYAS].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const stars = (r: number) => `★ ${r.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
 
+/** Prestataire : même ligne que les autres listes. Aucun prix affiché (24 déc. 2026, décision de Rad). */
 function Card({ p, activity }: { p: ProviderCard; activity?: string }) {
   const tx = serverTx()
   const offers = [...p.offers].sort((a, b) => Number(b.activity === activity) - Number(a.activity === activity)).slice(0, 3)
   const href = `/prestataires/${p.slug}${activity ? `?activite=${activity}` : ''}`
+  const checked = p.checks.identity && p.checks.legal
   return (
-    <li className="praticien-card provider-card">
-      <div className="praticien-photo" {...lazyBg(p.photo)} aria-hidden="true">
-        {!p.photo && p.name.charAt(0)}
-      </div>
-      <div className="praticien-body">
-        <Link href={href}>
-          <h2>{p.name}</h2>
-        </Link>
-        <p className="provider-rating">
-          {p.rating && !p.demo ? (
-            <>
-              <b>{stars(p.rating)}</b> · {tx(p.reviews > 1 ? '{n} avis vérifiés' : '{n} avis vérifié', { n: p.reviews })}
-            </>
-          ) : (
-            tx('Nouveau sur DALIL')
-          )}
-          {p.missionsDone && !p.demo ? ` · ${tx(p.missionsDone > 1 ? '{n} missions' : '{n} mission', { n: p.missionsDone })}` : ''}
-        </p>
-        <ul className="provider-offers">
-          {offers.map((o) => (
-            <li key={o.activity}>
-              <span>{tx(o.label)}</span>
-              <b>{priceText(o.priceLabel, tx)}</b>
-            </li>
-          ))}
-        </ul>
-        <div className="praticien-tags">
-          {p.demo && <span className="chip chip-example">{tx('Exemple')}</span>}
-          {p.checks.identity && p.checks.legal && <span className="chip">{tx('Identité et statut vérifiés')}</span>}
-          {p.checks.background && <span className="chip">{tx('Casier vérifié')}</span>}
-          {p.clientele === 'women' && <span className="chip chip-plain">{tx('Réservé aux clientes')}</span>}
-          {p.clientele === 'men' && <span className="chip chip-plain">{tx('Réservé aux clients')}</span>}
-          {!!p.languages.length && <span className="chip chip-plain">{p.languages.map((l) => tx(languageLabel(l))).join(' · ')}</span>}
-        </div>
-      </div>
-      <div className="praticien-next">
-        <small>{p.baseCommune ?? WILAYAS.find((w) => String(w.code) === p.wilaya)?.name}</small>
-        <Link className="button primary" href={href}>
+    <li>
+      <Line
+        href={href}
+        icon={iconFor(offers[0]?.label ?? '', iconFor(categoryLabel(p.categories[0] ?? ''), 'briefcase'))}
+        photo={p.photo}
+        title={p.name}
+        tag={p.demo && !p.name.startsWith('Exemple') ? tx('Exemple') : null}
+        type={
+          <>
+            {tx(categoryLabel(p.categories[0] ?? ''))} · <bdi>{p.baseCommune ?? WILAYAS.find((w) => String(w.code) === p.wilaya)?.name}</bdi>
+            {p.rating && !p.demo ? ` · ${stars(p.rating)} (${p.reviews})` : ''}
+            {checked && (
+              <>
+                {' · '}
+                <b>{tx('Identité et statut vérifiés')}</b>
+              </>
+            )}
+          </>
+        }
+        detail={[offers.map((o) => tx(o.label)).join(', '), p.checks.background && tx('Casier vérifié'), p.clientele === 'women' && tx('Réservé aux clientes'), p.clientele === 'men' && tx('Réservé aux clients')].filter(Boolean).join(' · ')}
+      >
+        <Link className="is-primary" href={href}>
           {tx('Demander')}
         </Link>
-      </div>
+      </Line>
     </li>
   )
 }
@@ -87,8 +74,11 @@ function Card({ p, activity }: { p: ProviderCard; activity?: string }) {
 export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixedCategory?: string; lang?: Lang }) {
   const tx = serverTx()
   const cat = fixedCategory ?? q.categorie
-  const [results, counts] = await Promise.all([searchProviders({ category: cat, activity: q.activite, wilaya: q.wilaya, commune: q.commune, gender: q.genre, language: q.langue }), categoryCounts()])
+  const [found, counts] = await Promise.all([searchProviders({ category: cat, activity: q.activite, wilaya: q.wilaya, commune: q.commune, gender: q.genre, language: q.langue }), categoryCounts()])
   const current = CATEGORIES.find((c) => c.value === cat)
+  // Vrais prestataires d’abord ; une fiche d’exemple ne se montre que dans sa catégorie, sous son propre titre, et ne se compte jamais.
+  const results = found.filter((r) => !r.demo)
+  const examples = cat && !results.length ? found.filter((r) => r.demo) : []
   // Sans prestataire inscrit : les professionnels de l’annuaire du même métier, quand il y en a (jamais de page vide ni de faux prestataire).
   const fallback: Record<string, { sector: string; category?: string }> = {
     bricolage: { sector: 'maison-travaux' },
@@ -106,11 +96,11 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
     'montage-meubles': ['menuis', 'meuble'],
   }
   const nearby: PlaceCard[] = []
-  if (!results.some((r) => !r.demo) && cat && fallback[cat]) {
+  if (!results.length && cat && fallback[cat]) {
     if (!q.activite) nearby.push(...(await searchPlaces({ ...fallback[cat], wilaya: q.wilaya }, 12)).places)
     else if (stems[q.activite]) {
-      const found = await Promise.all(stems[q.activite].map((stem) => searchPlaces({ ...fallback[cat], wilaya: q.wilaya, q: stem }, 12)))
-      for (const pl of found.flatMap((f) => f.places)) if (!nearby.some((x) => x.slug === pl.slug)) nearby.push(pl)
+      const parMetier = await Promise.all(stems[q.activite].map((stem) => searchPlaces({ ...fallback[cat], wilaya: q.wilaya, q: stem }, 12)))
+      for (const pl of parMetier.flatMap((f) => f.places)) if (!nearby.some((x) => x.slug === pl.slug)) nearby.push(pl)
     }
     nearby.splice(12)
   }
@@ -138,19 +128,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
                 </select>
               </label>
             )}
-            {current && (
-              <label>
-                <span>{tx('Activité')}</span>
-                <select name="activite" defaultValue={q.activite ?? ''}>
-                  <option value="">{tx('Toutes')}</option>
-                  {current.activities.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {tx(l)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {q.activite && <input type="hidden" name="activite" value={q.activite} />}
             <label>
               <span>{tx('Wilaya')}</span>
               <select name="wilaya" defaultValue={q.wilaya ?? ''}>
@@ -162,6 +140,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
                 ))}
               </select>
             </label>
+            <MoreFilters active={[q.commune, q.genre, q.langue].filter(Boolean).length}>
             {!!communes.length && (
               <label>
                 <span>{tx('Commune')}</span>
@@ -194,6 +173,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
                 ))}
               </select>
             </label>
+            </MoreFilters>
             <button className="button primary">{tx('Rechercher')}</button>
           </form>
         </div>
@@ -208,7 +188,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
                   {SERVICE_PHOTO[c.value] && <i className="service-tile-img" {...lazyBg(PHOTOS[SERVICE_PHOTO[c.value]!].src)} aria-hidden="true" />}
                   <b>{tx(c.label)}</b>
                   <span>{c.activities.slice(0, 3).map(([, l]) => tx(l)).join(' · ')}</span>
-                  <small>{counts[c.value] ? tx(counts[c.value] > 1 ? '{n} prestataires' : '{n} prestataire', { n: counts[c.value] }) : tx('Voir un exemple')}</small>
+                  {!!counts[c.value] && <small>{tx(counts[c.value] > 1 ? '{n} prestataires' : '{n} prestataire', { n: counts[c.value] })}</small>}
                 </Link>
               </li>
             ))}
@@ -220,7 +200,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
         <section className="container">
           <div className="activity-chips">
             {current.activities.map(([v, l]) => (
-              <Link key={v} className={`chip ${q.activite === v ? '' : 'chip-plain'}`} href={`/services/${current.value}?activite=${v}${q.wilaya ? `&wilaya=${q.wilaya}` : ''}`}>
+              <Link key={v} className={`chip ${q.activite === v ? '' : 'chip-plain'}`} aria-current={q.activite === v || undefined} href={`/services/${current.value}?activite=${v}${q.wilaya ? `&wilaya=${q.wilaya}` : ''}`}>
                 <IconLabel label={tx(l)} icon={iconFor(l)} />
               </Link>
             ))}
@@ -229,27 +209,39 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
       )}
 
       <section className="section container">
+        {(results.length > 0 || nearby.length > 0) && (
         <p className="praticiens-count">
           {!results.length && nearby.length ? tx(nearby.length > 1 ? '{n} professionnels de l’annuaire' : '{n} professionnel de l’annuaire', { n: nearby.length }) : tx(results.length > 1 ? '{n} prestataires' : '{n} prestataire', { n: results.length })}
           {cat ? ` · ${categoryLabel(cat)}` : ''}
           {activityName ? ` · ${activityName}` : ''}
           {q.commune ? ` · ${communeName(q.commune)}` : q.wilaya ? ` · ${WILAYAS.find((w) => String(w.code) === q.wilaya)?.name}` : ''}
         </p>
+        )}
         <SponsoredList lang={lang} collection="providers" wilaya={q.wilaya} where={cat ? { categories: { in: [cat] } } : undefined} />
         {results.length ? (
-          <ul className="praticien-list">
+          <ul className="sr-list">
             {results.map((p) => (
               <Card key={p.slug} p={p} activity={q.activite} />
             ))}
           </ul>
         ) : null}
-        {(!results.some((r) => !r.demo) || nearby.length > 0) && (
-          <div className="praticiens-empty">
-            <h2>{nearby.length ? tx('Professionnels de l’annuaire') : tx('Soyez le premier prestataire de cette catégorie.')}</h2>
-            <p>{nearby.length ? tx('Consultez les coordonnées disponibles sur chaque fiche. Ces adresses ne prennent pas de demandes en ligne.') : tx('Votre fiche, vos prestations et vos disponibilités, visibles dans toute votre wilaya. L’inscription est gratuite.')}</p>
+        {examples.length > 0 && (
+          <div className="list-block">
+            <h2 className="list-title">{tx('Exemples de fiches')}</h2>
+            <ul className="sr-list">
+              {examples.map((p) => (
+                <Card key={p.slug} p={p} activity={q.activite} />
+              ))}
+            </ul>
+          </div>
+        )}
+        {(!results.length || nearby.length > 0) && (
+          <div className="list-block">
+            <h2 className="list-title">{nearby.length ? tx('Professionnels de l’annuaire') : cat ? tx('Soyez le premier prestataire de cette catégorie.') : tx('Proposez vos services.')}</h2>
+            <p className="list-note">{nearby.length ? tx('Consultez les coordonnées disponibles sur chaque fiche. Ces adresses ne prennent pas de demandes en ligne.') : tx('Votre fiche, vos prestations et vos disponibilités, visibles dans toute votre wilaya. L’inscription est gratuite.')}</p>
             {!!nearby.length && <PlacePanel places={nearby} />}
-            <Link className="button primary" href="/espace-pro?espace=services">
-              {tx('Créer ma fiche de prestataire')}
+            <Link className="list-link" href="/espace-pro?espace=services">
+              {tx('Créer ma fiche de prestataire')} ›
             </Link>
           </div>
         )}

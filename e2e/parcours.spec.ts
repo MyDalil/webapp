@@ -221,24 +221,24 @@ test.describe('Aucune catégorie vide', () => {
     test(`annonces ${c} : au moins une annonce`, async ({ page }) => {
       await page.goto(`/annonces/${c}`)
       // Une annonce (exemple hors production, réelle sinon) ou l’invitation à publier : jamais de page vide.
-      await expect(page.locator('.classified-card, .praticiens-empty').first()).toBeVisible()
+      await expect(page.locator('.sr-list .rl, .list-note').first()).toBeVisible()
     })
   }
 
   test('services : chaque catégorie montre au moins un prestataire', async ({ page }) => {
     await page.goto('/services/menage')
     // Un prestataire (exemple hors production, réel sinon) ou, à défaut, l’état d’attente : jamais de page vide.
-    await expect(page.locator('.provider-card, .praticiens-empty').first()).toBeVisible()
+    await expect(page.locator('.sr-list .rl, .list-block').first()).toBeVisible()
   })
 
-  // Garde-fou (5 déc. 2026) : la liste santé garde la carte complète validée par Rad (photo, pastilles, prochaine
-  // disponibilité, « Prendre rendez-vous »). Une refonte non demandée l’avait réduite le 4 déc.
-  test('praticiens : carte complète avec prochaine disponibilité et « Prendre rendez-vous »', async ({ page }) => {
+  // Garde-fou (24 déc. 2026, demande de Rad : « corrige ces cases disproportionnées ») : le praticien est une ligne comme les
+  // autres et garde l’essentiel de la carte du 5 déc. (photo ou pictogramme, spécialité, prochain créneau, « Prendre rendez-vous »).
+  test('praticiens : ligne complète avec prochaine disponibilité et « Prendre rendez-vous »', async ({ page }) => {
     await page.goto('/praticiens')
-    const card = page.locator('.praticien-card', { hasText: 'Docteur Démo' }).first()
+    const card = page.locator('.rl', { hasText: 'Docteur Démo' }).first()
     await expect(card).toBeVisible()
-    await expect(card.locator('.praticien-photo')).toBeVisible()
-    await expect(card.locator('.praticien-next')).toContainText(/Prochaine disponibilité|Pas de disponibilité/)
+    await expect(card.locator('.rl-icon')).toBeVisible()
+    await expect(card).toContainText(/Prochain créneau|Pas de disponibilité/)
     await expect(card.getByRole('link', { name: 'Prendre rendez-vous' })).toBeVisible()
   })
 
@@ -248,7 +248,7 @@ test.describe('Aucune catégorie vide', () => {
     const map = await page.locator('.dd-map').boundingBox()
     const id = await page.locator('.dd-id').boundingBox()
     expect(id!.y).toBeLessThan(map!.y + map!.height)
-    await expect(page.locator('.dd-facts li')).toHaveCount(5)
+    await expect(page.locator('.dd-facts li')).toHaveCount(3)
     await expect(page.locator('.dd-info')).toContainText('08h30 – 17h30')
     await expect(page.getByText('Étape 1 sur 3')).toBeVisible()
     await page.getByRole('button', { name: 'Consultation de suivi' }).click()
@@ -258,7 +258,7 @@ test.describe('Aucune catégorie vide', () => {
 
   test('praticiens : sans résultat, des établissements de santé réels', async ({ page }) => {
     await page.goto('/praticiens?specialite=orthophonie&wilaya=16')
-    await expect(page.locator('.praticien-card, .rl').first()).toBeVisible()
+    await expect(page.locator('.rl').first()).toBeVisible()
   })
 })
 

@@ -391,4 +391,3 @@ html[data-theme="dark"] .rl-actions .is-primary { color: #05140d; }
   .sr-actions::-webkit-scrollbar { display: none; }
   .sr-actions > .sr-pill { flex: 0 0 auto; }
 }
-.praticiens-empty .sr-list { margin-block: 20px; text-align: start; }

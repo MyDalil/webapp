@@ -31,7 +31,6 @@ const RULES: Record<Kind, Rule[]> = {
     ['cab', L('Nom du cabinet ou de la clinique'), L('Cabinet'), 'cab', (d) => has(d.cabinetName)],
     ['addr', L('Adresse'), L('Cabinet'), 'cab', (d) => has(d.address)],
     ['tel', L('Téléphone du cabinet'), L('Cabinet'), 'cab', (d) => has(d.phone)],
-    ['tarif', L('Tarif'), L('Consultations'), 'consult', (d) => has(d.fee)],
     ['pay', L('Paiement'), L('Consultations'), 'consult', (d) => has(d.payment)],
     ['motifs', L('Motifs de consultation'), L('Motifs de consultation'), 'motifs', (d) => has(d.motifs)],
     ['consignes', L('Consignes'), L('Consignes'), 'consignes', (d) => has(d.consignes)],

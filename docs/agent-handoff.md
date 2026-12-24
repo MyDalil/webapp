@@ -167,6 +167,11 @@
 # Reprise — 9 décembre 2026 (langue en drapeau dans l’en-tête)
 
 
+## 24 déc. 2026 — Règles strictes de présentation
+- Branche `bot/voix` vers `preview`. Règles : `docs/regles-ui-ux.md`. Contrôle : `e2e/presentation.spec.ts` (29 pages, ordinateur et téléphone).
+- Fait : lignes uniques (`Line`), carte en haut de toutes les fiches, aucun prix hors annonces, filtres repliés au téléphone, un seul bouton par action, contrastes et tailles aux normes.
+- Suite : accord de Rad avant `main`. Aucune migration.
+
 ## 23 déc. 2026 (nuit) — mise en règle, sur preview
 - Branche `bot/voix`. Règles : `platform/referentiel/conformite.ts`. Migration `20261223_230000_conformite` (4 colonnes ajoutées, 3 pages légales).
 - Vérifié en local : `pnpm check`, tests unitaires, build, `e2e/conformite.spec.ts` et parcours voisins (31 réussis). Le site complet tourne hors Vercel (`next start` + Postgres seul, environ 1 Go de mémoire).

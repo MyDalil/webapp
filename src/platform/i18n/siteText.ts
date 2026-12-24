@@ -5,6 +5,7 @@
  */
 export type SiteDict = Record<string, readonly [string, string]>
 export const SITE_CLIENT: SiteDict = {
+  "Le prix se décide avec le prestataire, avant la mission. DALIL n’encaisse rien.": ["The price is agreed with the provider before the job. DALIL collects nothing.", "يتم الاتفاق على السعر مع مقدم الخدمة قبل المهمة. دليل لا يقبض أي مبلغ."],
   "Transaction": ["Transaction", "المعاملة"],
   "J’accepte que mes données soient hébergées hors d’Algérie, en Allemagne.": ["I agree to my data being hosted outside Algeria, in Germany.", "أوافق على استضافة معطياتي خارج الجزائر، في ألمانيا."],
   "pour ce rendez-vous, et hébergés en Allemagne (": ["for this appointment, and hosted in Germany (", "من أجل هذا الموعد، وأن تستضاف في ألمانيا ("],
@@ -977,6 +978,11 @@ export const SITE_CLIENT: SiteDict = {
   "Annonce": ["Listing", "إعلان"],
 }
 export const SITE_SERVER: SiteDict = {
+  "Proposez vos services.": ["Offer your services.", "اعرض خدماتك."],
+  "Exemples de fiches": ["Sample listings", "أمثلة على البطاقات"],
+  "Médecins et cabinets": ["Doctors and practices", "أطباء وعيادات"],
+  "Prochain créneau : {date}": ["Next slot: {date}", "أقرب موعد: {date}"],
+  "Rendez-vous en ligne": ["Online booking", "حجز المواعيد عبر الإنترنت"],
   "DALIL est une plateforme indépendante d’information, d’orientation et de mise en relation. Elle n’est ni une administration, ni un organe de presse, ni un cabinet juridique, médical, fiscal ou financier. Elle ne délivre aucun document officiel : une démarche se fait toujours auprès de l’administration.": ["DALIL is an independent platform for information, guidance and introductions. It is neither a public administration, nor a news outlet, nor a legal, medical, tax or financial practice. It issues no official document: a procedure is always completed with the administration.", "دليل منصة مستقلة للإعلام والتوجيه والربط بين الأشخاص. ليست إدارة عمومية ولا جهازا صحفيا ولا مكتبا قانونيا أو طبيا أو ضريبيا أو ماليا. لا تصدر أي وثيقة رسمية: كل إجراء يتم لدى الإدارة المعنية."],
   "Santé et professions réglementées": ["Health and regulated professions", "الصحة والمهن المنظمة"],
   "DALIL publie des coordonnées et un agenda. Elle ne donne ni diagnostic, ni conseil médical ou juridique. Un praticien apparaît dans la prise de rendez-vous après le contrôle de son identité et de son droit d’exercer. Aucun professionnel de santé, avocat ou notaire ne peut payer pour être mieux placé.": ["DALIL publishes contact details and a calendar. It gives no diagnosis and no medical or legal advice. A practitioner appears in online booking once their identity and right to practise have been checked. No health professional, lawyer or notary can pay for a better position.", "ينشر دليل معلومات الاتصال وجدول المواعيد، ولا يقدم تشخيصا ولا استشارة طبية أو قانونية. يظهر الممارس في حجز المواعيد بعد التحقق من هويته ومن حقه في الممارسة. لا يمكن لأي مهني صحة أو محام أو موثق أن يدفع مقابل ترتيب أفضل."],
@@ -2052,7 +2058,7 @@ export const SITE_SERVER: SiteDict = {
   "Cette page n’existe pas ou a été déplacée.": ["This page does not exist or has moved.", "هذه الصفحة غير موجودة أو تم نقلها."],
   "Revenez à l’accueil ou demandez à DALIL ce que vous cherchez.": ["Go back to the home page or ask DALIL what you are looking for.", "عُد إلى الصفحة الرئيسية أو اسأل دليل عمّا تبحث عنه."],
   "Praticiens": ["Practitioners", "الممارسون"],
-  "Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.": ["Example: this practitioner does not exist. Try the whole process — booking, confirmation email, adding to your calendar, video — without commitment. No consultation will take place; the appointment is deleted after the planned time.", "مثال: هذا الممارس غير موجود. جرّب المسار كاملًا — الحجز، بريد التأكيد، الإضافة إلى الأجندة، الفيديو — دون التزام. لن تتم أي استشارة، ويُحذف الموعد بعد وقته."],
+  "Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.": ["Example: this practitioner does not exist. Try the whole process — booking, confirmation email, adding to your calendar — without commitment. No consultation will take place; the appointment is deleted after the planned time.", "مثال: هذا الممارس غير موجود. جرّب المسار كاملًا — الحجز، بريد التأكيد، الإضافة إلى الأجندة — دون التزام. لن تتم أي استشارة، ويُحذف الموعد بعد وقته."],
   "Pratique complémentaire : elle ne remplace pas un avis médical. DALIL vérifie l’identité et les diplômes déclarés, pas l’efficacité d’une méthode.": ["Complementary practice: it does not replace medical advice. DALIL checks identity and declared degrees, not whether a method works.", "ممارسة تكميلية: لا تعوّض الرأي الطبي. يتحقق دليل من الهوية والشهادات المصرح بها، لا من فعالية الطريقة."],
   "Diplômes": ["Degrees", "الشهادات"],
   "Vérifié par DALIL": ["Checked by DALIL", "تحقّق منه دليل"],

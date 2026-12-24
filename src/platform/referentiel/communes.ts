@@ -1,4 +1,5 @@
 import data from './communes.json'
+import { WILAYAS } from './catalog'
 import { referenceSync } from '../data/store'
 
 /**
@@ -26,6 +27,23 @@ export const commune = (id: string | null | undefined) => (id ? current().byId.g
 export const latinCity = (s?: string | null) => (s && /[\u0600-\u06ff]/.test(s) && !/[a-z]/i.test(s) ? (current().ar.get(s.trim().replace(/^بلدية\s+/, '')) ?? s) : s ?? '')
 export const communeName = (id: string | null | undefined) => commune(id)?.name ?? null
 export const communesOf = (wilaya: number | string) => communesAll().filter((c) => c.wilaya === Number(wilaya))
+
+/** Centre d’une commune, sinon chef-lieu de la wilaya (commune du même nom) : repère approximatif d’une carte. */
+export function centreOf(id: string | null | undefined, wilaya: number | string | null | undefined): [number, number] | null {
+  const own = commune(id)
+  if (own?.lat != null && own.lng != null) return [own.lat, own.lng]
+  const flat = (s: string) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase()
+  const name = flat(WILAYAS.find((w) => String(w.code) === String(wilaya))?.name ?? '')
+  const list = communesOf(wilaya ?? 0).filter((x) => x.lat != null && x.lng != null)
+  // Wilaya récente : sa commune est encore rangée sous l’ancienne wilaya.
+  const c = name ? (list.find((x) => flat(x.name) === name) ?? list.find((x) => flat(x.name).startsWith(name)) ?? communesAll().find((x) => x.lat != null && x.lng != null && flat(x.name) === name)) : undefined
+  // Chef-lieu écrit autrement : le milieu de la wilaya, repère approximatif.
+  if (c) return [c.lat!, c.lng!]
+  // Chefs-lieux absents de la source : repère approximatif.
+  const absent: Record<string, [number, number]> = { bordjbadjimokhtar: [21.33, 0.95], ainouessara: [35.45, 2.9] }
+  if (absent[name]) return absent[name]
+  return !list.length ? null : [list.reduce((n, x) => n + x.lat!, 0) / list.length, list.reduce((n, x) => n + x.lng!, 0) / list.length]
+}
 
 /** Distance à vol d’oiseau entre deux centres de communes (km), ou null si une coordonnée manque. */
 export function distanceKm(a: string, b: string) {

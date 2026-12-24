@@ -28,11 +28,11 @@ test('le raccourci passeport mène au dossier dédié et la candidature explique
 
 test('recherche dentiste et annonces de démonstration distinctes des résultats', async ({ page }) => {
   await page.goto('/praticiens?specialite=dentiste&wilaya=16')
-  const rows = page.locator('.praticiens-empty .rl')
+  const rows = page.locator('.list-block .rl', { has: page.locator('a[href*="/adresses/"]') })
   await expect(rows.first()).toBeVisible()
   expect((await rows.allTextContents()).every((text) => text.includes('Dentiste · '))).toBe(true)
   await page.goto('/annonces/immobilier?type=appartement&transaction=location')
-  const real = page.locator('.section > .classified-grid .classified-card')
+  const real = page.locator('.section > .sr-list:not(.sponsored-list) .rl')
   await expect(page.locator('.classified-bar')).toContainText((await real.count()) ? `${await real.count()} annonce` : 'Aucune annonce disponible')
-  await expect(real.filter({ hasText: 'Exemple ·' })).toHaveCount(0)
+  await expect(real.filter({ has: page.locator('.rl-tag') })).toHaveCount(0)
 })

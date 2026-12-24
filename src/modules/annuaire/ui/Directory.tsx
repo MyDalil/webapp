@@ -295,6 +295,7 @@ export function Directory({ places: initial, total: initialTotal, sectors, initi
           )}
         </div>
         <div className="place-list">
+          <h2 className="sr-only">{t('Adresses', 'Addresses', 'العناوين')}</h2>
           {results.length ? (
             results.slice(0, shown).map((p) => (
               <PlaceRow key={p.slug} p={p} />

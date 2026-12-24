@@ -26,6 +26,7 @@ import { PhotoGallery } from '@/platform/ui/PhotoGallery'
 import { ficheGallery } from '@/platform/ui/gallery'
 import { SaveButton } from '@/modules/membres/ui'
 import { LeadFormSlot } from '@/modules/pros/ui'
+import { Icon, iconTone } from '@/platform/ui/Icon'
 import { ClaimLink, PlaceActions, PlaceMap } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, practitionerJsonLd } from '@/platform/seo/jsonLd'
@@ -93,8 +94,7 @@ async function Practitioner({ params }: Props) {
       icon: 'video',
       tone: '#7c3aed',
     },
-    p.fee && { label: 'Tarif', value: p.fee, icon: 'fee', tone: '#ca8a04' },
-    p.payment && { label: 'Paiement', value: p.payment, icon: 'card', tone: '#db2777' },
+    p.payment && !p.demo && { label: 'Paiement', value: p.payment, icon: 'card', tone: '#db2777' },
     p.languages?.length && { label: 'Langues', value: p.languages.map(languageLabel).join(', '), icon: 'lang', tone: '#0891b2' },
   ].filter(Boolean) as { label: string; value: string; icon: PicName; tone: string }[]
   // Confrères : même catégorie de l’annuaire, même ville ; le lien ouvre toute la wilaya.
@@ -115,7 +115,7 @@ async function Practitioner({ params }: Props) {
       url,
       lang: L,
       specialties: p.specialties,
-      description: p.bio,
+      description: p.demo ? null : p.bio,
       address: { street: [p.cabinetName, p.address].filter(Boolean).join(', '), locality: p.city, region: wilaya },
       pos,
       phone: p.demo || p.owner ? null : p.phone,
@@ -161,8 +161,8 @@ async function Practitioner({ params }: Props) {
               // eslint-disable-next-line @next/next/no-img-element
               <img className="dd-photo" src={c.photo} alt="" width={56} height={56} />
             ) : (
-              <span className="dd-photo" aria-hidden="true">
-                {tx('Photo')}
+              <span className="dd-photo is-metier" style={{ ['--ic' as string]: iconTone(dentaire ? 'tooth' : 'stethoscope') }} aria-hidden="true">
+                <Icon name={dentaire ? 'tooth' : 'stethoscope'} />
               </span>
             )}
             <div>
@@ -228,6 +228,12 @@ async function Practitioner({ params }: Props) {
         </div>
 
         <div className="dd-rest">
+          {!!p.photos?.length && (
+            <section className="dd-card dd-photos">
+              <h2>{tx('Photos')}</h2>
+              <PhotoGallery photos={ficheGallery(p.photos, null, p.name)} title={p.name} />
+            </section>
+          )}
           {!!facts.length && (
             <section className="dd-card">
               <h2>{tx('En bref')}</h2>
@@ -316,15 +322,13 @@ async function Practitioner({ params }: Props) {
             </section>
           )}
 
-          {!!p.photos?.length && <PhotoGallery photos={ficheGallery(p.photos, null, p.name)} title={p.name} />}
-
           {(p.bio || p.demo) && (
             <section className="dd-card">
               <h2>{tx('Présentation')}</h2>
-              {p.bio && <p className="pl-text">{p.bio}</p>}
+              {p.bio && !p.demo && <p className="pl-text">{p.bio}</p>}
               {p.demo && (
                 <p className="booking-note">
-                  {tx('Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda, visio — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.')}
+                  {tx('Exemple : ce praticien n’existe pas. Essayez tout le parcours — réservation, email de confirmation, ajout à votre agenda — sans engagement. Aucune consultation n’aura lieu ; le rendez-vous est effacé après l’heure prévue.')}
                 </p>
               )}
             </section>
@@ -355,7 +359,6 @@ async function Practitioner({ params }: Props) {
               {tx('Informations déclarées par le praticien')}
               {c.verified ? tx(', identité et diplôme vérifiés par DALIL') : ''}.
             </span>
-            <span>{tx('Tarif à régler directement au praticien : DALIL n’encaisse rien.')}</span>
             <Link href="/feedback">{tx('Signaler une erreur')}</Link>
           </footer>
         </div>

@@ -8,11 +8,10 @@ import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { categoryLabel, currentMember, getClassified } from '@/modules/annonces'
 import { ClassifiedChat, Gallery, ReportForm } from '@/modules/annonces/ui'
-import { PlaceActions } from '@/modules/annuaire/ui'
+import { PlaceActions, PlaceMap } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, classifiedJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
-import { Icon, iconFor } from '@/platform/ui/Icon'
 import { Pic } from '@/platform/ui/Tile'
 import { FicheFacts } from '@/platform/ui/Fiche'
 import { withSectionGate } from '@/platform/ui/SectionGate'
@@ -71,7 +70,7 @@ async function AnnoncePage({ params }: Props) {
         ]
       : null
   return (
-    <div className="pl dd has-map classified-page">
+    <div className={`pl dd classified-page${a.gallery.length || a.centre ? ' has-map' : ''}`}>
       {jsonLd && <JsonLd data={jsonLd} />}
       <HistoryBeacon k="view" text={a.title} />
       <Link className="back-link" href={back}>
@@ -82,15 +81,16 @@ async function AnnoncePage({ params }: Props) {
           {tx('Votre annonce n’est pas visible :')}{' '}{a.statusLabel.toLowerCase()}. <Link href="/mon-compte#annonces">{tx('Mes annonces')}</Link>
         </p>
       )}
-      <div className="dd-hero">
-        {a.gallery.length ? (
+      {/* Une annonce montre l’objet : ses photos en haut. Sans photo, la carte de la ville, comme les autres fiches. */}
+      {a.gallery.length ? (
+        <div className="dd-hero">
           <Gallery photos={a.gallery} title={a.title} />
-        ) : (
-          <div className="dd-nophoto" aria-hidden="true">
-            <Icon name={iconFor(a.subLabel, 'grid')} />
-          </div>
-        )}
-      </div>
+        </div>
+      ) : a.centre ? (
+        <div className="dd-map">
+          <PlaceMap places={[{ slug: a.slug, name: a.title, category: a.subLabel, city: a.place, pos: a.centre, exact: false }]} />
+        </div>
+      ) : null}
       <div className="dd-grid">
         <section className="dd-card dd-id">
           <div>

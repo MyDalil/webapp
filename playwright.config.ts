@@ -14,6 +14,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
+    // Le défilement animé fait bouger la cible pendant le clic : les tests mesurent la page posée.
+    contextOptions: { reducedMotion: 'reduce' },
     baseURL: external || `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     // Laissez-passer du robot de contrôle (secret VERCEL_AUTOMATION_BYPASS_SECRET) : connexion Vercel des previews et protection anti-robots, lui seul.

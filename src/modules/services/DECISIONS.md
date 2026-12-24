@@ -2,6 +2,7 @@
 
 Format : `- AAAA-MM-JJ — décision — raison`.
 
+- **24 déc. 2026 — Présentation (demande de Rad)** : Prestataires en lignes, carte de la commune en haut de la fiche, aucun prix public ; l’estimation reste dans la conversation privée entre client et prestataire. Un exemple n’est jamais compté. Règles : `docs/regles-ui-ux.md`.
 - 2026-10-16 — modèle Yoojo : le client décrit son besoin et choisit un prestataire, qui accepte ou décline sous 24 h — décision de Rad (option A).
 - 2026-10-16 — DALIL n’encaisse rien : horaire ou forfait par activité, prix final confirmé dans la messagerie — décision de Rad.
 - 2026-10-16 — messagerie DALIL uniquement, numéros jamais affichés — décision de Rad.
