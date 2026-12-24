@@ -7,7 +7,6 @@
 .booking-modes button { align-content: center; justify-items: center; text-align: center; }
 .praticien-layout > * { min-width: 0; }
 .praticien-facts dd, .mission-facts dd { overflow-wrap: anywhere; }
-.provider-card .provider-offers { max-width: 440px; }
 .smart-text.is-multi > textarea { padding-right: 14px; }
 @media (max-width: 980px) { .praticien-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {

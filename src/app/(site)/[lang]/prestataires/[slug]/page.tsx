@@ -17,14 +17,14 @@ import {
 } from '@/modules/services'
 import { RequestForm } from '@/modules/services/ui'
 import { WILAYAS } from '@/platform/referentiel/catalog'
-import { communeName, communesOf } from '@/platform/referentiel/communes'
+import { centreOf, communeName, communesOf } from '@/platform/referentiel/communes'
 import { languageLabel } from '@/platform/referentiel/languages'
 import { PhotoGallery } from '@/platform/ui/PhotoGallery'
 import { ficheGallery } from '@/platform/ui/gallery'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { SaveButton } from '@/modules/membres/ui'
 import { LeadFormSlot } from '@/modules/pros/ui'
-import { ClaimLink, PlaceActions } from '@/modules/annuaire/ui'
+import { ClaimLink, PlaceActions, PlaceMap } from '@/modules/annuaire/ui'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { breadcrumbJsonLd, providerJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteAsset, absoluteUrl, asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
@@ -123,6 +123,8 @@ async function ProviderPage({ params }: Props) {
       c.checks.background &&
       'Casier judiciaire vérifié',
   ].filter(Boolean) as string[]
+  // Un prestataire se déplace : la carte montre sa commune, sinon le centre de sa wilaya (repère approximatif).
+  const centre = centreOf(p.baseCommune, p.wilaya)
   const L = asLang(lang)
   const url = absoluteUrl(L, `/prestataires/${p.slug ?? slug}`)
   // Fiche sans compte professionnel rattaché : le prestataire peut la revendiquer gratuitement.
@@ -140,7 +142,7 @@ async function ProviderPage({ params }: Props) {
       languages: (p.languages ?? []).map(languageLabel),
       // Agrégat des seuls avis vérifiés publiés (missions réalisées via DALIL).
       rating: reviews.length && c.rating ? { value: c.rating, count: c.reviews } : null,
-      offers: c.offers.map((o) => ({ name: o.label, price: o.price })),
+      offers: c.offers.map((o) => ({ name: o.label, price: null })),
     }),
     breadcrumbJsonLd([
       { name: 'Services', url: absoluteUrl(L, '/services') },
@@ -149,7 +151,7 @@ async function ProviderPage({ params }: Props) {
     ]),
   ]
   return (
-    <div className={`pl dd${p.photos?.length || c.photo ? ' has-map' : ''}`}>
+    <div className={`pl dd${centre ? ' has-map' : ''}`}>
       <JsonLd data={jsonLd} />
       <HistoryBeacon k="view" text={p.displayName} />
       <nav className="pl-crumbs" aria-label={tx('Fil d’Ariane')}>
@@ -162,11 +164,11 @@ async function ProviderPage({ params }: Props) {
         )}
       </nav>
 
-      {p.photos?.length || c.photo ? (
-        <div className="dd-hero">
-          <PhotoGallery photos={ficheGallery(p.photos, c.photo, p.displayName)} title={p.displayName} />
+      {centre && (
+        <div className="dd-map">
+          <PlaceMap places={[{ slug: p.slug ?? slug, name: p.displayName, category: cats[0] ?? 'Services', city: wilaya ?? '', pos: centre, exact: false }]} />
         </div>
-      ) : null}
+      )}
 
       <div className="dd-grid">
         <section className="dd-card dd-id">
@@ -248,20 +250,28 @@ async function ProviderPage({ params }: Props) {
         </div>
 
         <div className="dd-rest">
+          {!!p.photos?.length && (
+            <section className="dd-card dd-photos">
+              <h2>{tx('Photos')}</h2>
+              <PhotoGallery photos={ficheGallery(p.photos, null, p.displayName)} title={p.displayName} />
+            </section>
+          )}
+          {/* Fiche d’exemple seulement : ailleurs, le formulaire de demande liste déjà les prestations (jamais deux fois). */}
+          {example && (
           <section className="dd-card">
-            <h2>{tx('Prestations et tarifs')}</h2>
+            <h2>{tx('Prestations')}</h2>
             <ul className="provider-offers is-large">
               {c.offers.map((o) => (
                 <li key={o.activity}>
                   <span>{tx(o.label)}</span>
-                  <b>{o.priceLabel}</b>
                 </li>
               ))}
             </ul>
             <small className="muted-line">
-              {tx('Prix indicatifs déclarés par le prestataire, confirmés ensemble avant la mission. À régler directement au prestataire')}{p.payment ? ` (${p.payment})` : ''}{' '}{tx(': DALIL n’encaisse rien.')}
+              {tx('Le prix se décide avec le prestataire, avant la mission. DALIL n’encaisse rien.')}
             </small>
           </section>
+          )}
 
           <FicheFacts title={tx('En bref')} facts={facts} />
 

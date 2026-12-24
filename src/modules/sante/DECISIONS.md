@@ -2,6 +2,7 @@
 
 Format : `- AAAA-MM-JJ — décision — raison`.
 
+- **24 déc. 2026 — Présentation (demande de Rad)** : Liste des praticiens en lignes (plus de grande carte ni de bloc gris), adresses groupées par grande ville, tarif retiré du site, des emails, de l’espace pro et des réponses aux IA (la valeur reste en base). Remplace la carte du 5 déc. Règles : `docs/regles-ui-ux.md`.
 - 2026-10-16 — modèle Doctolib complet pour les praticiens (agenda, créneaux confirmés immédiatement, rappel, annulation/déplacement) — décision de Rad ; les établissements gardent la demande simple.
 - 2026-10-16 — compte obligatoire pour réserver, vérifié par email — décision de Rad.
 - 2026-10-16 — visio dès le lancement, sur téléphone sans application ; fournisseur pas encore retenu — décision de Rad.

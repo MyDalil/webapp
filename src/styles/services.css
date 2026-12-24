@@ -13,8 +13,6 @@
 .activity-chips .chip { text-decoration: none; padding: 7px 12px; font-size: .8rem; }
 
 /* Cartes et fiche prestataire */
-.provider-rating { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
-.provider-rating b { color: var(--gold); }
 .provider-offers { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
 .provider-offers li { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
 .provider-offers li span { color: var(--muted); }

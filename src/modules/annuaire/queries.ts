@@ -1,3 +1,4 @@
+import { byCity } from '@/platform/referentiel/villes'
 import 'server-only'
 import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
@@ -176,7 +177,10 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
     const q = f.q?.trim()
     if (q) and.push({ or: [{ name: { like: q } }, { city: { like: q } }, { category: { like: q } }, { place: { like: q } }] })
     const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, select: CARD_SELECT, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
-    return { places: await withContact((docs as unknown as Place[]).map(toCard)), total: totalDocs }
+    // Liste nationale d’un métier : adresses groupées par ville, grandes wilayas d’abord. Culture et nature gardent la notoriété.
+    const rows = docs as unknown as Place[]
+    const sorted = f.sector && !w && !q && f.sector !== 'culture-nature-loisirs' ? byCity(rows, (p) => p.wilaya) : rows
+    return { places: await withContact(sorted.map(toCard)), total: totalDocs }
   } catch {
     return { places: [], total: 0 }
   }

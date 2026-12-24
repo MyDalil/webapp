@@ -134,9 +134,6 @@ select:not([multiple]):not(.legacy *) { -webkit-appearance: none; appearance: no
 /* Vignettes sans photo : pictogramme blanc sur la couleur de la rubrique (jamais une case grise). */
 .place-thumb.is-icon { display: grid; place-items: center; background: var(--c, #006b3c); color: #fff; }
 .place-thumb.is-icon svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.classified-card-img.is-empty { display: grid; place-items: center; background: linear-gradient(150deg, #d9467f, #9d174d); }
-.classified-card-icon { color: #fff; width: 30%; }
-.classified-card-icon svg { width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .vm-img.is-icon { display: grid; place-items: center; background: linear-gradient(150deg, #0f7a4a, #07140f); color: rgba(255, 255, 255, .92); }
 .vm-img.is-icon svg { width: 34%; height: 34%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 /* Wilaya sans photo de lieu à visiter (19 déc. 2026) : fond vert DALIL, jamais une photo d’une autre ville. */
@@ -160,7 +157,6 @@ body:has(.xp-community) .site-footer-wrap, body:has(.xp-community) .site-footer 
 .cat-tile-ico svg { width: 19px; height: 19px; stroke-width: 1.7; fill: none; stroke: currentColor; }
 @media (max-width: 520px) { .cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cat-tile { padding: 8px 10px; font-size: .84rem; } }
 .pl-claim { margin: 12px 0 0; font-size: .9rem; } .pl-claim a { color: var(--green); font-weight: 600; text-decoration: none; } .pl-claim a:hover { text-decoration: underline; }
-.praticiens-empty .praticien-list { margin-top: 20px; } .praticiens-empty .praticien-card { text-align: start; }
 /* Fiche : logo officiel d’une entreprise ou d’un organisme, à côté du nom (2026-11-16). */
 .pl-head { display: flex; align-items: center; gap: 14px; }
 .pl-head h1 { margin: 0; }

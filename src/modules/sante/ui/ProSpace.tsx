@@ -235,10 +235,6 @@ function ProfileForm({ initial, wilayas, creating, onSubmit }: { initial: P; wil
       </fieldset>
       <div className="auth-row">
         <label>
-          {tx('Tarif')}
-          <input name="fee" defaultValue={v('fee')} placeholder={tx('2 500 DA')} />
-        </label>
-        <label>
           {tx('Paiement')}
           <input name="payment" defaultValue={v('payment')} placeholder={tx('Espèces au cabinet, BaridiMob')} />
         </label>

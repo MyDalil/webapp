@@ -94,7 +94,7 @@ function InstallationPage() {
           </div>
         </div>
       </section>
-      <Legacy route="/installation" skip={['portal-hero']} />
+      <Legacy route="/installation" skip={['portal-hero', 'process-section']} />
     </>
   )
 }

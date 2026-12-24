@@ -7,7 +7,7 @@ import { getProvider, searchProviders, toCard, type ProviderCard } from './marke
 const out = (c: ProviderCard, lang: 'fr' | 'en' | 'ar') => ({
   titre: c.name,
   categories: c.categories.map(categoryLabel),
-  prestations: c.offers.map((o) => ({ activite: o.label, prix: o.priceLabel })),
+  prestations: c.offers.map((o) => ({ activite: o.label })),
   commune: c.baseCommune,
   wilaya: wilayaLabel(c.wilaya),
   langues: c.languages,

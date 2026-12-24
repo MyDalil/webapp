@@ -1,9 +1,10 @@
 import { LOCALE, priceText } from '@/platform/shell/dashboard/textCore'
 import { pageLang, serverTx } from '@/platform/i18n/site'
 import { langPath, type Lang } from '@/platform/i18n'
-import { Icon, IconLabel, iconFor } from '@/platform/ui/Icon'
+import { Icon, IconLabel, iconFor, iconTone } from '@/platform/ui/Icon'
 import Link from '@/platform/ui/Link'
-import { lazyBg } from '@/platform/ui/lazyBg'
+import { MoreFilters } from '@/platform/ui/MoreFilters'
+import { Line } from '@/platform/ui/Line'
 import { CATEGORIES, DEALS, category, classifiedCounts, searchClassifieds, type ClassifiedCard, type SearchQuery } from '@/modules/annonces'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { FaqBlock } from '@/modules/contenus/ui'
@@ -14,30 +15,27 @@ const day = (iso: string) => new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 
 
 const CLASSIFIED_ICON: Record<string, string> = { immobilier: 'home', emploi: 'briefcase', vehicules: 'car', objets: 'grid' }
 
+/** Annonce : même ligne que les autres listes ; le prix reste, il fait partie de l’objet vendu. */
 export function ClassifiedTile({ c }: { c: ClassifiedCard }) {
   const tx = serverTx()
   return (
     <li>
-      <Link href={c.href} className="classified-card">
-        <div className={`classified-card-img${c.photo ? '' : ' is-empty'}`} {...lazyBg(c.photo)}>
-          {!c.photo && (
-            <span className="classified-card-icon" aria-hidden="true">
-              <Icon name={CLASSIFIED_ICON[c.category] ?? 'grid'} />
-            </span>
-          )}
-          {c.photos > 1 && <small>{tx('{n} photos', { n: c.photos })}</small>}
-        </div>
-        <div className="classified-card-body">
-          <span className={`chip ${c.example ? 'chip-example' : 'chip-plain'}`}>{c.example ? tx('Exemple · {subLabel}', { subLabel: tx(c.subLabel) }) : tx(c.subLabel)}</span>
-          <h3>{tx(c.title)}</h3>
-          <b>{priceText(c.price, tx)}</b>
-          <p>
-            {c.place}
-            {c.publishedAt ? ` · ${day(c.publishedAt)}` : ''}
+      <Line
+        href={c.href}
+        icon={iconFor(c.subLabel, CLASSIFIED_ICON[c.category] ?? 'grid')}
+        photo={c.photo}
+        title={tx(c.title)}
+        tag={c.example ? tx('Exemple') : null}
+        type={
+          <>
+            {tx(c.subLabel)} · <bdi>{c.place}</bdi>
             {c.authorKind === 'pro' ? tx(' · Pro') : ''}
-          </p>
-        </div>
-      </Link>
+            {c.publishedAt && !c.example ? ` · ${day(c.publishedAt)}` : ''}
+          </>
+        }
+      >
+        <b className="rl-price">{priceText(c.price, tx)}</b>
+      </Line>
     </li>
   )
 }
@@ -63,19 +61,19 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
               <span>{tx('Recherche')}</span>
               <input name="q" defaultValue={q.q ?? ''} placeholder={tx('Mots-clés')} maxLength={80} />
             </label>
-            {current && (
-              <label>
-                <span>{tx('Type')}</span>
-                <select name="type" defaultValue={q.type ?? ''}>
-                  <option value="">{tx('Tous')}</option>
-                  {current.subs.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {tx(l)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {q.type && <input type="hidden" name="type" value={q.type} />}
+            <label>
+              <span>{tx('Wilaya')}</span>
+              <select name="wilaya" defaultValue={q.wilaya ?? ''}>
+                <option value="">{tx('Toute l’Algérie')}</option>
+                {WILAYA_LIST.map((w) => (
+                  <option key={w.code} value={String(w.code)}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <MoreFilters active={[q.transaction, q.max, q.tri].filter(Boolean).length}>
             {current?.value === 'immobilier' && (
               <label>
                 <span>{tx('Transaction')}</span>
@@ -90,17 +88,6 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
               </label>
             )}
             <label>
-              <span>{tx('Wilaya')}</span>
-              <select name="wilaya" defaultValue={q.wilaya ?? ''}>
-                <option value="">{tx('Toute l’Algérie')}</option>
-                {WILAYA_LIST.map((w) => (
-                  <option key={w.code} value={String(w.code)}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
               <span>{tx('Prix max (DA)')}</span>
               <input name="max" type="number" inputMode="numeric" min={0} defaultValue={q.max ?? ''} />
             </label>
@@ -112,6 +99,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
                 <option value="prix-desc">{tx('Prix décroissant')}</option>
               </select>
             </label>
+            </MoreFilters>
             <button className="button primary">{tx('Rechercher')}</button>
           </form>
         </div>
@@ -122,10 +110,13 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
           <ul className="service-tiles">
             {CATEGORIES.map((c) => (
               <li key={c.value}>
-                <Link href={`/annonces/${c.value}`} className="service-tile">
+                <Link href={`/annonces/${c.value}`} className="service-tile has-icon">
+                  <span className="rl-icon" style={{ ['--ic' as string]: iconTone(CLASSIFIED_ICON[c.value] ?? 'grid') }} aria-hidden="true">
+                    <Icon name={CLASSIFIED_ICON[c.value] ?? 'grid'} />
+                  </span>
                   <b>{tx(c.label)}</b>
                   <span>{c.subs.slice(0, 3).map(([, l]) => tx(l)).join(' · ')}</span>
-                  <small>{counts.byCategory[c.value] ? tx(counts.byCategory[c.value] > 1 ? '{n} annonces' : '{n} annonce', { n: counts.byCategory[c.value] }) : tx('Soyez le premier à publier')}</small>
+                  {!!counts.byCategory[c.value] && <small>{tx(counts.byCategory[c.value] > 1 ? '{n} annonces' : '{n} annonce', { n: counts.byCategory[c.value] })}</small>}
                 </Link>
               </li>
             ))}
@@ -137,7 +128,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
         <section className="container">
           <div className="activity-chips">
             {current.subs.map(([v, l]) => (
-              <Link key={v} className={`chip ${q.type === v ? '' : 'chip-plain'}`} href={`/annonces/${current.value}?type=${v}${q.wilaya ? `&wilaya=${q.wilaya}` : ''}`}>
+              <Link key={v} className={`chip ${q.type === v ? '' : 'chip-plain'}`} aria-current={q.type === v || undefined} href={`/annonces/${current.value}?type=${v}${q.wilaya ? `&wilaya=${q.wilaya}` : ''}`}>
                 <IconLabel label={tx(l)} icon={iconFor(l)} />
               </Link>
             ))}
@@ -158,27 +149,23 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
         </div>
         <SponsoredList lang={lang} collection="classifieds" wilaya={q.wilaya} where={current ? { category: { equals: current.value } } : undefined} />
         {results.length ? (
-          <ul className="classified-grid">
+          <ul className="sr-list">
             {results.map((c) => (
               <ClassifiedTile key={c.id} c={c} />
             ))}
           </ul>
         ) : (
-          <div className="praticiens-empty">
-            <h2>{tx('Aucun résultat pour cette sélection.')}</h2>
-            <Link href="/annonces">{tx('Voir toutes les annonces')}</Link>
-            <p>{tx('Le dépôt est gratuit. DALIL contrôle chaque annonce avant sa mise en ligne.')}</p>
-            <Link className="button primary" href={`/annonces/deposer${current ? `?categorie=${current.value}` : ''}`}>
-              {tx('Déposer une annonce')}
-            </Link>
-          </div>
+          <p className="list-note">
+            {tx('Le dépôt est gratuit. DALIL contrôle chaque annonce avant sa mise en ligne.')}{' '}
+            {(current || q.q || q.wilaya) && <Link href="/annonces">{tx('Voir toutes les annonces')}</Link>}
+          </p>
         )}
         {!!examples.length && (
-          <section className="classified-examples">
-            <h2>{tx('Exemples d’annonces')}</h2>
-            <p>{tx('Ces exemples illustrent le dépôt. Ils ne sont pas disponibles et ne peuvent pas être contactés.')}</p>
-            <ul className="classified-grid">
-              {examples.map((c) => <ClassifiedTile key={c.id} c={c} />)}
+          <section className="list-block">
+            <h2 className="list-title">{tx('Exemples d’annonces')}</h2>
+            <p className="list-note">{tx('Ces exemples illustrent le dépôt. Ils ne sont pas disponibles et ne peuvent pas être contactés.')}</p>
+            <ul className="sr-list">
+              {(current ? examples : examples.slice(0, 4)).map((c) => <ClassifiedTile key={c.id} c={c} />)}
             </ul>
           </section>
         )}
