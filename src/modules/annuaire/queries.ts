@@ -330,6 +330,23 @@ export async function ficheContact(id: number | string): Promise<FicheContact> {
   }
 }
 
+/** « Autour de moi » sur l’annuaire : adresses publiées les plus proches d’un point, dans la rubrique ou la catégorie ouverte (40 km au plus). */
+export async function placesAround(f: { sector?: string; category?: string }, at: { lat: number; lng: number }, limit = 80): Promise<PlaceCard[]> {
+  try {
+    const payload = await client()
+    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+    const here = sql`ST_SetSRID(ST_MakePoint(${at.lng}::double precision, ${at.lat}::double precision), 4326)::geography`
+    const { rows } = await db.execute(sql`
+      SELECT slug FROM places
+      WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL AND name NOT LIKE '%nom à compléter%' AND geom IS NOT NULL AND ST_DWithin(geom, ${here}, 40000)
+        ${f.category ? sql`AND category = ${f.category}` : sql``} ${f.sector ? sql`AND sector::text = ${f.sector}` : sql``}
+      ORDER BY geom <-> ${here} LIMIT ${limit}`)
+    return await cardsBySlugs(rows.map((r) => String(r.slug)))
+  } catch {
+    return []
+  }
+}
+
 /** Cartes d’adresses par slug, dans l’ordre demandé (résultats de recherche affichés avec la carte unique). */
 export async function cardsBySlugs(slugs: string[]): Promise<PlaceCard[]> {
   if (!slugs.length) return []

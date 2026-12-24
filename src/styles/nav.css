@@ -11,10 +11,10 @@
 /* Barre de menu sans gris (demande de Rad) : textes en couleur du texte, aucun fond au survol ni à l’ouverture ; le vert signale la rubrique. */
 .primary-nav .nav-more, .primary-nav .nav-more:hover, .primary-nav .nav-more[aria-expanded="true"] { background: transparent; color: var(--text); }
 .primary-nav .nav-more:hover, .primary-nav .nav-more[aria-expanded="true"] { color: var(--green); }
-.primary-nav .nav-more[aria-expanded="true"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -16px; height: 2px; background: var(--green); }
+.primary-nav .nav-more[aria-expanded="true"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; background: var(--green); }
 .brand-tagline { color: var(--green) !important; }
 .wilaya-pill { border-color: color-mix(in srgb, var(--green) 30%, var(--line)); }
-.primary-nav .nav-more.is-current::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -16px; height: 2px; background: var(--green); }
+.primary-nav .nav-more.is-current::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; background: var(--green); }
 .nav-more:focus-visible, .wilaya-pill:focus-visible, .mega2-entry:focus-visible, .drawer-head:focus-visible { outline: 3px solid color-mix(in srgb, var(--green) 45%, transparent); outline-offset: 2px; }
 
 /* Méga-menu au format de la capture validée */

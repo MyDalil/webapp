@@ -131,14 +131,9 @@ html[data-theme="dark"] .moderation-note .eyebrow { color: #006b3c; }
 .dir-list { min-width: 0; }
 .dir-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 #app .dir-head .list-title { flex: 1 1 auto; margin: 0; }
-.dir-head .map-open { margin: 0; border-radius: 12px; }
 .dir .place-more { margin-top: 14px; }
 .dir .place-suggest { margin-top: 8px; }
 .dir .empty-state { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: start; }
-@media (min-width: 1121px) {
-  .dir-body { grid-template-columns: minmax(0, 1fr) minmax(340px, 38%); }
-  .dir .map-panel { position: sticky; top: calc(var(--header, 75px) + 16px); height: min(640px, calc(100svh - var(--header, 75px) - 40px)); border: 1px solid var(--line); border-radius: 18px; }
-}
 @media (max-width: 760px) {
   .praticiens .dir-search > label.dir-q { grid-column: 1 / -1; }
   .praticiens .dir-search > label:not(.dir-q) { grid-column: 1; }
@@ -277,3 +272,47 @@ main#app { overflow-x: clip; }
 .excellence-hero .seal i { display: none; }
 .legacy .newsletter button { display: grid; place-items: center; padding: 0; }
 .legacy .join-section { padding-top: 28px; }
+
+/* ——— Carte de l’annuaire (24 déc. 2026, demande de Rad : « la même carte que chez praticien ») ———
+   Même bandeau, même fondu et même goutte animée que la fiche praticien ; gouttes dans la couleur du métier. */
+.dir-map { position: relative; height: 400px; margin-top: 20px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #ece7dc; }
+.dir-map .leaflet-box { position: absolute; inset: 0; }
+.dir-map::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+.dir-map .map-lang { display: none; }
+.dir-map .maplibregl-ctrl-bottom-right { inset: 52px 0 auto auto; }
+.leaflet-box .maplibregl-canvas:focus { outline: none; }
+.leaflet-box .maplibregl-canvas:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.dir-map-tools { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 70px); }
+.dir-map-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #14201b; font: 600 14px/1 Inter, sans-serif; box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .45); cursor: pointer; }
+.dir-map-pill svg { width: 18px; height: 18px; fill: none; stroke: #006b3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dir-map-pill[aria-pressed="true"] { background: #006b3c; color: #fff; } .dir-map-pill[aria-pressed="true"] svg { stroke: #fff; }
+.dir-map-pill:focus-visible, .dir-map-close:focus-visible { outline: 3px solid #38d181; outline-offset: 2px; }
+.dir-map-key { position: absolute; bottom: 14px; inset-inline-start: 14px; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 8px 14px; border-radius: 999px; background: #fff; color: #14201b; font: 500 13px/1.3 Inter, sans-serif; box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .4); }
+.dir-map-key span { display: inline-flex; align-items: center; gap: 7px; }
+.dir-map-key span::before { content: ""; width: 12px; height: 12px; border: 2px solid #3f5148; border-radius: 50%; background: #3f5148; }
+.dir-map-key .is-vague::before { border-style: dashed; background: #fff; }
+.dir-map-card { position: absolute; bottom: 14px; inset-inline-start: 14px; z-index: 4; width: min(440px, calc(100% - 28px)); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 22px 50px -18px rgba(0, 0, 0, .5); }
+#app .dir-map-card .rl.place-row { grid-template-columns: 52px minmax(0, 1fr); border: 0; padding-inline-end: 50px; } #app .dir-map-card .rl-actions { grid-column: 2; }
+.dir-map-close { position: absolute; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.dir-map-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* Goutte de la fiche praticien, dans la couleur du métier : adresse ouverte ou survolée */
+.map-live { position: relative; z-index: 2; width: 48px; height: 58px; pointer-events: none; }
+.map-live::before { content: ""; position: absolute; left: 0; top: 0; width: 48px; height: 48px; border: 3px solid #fff; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: var(--ic); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
+.map-live::after { content: ""; position: absolute; z-index: -1; left: 4px; bottom: -20px; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ic) 45%, transparent); animation: dd-pulse 2.4s ease-out infinite; }
+.map-live svg { position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-me { width: 20px; height: 20px; border: 4px solid #fff; border-radius: 50%; background: #1d6ef2; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.map-me::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; background: rgba(29, 110, 242, .3); animation: dd-pulse 2.4s ease-out infinite; }
+@media (min-width: 1121px) { .dir-map-pill.is-expand { display: none; } }
+@media (max-width: 1120px) {
+  .dir-map.is-open { position: fixed; z-index: 400; inset: 0; height: auto; margin: 0; border: 0; border-radius: 0; }
+  .dir-map.is-open::after { display: none; }
+  .dir-map.is-open .maplibregl-canvas { touch-action: none; }
+  .dir-map.is-open :is(.dir-map-card, .dir-map-key) { bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) {
+  .dir-map { height: 340px; margin-inline: calc(50% - 50vw); border-inline: 0; border-radius: 0; }
+  .dir-map .maplibregl-ctrl-top-left { display: none; }
+  .dir-map-tools { justify-content: flex-start; inset-inline: 12px; max-width: none; } .dir-map-pill { padding: 0 13px; }
+  .dir-map:not(.is-open) .dir-map-pill.is-whole { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .map-live::after, .map-me::after { animation: none; } }

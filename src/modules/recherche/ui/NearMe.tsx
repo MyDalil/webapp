@@ -2,17 +2,13 @@
 
 import { useLang, useLangRouter } from '@/platform/ui/lang'
 import { useState } from 'react'
+import { positionParam } from '@/platform/position'
 import { toast } from '@/platform/shell/toast'
 
 const NEAR = {
   fr: { label: 'Autour de moi', aria: 'résultats les plus proches de ma position', busy: 'Localisation…', noGeo: 'Votre navigateur ne donne pas la position. Écrivez une commune ou un quartier.', denied: 'Position non disponible. Autorisez la localisation, ou écrivez une commune ou un quartier.' },
   en: { label: 'Near me', aria: 'results closest to my location', busy: 'Locating…', noGeo: 'Your browser does not share your location. Type a town or a district.', denied: 'Location unavailable. Allow location access, or type a town or a district.' },
   ar: { label: 'بالقرب مني', aria: 'أقرب النتائج إلى موقعي', busy: 'جارٍ تحديد الموقع…', noGeo: 'متصفحك لا يتيح تحديد الموقع. اكتب اسم بلدية أو حي.', denied: 'تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع، أو اكتب اسم بلدية أو حي.' },
-}
-
-/** Position arrondie à ~100 m, jamais enregistrée : elle sert seulement à classer les résultats (paramètre `pos`). */
-export function positionParam(lat: number, lng: number) {
-  return `${lat.toFixed(3)},${lng.toFixed(3)}`
 }
 
 /**

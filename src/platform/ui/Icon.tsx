@@ -68,6 +68,15 @@ const P: Record<string, React.ReactNode> = {
       <rect x="14" y="14" width="7" height="7" />
     </>
   ),
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
+  locate: (
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="1.6" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+    </>
+  ),
   list: (
     <>
       <path d="M8 6h13M8 12h13M8 18h13" />

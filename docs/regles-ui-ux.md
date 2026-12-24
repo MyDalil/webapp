@@ -23,6 +23,13 @@ Une règle marquée **contrôlée** est vérifiée par `e2e/presentation.spec.ts
 - Seule exception : une annonce avec photos les montre en haut, car on achète l’objet. Sans photo, elle montre la carte de sa ville.
 - Une donnée absente n’a pas de ligne.
 
+## 3 ter. Cartes
+- Une seule carte sur le site : celle de la fiche praticien — bandeau large, niveau des rues, bas fondu, repère en goutte. **Contrôlée** sur l’annuaire.
+- Une liste : une goutte par adresse, couleur et pictogramme du métier. Goutte pleine = position exacte ; goutte blanche en pointillés = approximative ; une légende le dit.
+- Bulle d’un seul métier : sa couleur. Métiers mélangés : vert.
+- Un appui sur une goutte ouvre la même ligne que dans la liste (« Appeler », « Itinéraire »).
+- « Autour de moi » : demandé par un bouton, position arrondie à 100 m, jamais enregistrée.
+
 ## 3 bis. Toutes les pages, sans exception
 - La page d’accueil donne la direction artistique : grandes photos, tuiles photo, dégradés de couleur, recherche en verre. Jamais une page fade en deux couleurs.
 - Une photo derrière le titre de chaque page, même avec un formulaire (`HeadPhoto`, choix dans `headPhotos.ts`), auteur affiché. **Contrôlée.** Exceptions : `/praticiens` (modèle), fiches (carte en haut) et parcours connecté.

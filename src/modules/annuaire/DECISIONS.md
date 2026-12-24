@@ -145,3 +145,7 @@ En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résulta
 - 2026-12-23 — les démarches gardent leur propre modèle (27 oct.) : une procédure se lit par étapes, elle n’a ni adresse, ni carte, ni numéro.
 - 2026-12-23 — erreur à ne pas refaire : une donnée gardée par `unstable_cache` survit au déploiement ; changer sa forme oblige à changer sa clé.
 
+## 2026-12-24 — Carte de l’annuaire et laboratoires (demande de Rad)
+- « Je veux la même carte que chez praticien, une vraie belle carte ; des points de couleur pour les points autour de soi. » La petite carte de côté est remplacée par le bandeau de la fiche praticien, au-dessus de la liste, ouvert au niveau des rues dans le quartier le plus fourni (`mapDrops.ts`). « Autour de moi » : `/api/annuaire?pos=…`, 80 adresses à 40 km au plus.
+- Laboratoires : 82 fiches (copie de test) rangées en Médecins, Dentistes ou Cliniques parce que leur nom le prouve (`reclassify`). « Dr X » seul ne prouve rien : inchangé.
+- Erreur à ne pas refaire : refaire une page sans reprendre sa légende.

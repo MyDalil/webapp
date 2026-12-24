@@ -87,3 +87,16 @@ describe('noms arabes dans une phrase française', () => {
     expect(cityName('برج باجي مختار', 50, {}, [], new Map())).toBe('Bordj Badji Mokhtar')
   })
 })
+
+describe('laboratoires mal rangés (24 déc. 2026)', () => {
+  const to = (n: string) => reclassify(n, 'Laboratoires')?.category ?? null
+  it('déplace ce que le nom prouve', () => {
+    expect(to('Endocrinologue Diabetologue Dr. M. Makhlouf epouse Khalfa')).toBe('Médecins')
+    expect(to('عيادة الدكتور محمد غمام')).toBe('Médecins')
+    expect(to('Clinique Les Rosiers')).toBe('Cliniques')
+    expect(to('عيادة الامل لجراحة الاسنان')).toBe('Dentistes')
+  })
+  it('laisse en place un vrai laboratoire et les cas douteux', () => {
+    for (const n of ['Laboratoire Dr. Abbassi', 'Laboratoire d’Anatomie Pathologique Dr. Abbassi', 'Dr. Benali', 'CIM Dr. Bendimerad & Dr. Bouaroudj', 'عيادة الأمل للتصوير الطبي', 'Centre Dunes Esthétique', 'QodsLab', 'مركز الحجامة و الطب البديل / مقران ربيعة']) expect(to(n)).toBeNull()
+  })
+})

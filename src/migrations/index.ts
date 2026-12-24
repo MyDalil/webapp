@@ -94,6 +94,7 @@ import * as migration_20261222_200000_demarches_etapes from './20261222_200000_d
 import * as migration_20261223_160000_confidentialite_voix from './20261223_160000_confidentialite_voix';
 import * as migration_20261223_190000_docteur_demo from './20261223_190000_docteur_demo';
 import * as migration_20261223_230000_conformite from './20261223_230000_conformite';
+import * as migration_20261224_200000_laboratoires_mal_ranges from './20261224_200000_laboratoires_mal_ranges';
 
 export const migrations = [
   {
@@ -575,5 +576,10 @@ export const migrations = [
     up: migration_20261223_230000_conformite.up,
     down: migration_20261223_230000_conformite.down,
     name: '20261223_230000_conformite'
+  },
+  {
+    up: migration_20261224_200000_laboratoires_mal_ranges.up,
+    down: migration_20261224_200000_laboratoires_mal_ranges.down,
+    name: '20261224_200000_laboratoires_mal_ranges'
   },
 ];

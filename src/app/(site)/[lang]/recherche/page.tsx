@@ -1,3 +1,4 @@
+import { distanceLabel, positionOf } from '@/platform/position'
 import { pageLang, serverTx, withLang } from '@/platform/i18n/site'
 import { procedureText } from '@/modules/contenus'
 import { HistoryBeacon } from '@/modules/membres/ui'
@@ -16,7 +17,6 @@ import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 import { headPhoto } from '@/platform/referentiel/headPhotos'
 
 const ICON: Record<string, string> = { adresse: 'pin', praticien: 'health', prestataire: 'briefcase', annonce: 'grid', guide: 'file', demarche: 'file', consulat: 'building', categorie: 'list', rubrique: 'grid' }
-const distance = (d: number) => (d < 1 ? `${Math.max(50, Math.round(d * 20) * 50)} m` : `${d.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`)
 
 const CITIES = [...WILAYAS].map((w) => w.name).sort((a, b) => a.localeCompare(b, 'fr'))
 
@@ -27,15 +27,6 @@ export const dynamic = 'force-dynamic'
  * Recherche complète : vrais résultats de l’index commun (rubriques, catégories et sous-catégories, adresses,
  * praticiens, prestataires, annonces, guides), puis la recherche guidée du prototype.
  */
-/** `pos=lat,lng` (« Autour de moi ») : accepté seulement en Algérie, arrondi, jamais enregistré. */
-function positionOf(v?: string) {
-  const m = /^(-?\d{1,2}(?:\.\d{1,5})?),(-?\d{1,2}(?:\.\d{1,5})?)$/.exec(v ?? '')
-  if (!m) return null
-  const lat = Number(m[1])
-  const lng = Number(m[2])
-  return lat >= 18 && lat <= 38 && lng >= -9 && lng <= 12.5 ? { lat, lng } : null
-}
-
 async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; pos?: string; w?: string; p?: string }> }) {
   const tx = serverTx()
   /** « Annuaire · Santé & Soins · Alger » : chaque partie est traduite, un nom de lieu reste tel quel. */
@@ -59,7 +50,7 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
   const label = m ? tx(m.label) : ''
   const count = tx(found > 1 ? '{n} adresses' : '{n} adresse', { n: found.toLocaleString('fr-FR') })
   // « à 300 m du centre » : la distance dit toujours d’où elle part.
-  const away = (km: number) => tx(position ? 'à {distance} de vous' : 'à {distance} du centre', { distance: distance(km) })
+  const away = (km: number) => tx(position ? 'à {distance} de vous' : 'à {distance} du centre', { distance: distanceLabel(km) })
   const again = m ? m.label : query
   return (
     <>
@@ -155,7 +146,7 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
                           )}
                         </small>
                       </span>
-                      {h.distanceKm != null && <span className="sr-dist">{distance(h.distanceKm)}</span>}
+                      {h.distanceKm != null && <span className="sr-dist">{distanceLabel(h.distanceKm)}</span>}
                       <span className="sr-chev" aria-hidden="true">›</span>
                     </Link>
                   </li>
