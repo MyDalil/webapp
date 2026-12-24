@@ -1,6 +1,8 @@
 import { specialHoursField } from '@/platform/referentiel/horaires'
-import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 import { revalidateLangs } from '@/platform/revalidate'
+import { oublier } from '@/platform/lecture'
+import { etiquettesFiche } from './etiquettes'
 import { contactField, guardPublication, keepPublishedBase, markTechnicalUpdate, isAdmin, isAdminField, isStaff, isStaffField, publishedOrStaff } from '@/platform/access'
 import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { criteriaFor, requireProof, verificationTab } from '@/modules/confiance'
@@ -38,13 +40,26 @@ const prepare: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
 /** Le site public se met à jour dès qu’une fiche est enregistrée, sans redéploiement. */
 const refresh: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
   if (req.context?.skipRevalidate) return doc
+  // Brouillon jamais publié : le site public ne change pas.
+  if (doc._status !== 'published' && previousDoc?._status !== 'published') return doc
   try {
+    // Listes et compteurs où la fiche paraît ou paraissait : les pages qui les lisent sont refaites à leur prochaine visite.
+    oublier(etiquettesFiche(doc, previousDoc))
     revalidateLangs('/annuaire')
     revalidateLangs(`/annuaire/${doc.sector}`)
     revalidateLangs(`/adresses/${doc.slug}`)
     if (previousDoc?.slug && previousDoc.slug !== doc.slug) revalidateLangs(`/adresses/${previousDoc.slug}`)
   } catch {
     // hors contexte Next (migrations, scripts) : rien à rafraîchir
+  }
+  return doc
+}
+
+const forget: CollectionAfterDeleteHook = ({ doc }) => {
+  try {
+    oublier(etiquettesFiche(doc))
+  } catch {
+    // hors contexte Next : rien à rafraîchir
   }
   return doc
 }
@@ -64,7 +79,7 @@ export const Places: CollectionConfig = {
   trash: true,
   defaultSort: 'name',
   access: { read: publishedOrStaff, create: isStaff, update: isStaff, delete: isAdmin },
-  hooks: { beforeOperation: [markTechnicalUpdate], beforeValidate: [prepare], beforeChange: [guardPublication('_status'), keepPublishedBase, requireProof], afterChange: [refresh, indexPlace, translateOnPublish('_status'), markReportsPublished], afterDelete: [unindexPlace] },
+  hooks: { beforeOperation: [markTechnicalUpdate], beforeValidate: [prepare], beforeChange: [guardPublication('_status'), keepPublishedBase, requireProof], afterChange: [refresh, indexPlace, translateOnPublish('_status'), markReportsPublished], afterDelete: [unindexPlace, forget] },
   fields: [
     {
       type: 'tabs',

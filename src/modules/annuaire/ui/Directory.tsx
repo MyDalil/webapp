@@ -12,10 +12,11 @@ import type { ListCard } from '../queries'
 import { LANGUAGES } from '@/platform/referentiel/languages'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { useWilaya } from '@/platform/shell/wilaya'
-import { filterPlaces, verifiedCriteria } from '../filters'
+import { filterPlaces, parWilaya, verifiedCriteria } from '../filters'
 import { MicButton } from '@/platform/ui/MicButton'
 import { MoreFilters } from '@/platform/ui/MoreFilters'
 import { directCategory } from '@/platform/referentiel/slugify'
+import { categoryPath } from '@/platform/referentiel/slug'
 import { distanceLabel, kmBetween, positionOf, positionParam } from '@/platform/position'
 import { toast } from '@/platform/shell/toast'
 
@@ -26,17 +27,22 @@ const FIRST_CRITERIA = ['Espace de prière', 'Sans alcool', 'Espace femmes', 'Ho
 const kmFrom = (me: [number, number], pos: [number, number] | null) => (pos ? kmBetween({ lat: me[0], lng: me[1] }, { lat: pos[0], lng: pos[1] }) : 1e6)
 /** Lignes montrées d’abord, puis à chaque « Voir plus » : la page reste légère sur un téléphone ; la carte montre tout. */
 const STEP = 60
+/** Liste nationale : quelques adresses par ville, puis « Tout voir » — comme « Trouver un praticien ». */
+const PAR_VILLE = 4
+const VILLES = 12
 
 /**
  * Annuaire (24 déc. 2026) : même modèle que « Trouver un praticien » — recherche en haut, catégories en pastilles, lignes, carte à côté.
  * La catégorie se choisit par les pastilles seulement : chacune a sa page. Données : collection « Adresses » (Neon).
  */
 export function Directory({
-  places: initial, total: initialTotal, initialSector = '', initialCategory = '', initialWilaya = '', photo, intro, nav, sponsored, foot,
+  places: initial, total: initialTotal, initialSector = '', initialCategory = '', initialWilaya = '', photo, intro, nav, sponsored, foot, counts,
 }: {
   places: ListCard[]; total?: number; initialSector?: string; initialCategory?: string; initialWilaya?: string
   /** Photo d’en-tête, titre de la page, choix de la catégorie, mises en avant et liens par ville : rendus par le serveur, placés ici. */
   photo: ReactNode; intro: ReactNode; nav?: ReactNode; sponsored?: ReactNode; foot?: ReactNode
+  /** Nombre exact d’adresses de la catégorie par wilaya (la page ne reçoit que les premières). */
+  counts?: Record<string, number>
 }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
   const lang = useLang()
@@ -58,6 +64,7 @@ export function Directory({
   const [favorite, setFavorite] = useState(false)
   const [criteria, setCriteria] = useState<string[]>([])
   const [shown, setShown] = useState(STEP)
+  const [villes, setVilles] = useState(VILLES)
   const chosen = useWilaya()
   // Carte de la fiche praticien : en bandeau au-dessus de la liste, au niveau des rues ; plein écran à la demande sur téléphone et tablette.
   const [mapOpen, setMapOpen] = useState(false)
@@ -79,6 +86,12 @@ export function Directory({
   }, [mapOpen])
   // Wilaya imposée par le lien ou choisie ici : la wilaya de l’en-tête ne l’écrase plus (ref lue dans le même rendu).
   const pinned = useRef(Boolean(initialWilaya))
+  const choisirWilaya = (name: string) => {
+    pinned.current = true
+    setMe(null)
+    setWilayaFilter(name)
+    setCity('')
+  }
   const around = () => {
     if (me) return setMe(null)
     const no = t('Position non disponible. Autorisez la localisation, ou choisissez une wilaya.', 'Location unavailable. Allow location access, or choose a province.', 'تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع، أو اختر ولاية.')
@@ -181,6 +194,7 @@ export function Directory({
   if (listed !== results) {
     setListed(results)
     setShown(STEP)
+    setVilles(VILLES)
     setPicked(null)
   }
 
@@ -196,6 +210,43 @@ export function Directory({
   const mapList = useMemo(() => ({ me, all: whole, open: mapOpen, active: hovered ?? picked, picked, onPick: setPicked }), [me, whole, mapOpen, hovered, picked])
 
   const extra = [city, language, status, order === 'recent' ? 'recent' : ''].filter(Boolean).length + criteria.length
+  // Un filtre qui ne changerait rien n’est pas proposé.
+  const parlees = useMemo(() => new Set(scoped.flatMap((p) => p.languages)), [scoped])
+  const verifiees = scoped.some((p) => p.status === 'verified' || p.status === 'labelled')
+  // Filtres posés, écrits au-dessus des résultats : on voit ce qui réduit la liste, on l’enlève d’un geste.
+  const poses: { key: string; label: string }[] = [
+    ...(q.trim() ? [{ key: 'q', label: `« ${q.trim()} »` }] : []),
+    ...(wilaya && wilaya !== initialWilaya ? [{ key: 'wilaya', label: wilaya }] : []),
+    ...(city ? [{ key: 'city', label: city }] : []),
+    ...(language ? [{ key: 'language', label: tx(LANGUAGES.find((l) => l.value === language)?.label ?? language) }] : []),
+    ...(status ? [{ key: 'status', label: t('Vérifiée par DALIL', 'Verified by DALIL', 'تحقّق منه دليل') }] : []),
+    ...(favorite ? [{ key: 'favorite', label: t('Coups de cœur', 'Our favourites', 'مختاراتنا') }] : []),
+    ...(theme === 'nature' ? [{ key: 'theme', label: t('Nature & Espaces', 'Nature', 'الطبيعة') }] : []),
+    ...criteria.map((c) => ({ key: `critere:${c}`, label: tx(c) })),
+  ]
+  /** Retire un filtre posé, ou tous (`null`). */
+  const retirer = (key: string | null) => {
+    const vise = (k: string) => key === null || key === k
+    if (vise('q')) setQ('')
+    if (vise('wilaya')) choisirWilaya(initialWilaya)
+    if (vise('city')) setCity('')
+    if (vise('language')) setLanguage('')
+    if (vise('status')) setStatus('')
+    if (vise('favorite')) setFavorite(false)
+    if (vise('theme')) setTheme('')
+    setCriteria((l) => (key === null ? [] : l.filter((c) => key !== `critere:${c}`)))
+  }
+  const groupes = useMemo(() => (!wilaya && !me && !city && order === 'relevance' && sector && sector !== 'culture-nature-loisirs' ? parWilaya(results) : []), [results, wilaya, me, city, order, sector])
+  const ranges = groupes.length > 1
+  // Nombre annoncé : celui de la base tant que rien n’est filtré dans la page, sinon celui de la liste.
+  const local = Boolean(city || language || status || theme || criteria.length)
+  const n = me || local ? results.length : Math.max(total, results.length)
+  const combien = (x: number) => ({ fr: `${x.toLocaleString('fr-FR')} ${x > 1 ? 'adresses' : 'adresse'}`, en: `${x.toLocaleString('en')} ${x > 1 ? 'places' : 'place'}`, ar: `${x.toLocaleString('fr-FR')} عنوانًا` })[lang]
+  const ligne = (p: ListCard) => (
+    <li key={p.slug} onMouseEnter={() => setHovered(p.slug)} onMouseLeave={() => setHovered(null)}>
+      <PlaceRow p={p} distance={away(p)} />
+    </li>
+  )
   return (
     <div className="praticiens dir">
       <section className="praticiens-hero">
@@ -215,12 +266,7 @@ export function Directory({
           <span>{t('Wilaya', 'Province', 'الولاية')}</span>
           <select
             value={wilaya}
-            onChange={(e) => {
-              pinned.current = true
-              setMe(null)
-              setWilayaFilter(e.target.value)
-              setCity('')
-            }}
+            onChange={(e) => choisirWilaya(e.target.value)}
           >
             <option value="">{t('Toutes les wilayas', 'All provinces', 'كل الولايات')}</option>
             {(wilaya && !wilayas.includes(wilaya) ? [wilaya, ...wilayas] : wilayas).map((w) => (
@@ -229,6 +275,7 @@ export function Directory({
           </select>
         </label>
             <MoreFilters active={extra}>
+            {cities.length > 1 && (
             <label>
           <span>{t('Ville', 'City', 'المدينة')}</span>
           <select value={city} onChange={(e) => setCity(e.target.value)}>
@@ -238,17 +285,21 @@ export function Directory({
             ))}
           </select>
         </label>
+            )}
+            {(parlees.size > 0 || language) && (
             <label>
           <span>{t('Langue parlée', 'Language spoken', 'اللغة المتداولة')}</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="">{t('Toutes les langues', 'All languages', 'كل اللغات')}</option>
-            {LANGUAGES.map((l) => (
+            {LANGUAGES.filter((l) => parlees.has(l.value) || l.value === language).map((l) => (
               <option key={l.value} value={l.value}>
                 {tx(l.label)}
               </option>
             ))}
           </select>
         </label>
+            )}
+            {(verifiees || status) && (
             <label>
           <span>{t('Vérification', 'Verification', 'التحقق')}</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -256,6 +307,7 @@ export function Directory({
             <option value="verified">{t('Vérifiée par DALIL', 'Verified by DALIL', 'تحقّق منه دليل')}</option>
           </select>
         </label>
+            )}
             <label>
           <span>{t('Priorité', 'Sort by', 'ترتيب حسب')}</span>
           <select value={order} onChange={(e) => setOrder(e.target.value as 'relevance' | 'recent')}>
@@ -280,6 +332,7 @@ export function Directory({
           </fieldset>
         )}
         {sponsored}
+        <div className={`dir-body${results.some((p) => p.pos) ? ' has-map' : ''}`}>
         {results.some((p) => p.pos) && (
           <div className={`dir-map${mapOpen ? ' is-open' : ''}`} role="region" aria-label={t('Carte des adresses', 'Map of places', 'خريطة العناوين')}>
             {mapReady && <DirectoryMap places={results} list={mapList} />}
@@ -313,34 +366,57 @@ export function Directory({
             )}
           </div>
         )}
-        <div className="dir-body">
           <div className="dir-list">
             {failed && <p role="alert" className="list-note">{t('Recherche interrompue. Les résultats peuvent être incomplets.', 'Search interrupted. Results may be incomplete.', 'توقف البحث. قد تكون النتائج غير مكتملة.')}</p>}
             <div className="dir-head">
               <h2 className="list-title" aria-live="polite">
-                {loading ? t('Recherche…', 'Searching…', 'جارٍ البحث…') : results.length ? t('Adresses', 'Listings', 'العناوين') : t('Aucune adresse', 'No listings', 'لا توجد عناوين')}
+                {loading ? t('Recherche…', 'Searching…', 'جارٍ البحث…') : results.length ? combien(n) : t('Aucune adresse', 'No listings', 'لا توجد عناوين')}
                 {me && !loading && results.length ? ` ${t('autour de vous', 'around you', 'بالقرب منك')}` : ''}
                 {wilaya && !loading ? ` · ${wilaya}` : ''}
               </h2>
-              {favorite && (
-                <button type="button" className="chip chip-remove" onClick={() => setFavorite(false)} aria-label={t('Retirer le filtre Coups de cœur', 'Remove the favourites filter', 'إزالة تصفية المختارات')}>
-                  {t('Coups de cœur', 'Our favourites', 'مختاراتنا')} ×
-                </button>
-              )}
-              {theme === 'nature' && (
-                <button type="button" className="chip chip-remove" onClick={() => setTheme('')} aria-label={t('Retirer le filtre Nature & Espaces', 'Remove the nature filter', 'إزالة تصفية الطبيعة')}>
-                  {t('Nature & Espaces', 'Nature', 'الطبيعة')} ×
-                </button>
+              {poses.length > 0 && (
+                <ul className="dir-chips" aria-label={t('Filtres posés', 'Active filters', 'التصفية المفعّلة')}>
+                  {poses.map((f) => (
+                    <li key={f.key}>
+                      <button type="button" className="chip chip-remove" onClick={() => retirer(f.key)} aria-label={`${t('Retirer le filtre', 'Remove filter', 'إزالة التصفية')} ${f.label}`}>
+                        {f.label} <span aria-hidden="true">×</span>
+                      </button>
+                    </li>
+                  ))}
+                  {poses.length > 1 && (
+                    <li>
+                      <button type="button" className="dir-clear" onClick={() => retirer(null)}>
+                        {t('Tout effacer', 'Clear all', 'مسح الكل')}
+                      </button>
+                    </li>
+                  )}
+                </ul>
               )}
             </div>
-            {results.length ? (
-              <ul className="sr-list">
-                {results.slice(0, shown).map((p) => (
-                  <li key={p.slug} onMouseEnter={() => setHovered(p.slug)} onMouseLeave={() => setHovered(null)}>
-                    <PlaceRow p={p} distance={away(p)} />
-                  </li>
-                ))}
-              </ul>
+            {ranges ? (
+              groupes.slice(0, villes).map((g) => {
+                // Nombre écrit seulement s’il est exact : la page ne reçoit que les premières adresses d’une grande liste.
+                const tous = g.wilaya && !q.trim() && !local && counts?.[g.wilaya] ? counts[g.wilaya] : null
+                const reste = (tous ?? g.places.length) > PAR_VILLE || (!tous && total > results.length)
+                const code = WILAYAS.find((w) => w.name === g.wilaya)?.code
+                const voir = `${t('Tout voir', 'View all', 'عرض الكل')}${tous ? ` (${tous.toLocaleString('fr-FR')})` : ''} ›`
+                return (
+                  <div className="list-block" key={g.wilaya ?? '-'}>
+                    <h3 className="list-title">
+                      {g.wilaya ?? t('Autres villes', 'Other cities', 'مدن أخرى')}
+                      {g.wilaya && reste &&
+                        (category && code && !poses.length ? (
+                          <Link href={categoryPath(sector, category, code)} prefetch={false} aria-label={`${voir} ${g.wilaya}`}>{voir}</Link>
+                        ) : (
+                          <button type="button" onClick={() => choisirWilaya(g.wilaya!)} aria-label={`${voir} ${g.wilaya}`}>{voir}</button>
+                        ))}
+                    </h3>
+                    <ul className="sr-list">{g.places.slice(0, g.wilaya ? PAR_VILLE : undefined).map(ligne)}</ul>
+                  </div>
+                )
+              })
+            ) : results.length ? (
+              <ul className="sr-list">{results.slice(0, shown).map(ligne)}</ul>
             ) : (
             <div className="empty-state">
               <h3>{category ? t(`Pas encore de fiche « ${category} » ici.`, `No “${categoryLabel(category, lang)}” listing here yet.`, `لا توجد بعد صفحة «${categoryLabel(category, lang)}» هنا.`) : places.length ? t('Aucun résultat précis.', 'No precise result.', 'لا نتيجة دقيقة.') : t('La sélection se prépare.', 'The selection is being prepared.', 'الاختيار قيد التحضير.')}</h3>
@@ -370,11 +446,17 @@ export function Directory({
               )}
             </div>
             )}
-          {results.length > shown && (
-            <button type="button" className="button outline wide place-more" onClick={() => setShown((n) => n + STEP)}>
-              {t('Voir plus d’adresses', 'Show more places', 'عرض المزيد من العناوين')}
-            </button>
-          )}
+          {ranges
+            ? groupes.length > villes && (
+                <button type="button" className="button outline wide place-more" onClick={() => setVilles((v) => v + VILLES)}>
+                  {t('Voir plus de villes', 'Show more cities', 'عرض المزيد من المدن')}
+                </button>
+              )
+            : results.length > shown && (
+                <button type="button" className="button outline wide place-more" onClick={() => setShown((v) => v + STEP)}>
+                  {t('Voir plus d’adresses', 'Show more places', 'عرض المزيد من العناوين')}
+                </button>
+              )}
           <Link className="dd-all place-suggest" href="/proposer" prefetch={false}>
             {t('Une adresse manque ? Proposez-la', 'Missing a place? Suggest it', 'عنوان ناقص؟ اقترحه')} <span aria-hidden="true">›</span>
           </Link>

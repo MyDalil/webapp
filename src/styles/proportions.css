@@ -316,3 +316,37 @@ main#app { overflow-x: clip; }
   .dir-map:not(.is-open) .dir-map-pill.is-whole { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .map-live::after, .map-me::after { animation: none; } }
+
+/* ——— Liste et carte (24 déc. 2026) ———
+   Ordinateur : la liste dès le premier écran, la carte à côté, qui suit. Téléphone : carte basse, première adresse visible. */
+.praticiens.dir .praticiens-hero { padding-block: 28px 24px; }
+.dir .dir-search .more-filters { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; align-self: flex-end; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface); color: var(--text); font: 600 .95rem Inter, sans-serif; cursor: pointer; }
+.dir .dir-search .more-filters b { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--green); color: var(--bg); font-size: 12px; }
+.dir .dir-search .more-filters-fields:not(.is-open) { display: none; }
+.dir .dir-search { flex-wrap: wrap; }
+@media (min-width: 761px) { .dir .dir-search .more-filters-fields.is-open { display: flex; flex: 1 0 100%; gap: 10px; } }
+.dir-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dir-chips .chip-remove { min-height: 36px; }
+.dir-clear, #app .dir .list-title button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--green); font: 600 .88rem/1.3 Inter, sans-serif; cursor: pointer; }
+#app .dir .list-title button { margin-inline-start: auto; white-space: nowrap; }
+.dir .list-block { margin-top: 22px; } .dir .list-block:first-of-type { margin-top: 0; }
+#app .dir .list-block .list-title { margin-bottom: 8px; }
+.dir-body .dir-map { margin-top: 0; }
+@media (min-width: 1121px) {
+  .dir-body.has-map { grid-template-columns: minmax(0, 1fr) 460px; align-items: start; }
+  .dir-body.has-map .dir-map { grid-column: 2; grid-row: 1; position: sticky; top: 76px; height: calc(100vh - 100px); min-height: 460px; }
+  .dir-body.has-map .dir-list { grid-column: 1; grid-row: 1; }
+  .dir-body .dir-map::after { display: none; }
+}
+@media (max-width: 760px) {
+  .praticiens.dir .praticiens-hero { padding-block: 20px 18px; }
+  .praticiens.dir .praticiens-hero .auth-lead { display: none; }
+  .dir .section { padding-top: 14px; }
+  .dir-body { margin-top: 14px; gap: 18px; }
+  .dir-body .dir-map:not(.is-open) { height: 210px; }
+  .dir-map:not(.is-open) .dir-map-key { display: none; }
+  .dir-map:not(.is-open) .dir-map-tools { top: auto; bottom: 12px; }
+  .dir-map:not(.is-open):has(.dir-map-card) { height: 300px; } .dir-map:not(.is-open):has(.dir-map-card) .dir-map-tools { display: none; }
+  .dir-chips .chip-remove { min-height: 44px; }
+}
+html[dir="rtl"] .dir-map .maplibregl-ctrl-top-left { left: auto; right: 0; }

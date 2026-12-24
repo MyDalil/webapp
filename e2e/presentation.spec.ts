@@ -103,7 +103,15 @@ test('annuaire : carte avant la liste, autour de moi', async ({ page, context })
   await page.goto('/annuaire/sante-soins')
   const carte = page.locator('.dir-map')
   await expect(carte).toBeVisible()
-  expect((await carte.boundingBox())!.y).toBeLessThan((await page.locator('.dir-list').boundingBox())!.y)
+  // Ordinateur : la liste au premier écran, la carte à côté. Téléphone : carte au-dessus, première adresse visible sans défiler.
+  const [c, l] = await Promise.all(['.dir-map', '.dir-list'].map((s) => page.locator(s).first().boundingBox()))
+  const vue = page.viewportSize()!
+  if (vue.width > 1120) expect(c!.x).toBeGreaterThan(l!.x + l!.width - 1)
+  else expect(c!.y).toBeLessThan(l!.y)
+  await page.goto('/annuaire/sante-soins/laboratoires')
+  const premiere = await page.locator('.dir-list .rl').first().boundingBox()
+  expect(premiere!.y, 'première adresse visible sans défiler').toBeLessThan(vue.height)
+  await page.goto('/annuaire/sante-soins')
   const demande = page.waitForRequest((r) => /\/api\/annuaire\?.*pos=36\.75\d%2C3\.042/.test(r.url()))
   await page.getByRole('button', { name: 'Autour de moi' }).click()
   await demande
