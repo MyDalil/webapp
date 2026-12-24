@@ -288,7 +288,7 @@ export function Directory({
                 <Icon name="locate" /> {locating ? t('Localisation…', 'Locating…', 'جارٍ تحديد الموقع…') : t('Autour de moi', 'Near me', 'بالقرب مني')}
               </button>
               {!me && (
-                <button type="button" className="dir-map-pill is-whole" onClick={() => setWhole(!whole)} aria-pressed={whole}>
+                <button type="button" className="dir-map-pill is-whole" onClick={() => { setPicked(null); setWhole(!whole) }} aria-pressed={whole}>
                   {wilaya || t('Toute l’Algérie', 'All of Algeria', 'كل الجزائر')}
                 </button>
               )}
