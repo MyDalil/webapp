@@ -1,5 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
+import { readdirSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { SITE_REDIRECTS } from './src/platform/routes'
@@ -16,7 +17,11 @@ const OG_ASSETS = [
   './public/favicon.svg',
 ]
 
+/** Dernière migration : change la clé des lectures partagées (`src/platform/lecture.ts`) quand les données changent en masse. */
+const DATA_VERSION = readdirSync(path.join(dirname, 'src/migrations')).filter((f) => /^\d{8}_\d{6}.*\.ts$/.test(f)).sort().at(-1)?.replace('.ts', '') ?? ''
+
 const nextConfig: NextConfig = {
+  env: { DALIL_DATA_VERSION: DATA_VERSION },
   async headers() {
     return [
       {
