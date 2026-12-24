@@ -94,6 +94,27 @@ test('fiche avec photos : carte en haut, photos dessous', async ({ page }) => {
   await expect(page.locator('.dd-minimap, .dd-hero')).toHaveCount(0)
 })
 
+/** Carte de l’annuaire (24 déc. 2026) : celle de la fiche praticien, en bandeau avant la liste, avec « Autour de moi ». Fond de carte remplacé : aucun appel extérieur. */
+test('annuaire : carte avant la liste, autour de moi', async ({ page, context }) => {
+  const style = { version: 8, sources: {}, layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#eee' } }] }
+  await context.route('**/tiles.openfreemap.org/**', (r) => r.fulfill({ json: style }))
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 36.7525, longitude: 3.042 })
+  await page.goto('/annuaire/sante-soins')
+  const carte = page.locator('.dir-map')
+  await expect(carte).toBeVisible()
+  expect((await carte.boundingBox())!.y).toBeLessThan((await page.locator('.dir-list').boundingBox())!.y)
+  const demande = page.waitForRequest((r) => /\/api\/annuaire\?.*pos=36\.75\d%2C3\.042/.test(r.url()))
+  await page.getByRole('button', { name: 'Autour de moi' }).click()
+  await demande
+  await expect(page.locator('.dir-head')).toContainText(/autour de vous|Aucune adresse/)
+  // Hors d’Algérie : un message clair, la liste ne change pas.
+  await page.reload()
+  await context.setGeolocation({ latitude: 48.85, longitude: 2.35 })
+  await page.getByRole('button', { name: 'Autour de moi' }).click()
+  await expect(page.getByText('Vous êtes hors d’Algérie')).toBeVisible()
+})
+
 /** Chaque rubrique, chaque catégorie de l’annuaire et chaque lien du menu ouvre la présentation actuelle (24 déc. 2026). */
 test('liens du menu et catégories : tous sur la présentation actuelle', async ({ page, request }, info) => {
   test.skip(info.project.name !== 'ordinateur', 'même HTML au téléphone')

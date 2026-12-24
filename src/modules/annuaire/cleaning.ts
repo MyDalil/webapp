@@ -160,6 +160,9 @@ export function plainIntro(intro: string, oldCity: string, newCity: string): str
   return operator.replace(/\bwilaya de (?=[AEIOUYÀÂÉÈÊÎÔÛ])/g, 'wilaya d’')
 }
 
+/** Un laboratoire, un centre d’imagerie ou d’esthétique reste où il est, même avec un nom de médecin. */
+const STAYS_LAB = /\blab|lab\b|\blam\b|analys|imag|radio|patholog|biolog|scan|\birm\b|diagnos|\bci[mn]|\bcdm|مخبر|مختبر|تحاليل|اشعة|الأشعة|التصوير|esth[ée]t|aesthet|تجميل|centre|center|h[oô]pital|الحجامة/i
+
 export type Reclass = { sector: string; category: string; intro: string }
 const RULES: { from: string[]; test: RegExp; not?: RegExp; to: Reclass }[] = [
   { from: ['Formation professionnelle'], test: /\bauto[\s-]*[ée]cole/i, to: { sector: 'education-formation', category: 'Auto-écoles', intro: 'Auto-école' } },
@@ -169,6 +172,15 @@ const RULES: { from: string[]; test: RegExp; not?: RegExp; to: Reclass }[] = [
     from: ['Laboratoires'],
     test: /gyn[ée]colog|p[ée]diatr|cardiolog|ophtalm|dermatolog|urolog|neurolog|neurochirurg|^cabinet\b|cabinet (de |m[ée]dical|du )|m[ée]decin\b|chirurgi/i,
     not: /\blab(o|oratoire)?s?\b|analys|clinique m[ée]dico/i,
+    to: { sector: 'sante-soins', category: 'Médecins', intro: 'Cabinet médical' },
+  },
+  // Laboratoires (24 déc. 2026, demande de Rad) : spécialité, cabinet ou clinique écrits dans le nom. « Dr X » seul ne prouve rien : inchangé.
+  { from: ['Laboratoires'], test: /parodont|[اأ]سنان/i, not: STAYS_LAB, to: { sector: 'sante-soins', category: 'Dentistes', intro: 'Cabinet dentaire' } },
+  { from: ['Laboratoires'], test: /^(poly)?clinique\b|^clinic\b|\bclinic$/i, not: STAYS_LAB, to: { sector: 'sante-soins', category: 'Cliniques', intro: 'Clinique' } },
+  {
+    from: ['Laboratoires'],
+    test: /psychi?atr|psychaitre|endocrin|gastro|\borl\b|pneumolog|rh?h?eumatolog|n[ée]phrolog|orthop[ée]d|angiolog|infectiolog|h[ée]matolog|allergolog|general medicine|عيادة (الدكتور|الطبيب)|[اأ]خصائي|مختص|متخصص|(طب|لأمراض|أمراض|جراحة) ال|الأمراض|طب داخلي|للطب|الطب العام/i,
+    not: STAYS_LAB,
     to: { sector: 'sante-soins', category: 'Médecins', intro: 'Cabinet médical' },
   },
   { from: ['Artisans', 'Formation professionnelle'], test: /^cr[eè]che/i, not: /[ée]cole/i, to: { sector: 'education-formation', category: 'Crèches', intro: 'Crèche ou jardin d’enfants' } },

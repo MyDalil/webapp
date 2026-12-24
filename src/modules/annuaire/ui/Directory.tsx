@@ -16,11 +16,14 @@ import { filterPlaces, verifiedCriteria } from '../filters'
 import { MicButton } from '@/platform/ui/MicButton'
 import { MoreFilters } from '@/platform/ui/MoreFilters'
 import { directCategory } from '@/platform/referentiel/slugify'
+import { distanceLabel, kmBetween, positionOf, positionParam } from '@/platform/position'
+import { toast } from '@/platform/shell/toast'
 
 const DirectoryMap = dynamic(() => import('./DirectoryMap').then((m) => m.DirectoryMap), { ssr: false })
 
 /** Valeurs DALIL en tête (espace de prière, sans alcool, non-mixité), puis l’ordre alphabétique. */
 const FIRST_CRITERIA = ['Espace de prière', 'Sans alcool', 'Espace femmes', 'Horaires hommes / femmes', 'Piscine non mixte']
+const kmFrom = (me: [number, number], pos: [number, number] | null) => (pos ? kmBetween({ lat: me[0], lng: me[1] }, { lat: pos[0], lng: pos[1] }) : 1e6)
 /** Lignes montrées d’abord, puis à chaque « Voir plus » : la page reste légère sur un téléphone ; la carte montre tout. */
 const STEP = 60
 
@@ -56,22 +59,50 @@ export function Directory({
   const [criteria, setCriteria] = useState<string[]>([])
   const [shown, setShown] = useState(STEP)
   const chosen = useWilaya()
-  // Carte : toujours visible sur grand écran ; sur mobile et tablette, plein écran à la demande (zoom aux doigts).
-  const [wide, setWide] = useState(false)
+  // Carte de la fiche praticien : en bandeau au-dessus de la liste, au niveau des rues ; plein écran à la demande sur téléphone et tablette.
   const [mapOpen, setMapOpen] = useState(false)
+  // La carte se charge quand la page est au repos : le titre et la liste d’abord.
+  const [mapReady, setMapReady] = useState(false)
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1121px)')
-    const on = () => setWide(mq.matches)
-    on()
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
+    const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 600))
+    idle(() => setMapReady(true), { timeout: 2500 })
   }, [])
+  const [picked, setPicked] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [whole, setWhole] = useState(false)
+  // « Autour de moi » : position arrondie à 100 m, gardée dans la page seulement.
+  const [me, setMe] = useState<[number, number] | null>(null)
+  const [locating, setLocating] = useState(false)
   useEffect(() => {
     document.documentElement.classList.toggle('map-sheet-open', mapOpen)
     return () => document.documentElement.classList.remove('map-sheet-open')
   }, [mapOpen])
   // Wilaya imposée par le lien ou choisie ici : la wilaya de l’en-tête ne l’écrase plus (ref lue dans le même rendu).
   const pinned = useRef(Boolean(initialWilaya))
+  const around = () => {
+    if (me) return setMe(null)
+    const no = t('Position non disponible. Autorisez la localisation, ou choisissez une wilaya.', 'Location unavailable. Allow location access, or choose a province.', 'تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع، أو اختر ولاية.')
+    if (!('geolocation' in navigator)) return toast(no)
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false)
+        const at = positionOf(positionParam(p.coords.latitude, p.coords.longitude))
+        if (!at) return toast(t('Vous êtes hors d’Algérie. Choisissez une wilaya.', 'You are outside Algeria. Choose a province.', 'أنت خارج الجزائر. اختر ولاية.'))
+        // La position l’emporte sur la wilaya et la ville choisies.
+        pinned.current = true
+        setWilayaFilter('')
+        setCity('')
+        setWhole(false)
+        setMe([at.lat, at.lng])
+      },
+      () => {
+        setLocating(false)
+        toast(no)
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    )
+  }
 
   // Liens des menus et des cartes : ?category=…, ?theme=nature, ?wilaya=<code ou nom>, ?q=…, ?ville=…
   useEffect(() => {
@@ -96,7 +127,7 @@ export function Directory({
   }, [chosen])
 
   // Périmètre serveur : relu à chaque changement de secteur, spécialité, wilaya, coups de cœur ou recherche (après 350 ms de pause).
-  const scope = JSON.stringify({ sector, category, wilaya, q: q.trim(), favorite })
+  const scope = JSON.stringify({ sector, category, wilaya, q: q.trim(), favorite, me })
   const firstScope = useRef(scope)
   useEffect(() => {
     if (scope === firstScope.current) return
@@ -111,6 +142,7 @@ export function Directory({
       if (wilaya) p.set('wilaya', wilaya)
       if (q.trim()) p.set('q', q.trim())
       if (favorite) p.set('coeur', '1')
+      if (me) p.set('pos', positionParam(me[0], me[1]))
       try {
         const res = await fetch(`/api/annuaire?${p}`, { signal: ctrl.signal })
         if (!res.ok) setFailed(true)
@@ -139,17 +171,29 @@ export function Directory({
 
   const results = useMemo(() => {
     const list = filterPlaces(scoped, { q, category, theme, city, status, language, favorite, criteria })
+    // Autour de soi : la plus proche d’abord ; une position approximative passe après les positions sûres.
+    if (me) return [...list].sort((a, b) => Number(b.exact) - Number(a.exact) || kmFrom(me, a.pos) - kmFrom(me, b.pos))
     return order === 'recent' ? [...list].sort((a, b) => b.updated.localeCompare(a.updated)) : list
-  }, [scoped, q, category, theme, city, status, order, language, favorite, criteria])
+  }, [scoped, q, category, theme, city, status, order, language, favorite, criteria, me])
 
   // Un autre filtre : on repart du début de la liste.
   const [listed, setListed] = useState(results)
   if (listed !== results) {
     setListed(results)
     setShown(STEP)
+    setPicked(null)
   }
 
   const checkable = useMemo(() => verifiedCriteria(scoped).sort((a, b) => (FIRST_CRITERIA.includes(b) ? 1 : 0) - (FIRST_CRITERIA.includes(a) ? 1 : 0)), [scoped])
+
+  const open = picked ? results.find((p) => p.slug === picked) : null
+  const vague = results.some((p) => p.pos && !p.exact)
+  const away = (p: ListCard) => {
+    if (!me || !p.pos || !p.exact) return null
+    const d = distanceLabel(kmFrom(me, p.pos))
+    return t(`à ${d} de vous`, `${d} from you`, `على بعد ${d} منك`)
+  }
+  const mapList = useMemo(() => ({ me, all: whole, open: mapOpen, active: hovered ?? picked, picked, onPick: setPicked }), [me, whole, mapOpen, hovered, picked])
 
   const extra = [city, language, status, order === 'recent' ? 'recent' : ''].filter(Boolean).length + criteria.length
   return (
@@ -173,6 +217,7 @@ export function Directory({
             value={wilaya}
             onChange={(e) => {
               pinned.current = true
+              setMe(null)
               setWilayaFilter(e.target.value)
               setCity('')
             }}
@@ -235,12 +280,46 @@ export function Directory({
           </fieldset>
         )}
         {sponsored}
+        {results.some((p) => p.pos) && (
+          <div className={`dir-map${mapOpen ? ' is-open' : ''}`} role="region" aria-label={t('Carte des adresses', 'Map of places', 'خريطة العناوين')}>
+            {mapReady && <DirectoryMap places={results} list={mapList} />}
+            <div className="dir-map-tools">
+              <button type="button" className="dir-map-pill" onClick={around} disabled={locating} aria-pressed={Boolean(me)}>
+                <Icon name="locate" /> {locating ? t('Localisation…', 'Locating…', 'جارٍ تحديد الموقع…') : t('Autour de moi', 'Near me', 'بالقرب مني')}
+              </button>
+              {!me && (
+                <button type="button" className="dir-map-pill is-whole" onClick={() => setWhole(!whole)} aria-pressed={whole}>
+                  {wilaya || t('Toute l’Algérie', 'All of Algeria', 'كل الجزائر')}
+                </button>
+              )}
+              <button type="button" className="dir-map-pill is-expand" onClick={() => setMapOpen(!mapOpen)}>
+                <Icon name={mapOpen ? 'list' : 'expand'} /> {mapOpen ? t('Voir la liste', 'View list', 'عرض القائمة') : t('Agrandir', 'Enlarge', 'تكبير')}
+              </button>
+            </div>
+            {open ? (
+              <div className="dir-map-card">
+                <PlaceRow p={open} distance={away(open)} />
+                <button type="button" className="dir-map-close" onClick={() => setPicked(null)} aria-label={t('Fermer', 'Close', 'إغلاق')}>
+                  <Icon name="x" />
+                </button>
+              </div>
+            ) : (
+              vague && (
+                <p className="dir-map-key">
+                  <span className="is-exact">{t('Position exacte', 'Exact location', 'موقع دقيق')}</span>
+                  <span className="is-vague">{t('Position approximative', 'Approximate location', 'موقع تقريبي')}</span>
+                </p>
+              )
+            )}
+          </div>
+        )}
         <div className="dir-body">
           <div className="dir-list">
             {failed && <p role="alert" className="list-note">{t('Recherche interrompue. Les résultats peuvent être incomplets.', 'Search interrupted. Results may be incomplete.', 'توقف البحث. قد تكون النتائج غير مكتملة.')}</p>}
             <div className="dir-head">
               <h2 className="list-title" aria-live="polite">
                 {loading ? t('Recherche…', 'Searching…', 'جارٍ البحث…') : results.length ? t('Adresses', 'Listings', 'العناوين') : t('Aucune adresse', 'No listings', 'لا توجد عناوين')}
+                {me && !loading && results.length ? ` ${t('autour de vous', 'around you', 'بالقرب منك')}` : ''}
                 {wilaya && !loading ? ` · ${wilaya}` : ''}
               </h2>
               {favorite && (
@@ -253,16 +332,12 @@ export function Directory({
                   {t('Nature & Espaces', 'Nature', 'الطبيعة')} ×
                 </button>
               )}
-              {/* Téléphone et tablette : la carte s’ouvre en plein écran. */}
-              <button type="button" className="map-open" onClick={() => setMapOpen(true)}>
-                <Icon name="pin" /> {t('Carte', 'Map', 'الخريطة')}
-              </button>
             </div>
             {results.length ? (
               <ul className="sr-list">
                 {results.slice(0, shown).map((p) => (
-                  <li key={p.slug}>
-                    <PlaceRow p={p} />
+                  <li key={p.slug} onMouseEnter={() => setHovered(p.slug)} onMouseLeave={() => setHovered(null)}>
+                    <PlaceRow p={p} distance={away(p)} />
                   </li>
                 ))}
               </ul>
@@ -304,14 +379,6 @@ export function Directory({
             {t('Une adresse manque ? Proposez-la', 'Missing a place? Suggest it', 'عنوان ناقص؟ اقترحه')} <span aria-hidden="true">›</span>
           </Link>
             {foot}
-          </div>
-          <div className={`map-panel${mapOpen ? ' is-open' : ''}`} aria-label={t('Carte des adresses', 'Map of places', 'خريطة العناوين')}>
-            {mapOpen && (
-              <button type="button" className="map-close" onClick={() => setMapOpen(false)}>
-                <Icon name="list" /> {t('Voir la liste', 'View list', 'عرض القائمة')}
-              </button>
-            )}
-            {(wide || mapOpen) && <DirectoryMap places={results} />}
           </div>
         </div>
       </section>
