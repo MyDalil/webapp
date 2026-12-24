@@ -167,7 +167,10 @@ export function DirectoryMap({ places, zoom, itineraire, list }: { places: Pin[]
   const mounted = useRef(false)
   const sprite = useRef<HTMLDivElement>(null)
   const pick = useRef(list?.onPick)
-  pick.current = list?.onPick
+  const onPick = list?.onPick
+  useEffect(() => {
+    pick.current = onPick
+  }, [onPick])
   const icons = list ? [...new Set(places.map(iconOf))].sort() : []
   const iconKey = icons.join()
   const glyphs = () => new Map([...(sprite.current?.querySelectorAll<HTMLElement>('[data-icon]') ?? [])].map((e) => [e.dataset.icon!, e.querySelector('svg')?.innerHTML ?? '']))

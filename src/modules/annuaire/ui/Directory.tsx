@@ -77,6 +77,8 @@ export function Directory({
     document.documentElement.classList.toggle('map-sheet-open', mapOpen)
     return () => document.documentElement.classList.remove('map-sheet-open')
   }, [mapOpen])
+  // Wilaya imposée par le lien ou choisie ici : la wilaya de l’en-tête ne l’écrase plus (ref lue dans le même rendu).
+  const pinned = useRef(Boolean(initialWilaya))
   const around = () => {
     if (me) return setMe(null)
     const no = t('Position non disponible. Autorisez la localisation, ou choisissez une wilaya.', 'Location unavailable. Allow location access, or choose a province.', 'تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع، أو اختر ولاية.')
@@ -101,8 +103,6 @@ export function Directory({
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     )
   }
-  // Wilaya imposée par le lien ou choisie ici : la wilaya de l’en-tête ne l’écrase plus (ref lue dans le même rendu).
-  const pinned = useRef(Boolean(initialWilaya))
 
   // Liens des menus et des cartes : ?category=…, ?theme=nature, ?wilaya=<code ou nom>, ?q=…, ?ville=…
   useEffect(() => {
