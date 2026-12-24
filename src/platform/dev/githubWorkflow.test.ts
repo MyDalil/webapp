@@ -91,6 +91,8 @@ describe('retour de livraison signé par GitHub Actions', () => {
     const callback = readFileSync('.github/workflows/suivi-livraison.yml', 'utf8')
     expect(marker).toContain('permissions: {}')
     expect(marker).toContain("github.event.deployment.environment == 'Preview'")
+    expect(marker).toContain("github.event.deployment_status.state == 'failure'")
+    expect(callback).toContain("github.event.workflow_run.display_title == 'Preview MyDalil terminée'")
     expect(callback).toContain('id-token: write')
     expect(callback).toContain(audience)
     expect(callback).toContain("github.ref == 'refs/heads/main'")

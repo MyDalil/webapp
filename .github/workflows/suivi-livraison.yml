@@ -18,6 +18,7 @@ jobs:
        (github.event.workflow_run.name == 'Signal Preview MyDalil' &&
         github.event.workflow_run.path == '.github/workflows/preview-vercel.yml' &&
         github.event.workflow_run.event == 'deployment_status' &&
+        github.event.workflow_run.display_title == 'Preview MyDalil terminée' &&
         github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
