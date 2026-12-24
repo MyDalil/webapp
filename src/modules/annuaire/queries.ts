@@ -10,6 +10,7 @@ import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { RESULT_LABEL, STATUS_LABEL } from '@/modules/confiance'
 import { keptSlug } from './duplicates'
 import { appellation } from './appellation'
+import { adresseCourte } from './adresseCourte'
 import { categoryPhoto } from './listings'
 import { dialNumber } from '@/platform/phone'
 import { directionsUrl } from '@/platform/maps'
@@ -410,8 +411,7 @@ function toLine(p: Place, joined: boolean): PlaceLine {
   const { titre, metier } = appellation(p.name, p.category, [ville, wilaya])
   // Rue seule : la ville est déjà écrite au-dessus. Un « repère » qui ne dit que la ville n’apporte rien.
   const known = new Set([ville, wilaya, 'Algérie', 'Algeria', 'Algiers'].map((x) => x.toLowerCase()))
-  // Un numéro de téléphone glissé dans l’adresse suit la règle des coordonnées : il n’est pas affiché ici.
-  const parts = (p.address || p.place || '').replace(/(?:\+213|\b0)[\s.-]?\d(?:[\s.-]?\d){7,8}\b/g, ' ').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !known.has(x.toLowerCase()) && x !== p.name && !/^\d{5}$/.test(x))
+  const parts = adresseCourte(p.address || p.place || '', p.name).split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !known.has(x.toLowerCase()) && x !== p.name && !/^\d{5}$/.test(x))
   return {
     slug: p.slug!,
     titre,

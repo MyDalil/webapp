@@ -30,6 +30,12 @@ Une règle marquée **contrôlée** est vérifiée par `e2e/presentation.spec.ts
 - Un appui sur une goutte ouvre la même ligne que dans la liste (« Appeler », « Itinéraire »).
 - « Autour de moi » : demandé par un bouton, position arrondie à 100 m, jamais enregistrée.
 
+## 3 quater. Liste et carte (exemple du 24 déc. 2026)
+- Ordinateur : la liste au premier écran, la carte à côté, qui suit le défilement. Téléphone : carte basse au-dessus, première adresse visible sans défiler. **Contrôlée.**
+- Liste nationale : quatre adresses par ville puis « Tout voir (nombre) », comme `/praticiens`. Un nombre n’est écrit que s’il est exact.
+- Recherche, wilaya, « Filtres ». Un filtre qui ne changerait rien n’est pas proposé. Un filtre posé se lit au-dessus de la liste et s’enlève d’un geste.
+- Une adresse ne répète pas le nom du lieu et ne montre pas de code de carte (« QF22+MG »).
+
 ## 3 bis. Toutes les pages, sans exception
 - La page d’accueil donne la direction artistique : grandes photos, tuiles photo, dégradés de couleur, recherche en verre. Jamais une page fade en deux couleurs.
 - Une photo derrière le titre de chaque page, même avec un formulaire (`HeadPhoto`, choix dans `headPhotos.ts`), auteur affiché. **Contrôlée.** Exceptions : `/praticiens` (modèle), fiches (carte en haut) et parcours connecté.

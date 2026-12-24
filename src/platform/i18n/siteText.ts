@@ -2092,6 +2092,8 @@ export const SITE_SERVER: SiteDict = {
   "Autres établissements de santé": ["Other health establishments", "مؤسسات صحية أخرى"],
   "Adresses de l’annuaire": ["Addresses in the directory", "عناوين من الدليل"],
   "Élargir la recherche": ["Widen the search", "توسيع البحث"],
+  "Appelez, ou lancez l’itinéraire en un geste.": ["Call, or get directions in one tap.", "اتصل، أو افتح الاتجاهات بلمسة واحدة."],
+  "Dans {n} wilayas. Appelez, ou lancez l’itinéraire en un geste.": ["In {n} provinces. Call, or get directions in one tap.", "في {n} ولاية. اتصل، أو افتح الاتجاهات بلمسة واحدة."],
   "Aucun résultat pour ces critères": ["No results for these criteria", "لا نتائج بهذه المعايير"],
   "La recherche n’a pas identifié de fiche pour la spécialité «": ["The search found no listing for the specialty “", "لم يجد البحث صفحة للتخصص «"],
   "». Vérifiez auprès de ces établissements avant de vous déplacer.": ["”. Check with these establishments before you travel.", "». تأكد لدى هذه المؤسسات قبل التنقل."],

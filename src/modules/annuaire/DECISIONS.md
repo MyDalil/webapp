@@ -149,3 +149,8 @@ En cas de refus de WebGL2 à l’initialisation, garder la fiche et les résulta
 - « Je veux la même carte que chez praticien, une vraie belle carte ; des points de couleur pour les points autour de soi. » La petite carte de côté est remplacée par le bandeau de la fiche praticien, au-dessus de la liste, ouvert au niveau des rues dans le quartier le plus fourni (`mapDrops.ts`). « Autour de moi » : `/api/annuaire?pos=…`, 80 adresses à 40 km au plus.
 - Laboratoires : 82 fiches (copie de test) rangées en Médecins, Dentistes ou Cliniques parce que leur nom le prouve (`reclassify`). « Dr X » seul ne prouve rien : inchangé.
 - Erreur à ne pas refaire : refaire une page sans reprendre sa légende.
+
+## 24 déc. 2026 — Métiers, lecture partagée, base coupée
+- Rad : aucune fiche mal rangée, dans aucune catégorie ; un nom qui ne dit pas le métier se cherche en ligne, on décide, on ne rend pas de liste « à vérifier ». Règle unique `metierEcrit.ts` (import + migration `20261224_230000`), métiers trouvés en ligne `data/metiersTrouves.ts`. 889 fiches rangées, 13 mises de côté.
+- Offre gratuite Neon : 5 Go de lecture par mois et par projet. Cause du dépassement de preview : le même compteur relu 274 fois par envoi (105 Mo). Désormais `platform/lecture.ts` : une lecture sert toutes les pages, les trois langues et les envois suivants (5 Mo). Ne jamais lire la base dans une page prérendue sans passer par elle.
+- Erreur à ne pas refaire : une lecture qui avale l’erreur et rend une liste vide (« Aucune adresse » gardé 7 jours alors que la base était coupée). Une lecture lève son erreur ; Next garde la dernière bonne page.

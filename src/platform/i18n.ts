@@ -71,6 +71,7 @@ export const CATEGORY_T: Record<string, T> = {
   Cliniques: { en: 'Clinics', ar: 'عيادات' },
   Hôpitaux: { en: 'Hospitals', ar: 'مستشفيات' },
   Laboratoires: { en: 'Laboratories', ar: 'مخابر التحاليل' },
+  Vétérinaires: { en: 'Veterinarians', ar: 'أطباء بيطريون' },
   Pharmacies: { en: 'Pharmacies', ar: 'صيدليات' },
   Hijama: { en: 'Hijama (cupping)', ar: 'الحجامة' },
   Spas: { en: 'Spas', ar: 'مراكز السبا' },
