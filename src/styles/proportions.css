@@ -131,3 +131,4 @@ html[data-theme="dark"] .moderation-note .eyebrow { color: #006b3c; }
 @media (max-width: 760px) { .steps-section { padding-block: 32px; } #app .search-bar .search-go, .search-bar .search-go { width: 44px; min-width: 44px; height: 44px; min-height: 44px; } }
 .legacy .sector-page button, .legacy .sector-page a { min-height: 44px; font-size: 1rem; }
 @media (min-width: 901px) { .directory-results .rl-main p { -webkit-line-clamp: 1; } }
+.praticiens .praticiens-search :is(input:not([type="hidden"]), select, .button, .more-filters) { box-sizing: border-box; height: 48px; min-height: 48px; margin: 0; }
