@@ -20,10 +20,10 @@ export function JoinCircle() {
       .then((me) => setHidden(Boolean(me.member)))
       .catch(() => {})
   }, [pathname])
-  // Accueil seulement, téléphone et ordinateur (24 déc. 2026) : ailleurs, « Connexion » est déjà dans l’en-tête et le cercle cachait les listes.
-  if (hidden || pathname !== '/') return null
+  // Accueil et page modèle /praticiens (inchangée) seulement, téléphone et ordinateur (24 déc. 2026) : ailleurs, « Connexion » est déjà dans l’en-tête et le cercle cachait les listes.
+  if (hidden || (pathname !== '/' && pathname !== '/praticiens')) return null
   return (
-    <Link href="/connexion/particulier?tab=signup" className={`join-circle${away ? ' is-away' : ''} is-home`} aria-label={t.joinAria}>
+    <Link href="/connexion/particulier?tab=signup" className={`join-circle${away ? ' is-away' : ''}${pathname === '/' ? ' is-home' : ''}`} aria-label={t.joinAria}>
       <span>
         {t.joinA}
         <br />
