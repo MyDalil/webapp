@@ -12,6 +12,8 @@ import { CityPicker, NearMe } from '@/modules/recherche/ui'
 import { nomVille } from '@/platform/referentiel/voix'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { Icon } from '@/platform/ui/Icon'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { headPhoto } from '@/platform/referentiel/headPhotos'
 
 const ICON: Record<string, string> = { adresse: 'pin', praticien: 'health', prestataire: 'briefcase', annonce: 'grid', guide: 'file', demarche: 'file', consulat: 'building', categorie: 'list', rubrique: 'grid' }
 const distance = (d: number) => (d < 1 ? `${Math.max(50, Math.round(d * 20) * 50)} m` : `${d.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`)
@@ -65,6 +67,7 @@ async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string
       {r && (
         <section className="sr" aria-label={tx('Résultats')}>
           <header className="sr-head">
+            <HeadPhoto photo={headPhoto('', m?.label)} />
             {m ? (
               <>
                 <h1>{position ? tx('{metier} autour de vous', { metier: label }) : m.lieu ? tx('{metier} à {place}', { metier: label, place: ville(m.lieu) }) : tx('{metier} en Algérie', { metier: label })}</h1>

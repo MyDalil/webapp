@@ -6,6 +6,7 @@ import { currentMember } from '@/modules/annonces'
 import { ClassifiedForm, type FormInitial } from '@/modules/annonces/ui'
 import { payload } from '@/platform/http'
 import { WILAYAS } from '@/platform/referentiel/catalog'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Déposer une annonce', robots: { index: false } }
@@ -34,6 +35,7 @@ async function Deposer({ searchParams }: Props) {
   const wilayas = WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   return (
     <section className="auth-page container account-page">
+      <HeadPhoto photo={'marche'} />
       <p className="eyebrow">{tx('Annonces')}</p>
       <h1>{initial ? tx('Modifier mon annonce.') : tx('Déposer une annonce.')}</h1>
       {!me._verified && <p className="auth-msg error">{tx('Confirmez votre adresse email pour déposer une annonce : le lien vous a été envoyé à')}{' '}{me.email}.</p>}

@@ -10,6 +10,7 @@ import { isLang, type Lang } from '@/platform/i18n'
 import { JsonLd } from '@/platform/seo/StructuredData'
 import { placeJsonLd } from '@/platform/seo/jsonLd'
 import { absoluteUrl, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 type Props = { params: Promise<{ lang: string; slug: string }> }
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
@@ -35,6 +36,7 @@ async function ProShort({ params }: Props) {
   const partner = partnerBadge(p.plan)
   return (
     <section className="auth-page auth-narrow container account-page">
+      <HeadPhoto photo={'ghardaia-marche'} />
       <JsonLd data={placeJsonLd({ name: p.name, url: absoluteUrl(lang, p.path), lang, category: p.category, description: p.intro, phone: p.phone })} />
       <p className="eyebrow">{[p.category, p.city].filter(Boolean).join(' · ')}</p>
       <h1>{p.name}</h1>

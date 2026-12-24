@@ -2,6 +2,7 @@
 
 Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entrée : en ajouter une nouvelle qui la remplace.
 
+- **24 déc. 2026 — Pages de contenu (demande de Rad)** : en-têtes photo à la même hauteur et au même titre partout (l’accueil garde le sien), postes consulaires en lignes, aucun bouton « À venir » inactif sur les démarches, aucun texte sous 12 px, bouton d’inscription rond sur l’accueil seulement.
 - 2026-10-06 — module créé lors de la réorganisation par métiers — chaque métier évolue indépendamment avec sa mémoire.
 - 2026-10-24 — `/en` et `/ar` : vraies pages d’accueil dans leur langue (traduction fidèle des rubriques de l’accueil français, liens vers chaque service), au lieu de pages d’attente ; indexées. Les pages suivantes restent en français, ce qui est dit sur la page ; noms, adresses et horaires jamais traduits (affichés comme publiés par leur source).
 
@@ -46,3 +47,6 @@ Corriger à l’affichage les formulations historiques du formulaire professionn
 - `/conditions` (ancienne page du prototype) redirige vers `/conditions-utilisation`.
 - « 7 900 personnes » retiré de `/rejoindre` : aucun chiffre public sans source.
 - Plan du site : les pages générales y figurent dans les trois langues.
+
+## 2026-12-24 — Direction artistique de l’accueil sur toutes les pages (demande de Rad)
+- « Un arrière avec une image, même s’il y a le formulaire » ; « ressembler à la DA de la main page et pas juste une liste ». Photo d’en-tête partout (`HeadPhoto`), tuiles photo pour choisir (`PhotoTiles`), listes au dessin de `/praticiens`, page modèle qui ne change pas. Règles et contrôle : `docs/regles-ui-ux.md`, `e2e/presentation.spec.ts`.

@@ -79,7 +79,8 @@ export function Assistant() {
   // Mobile : le bouton s’efface pendant la lecture (il masquait le nom des fiches) et revient quand on remonte.
   const away = useScrolledAway()
   // Fiches détaillées : l’assistant se replie en bouton rond pour ne jamais masquer le contenu (crédits photo).
-  const compact = /^\/(adresses|prestataires|missions)\/|^\/praticiens\/[^/]+|^\/annonces\/[^/]+\/[^/]+|^\/guides\/[^/]+/.test(path ?? '')
+  // Barre entière sur l’accueil et la page modèle /praticiens (inchangée) seulement : ailleurs elle cachait le contenu ; le bouton rond l’ouvre d’un appui (24 déc. 2026).
+  const compact = path !== '/' && path !== '/praticiens'
   useEffect(() => {
     setTucked(false)
     // Une seule barre visible à la fois : tant qu’une barre de recherche de la page est à l’écran, la barre DALIL se replie en bouton ✦.
@@ -87,7 +88,7 @@ export function Assistant() {
     let raf = 0
     let tries = 0
     const watch = () => {
-      const bars = document.querySelectorAll('.search-bar, .dm-search, .tb-search, .cs-search, .filter-panel .field-icon, .xp-hero form[role="search"]')
+      const bars = document.querySelectorAll('.search-bar, .dm-search, .tb-search, .cs-search, .dir-search .field-icon, .xp-hero form[role="search"]')
       if (!bars.length) return void (tries++ < 60 && (raf = requestAnimationFrame(watch)))
       const seen = new Set<Element>()
       obs = new IntersectionObserver((es) => {

@@ -5,8 +5,10 @@ import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { getPlaceCounts, listCard, searchPlaces } from '@/modules/annuaire'
-import { CategoryTiles, Directory } from '@/modules/annuaire/ui'
+import { CategoryPhotoTiles, Directory } from '@/modules/annuaire/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { headPhoto } from '@/platform/referentiel/headPhotos'
 
 type Props = { params: Promise<{ sector: string; lang: string }> }
 
@@ -32,17 +34,22 @@ async function SectorPage({ params }: Props) {
   const { places, total } = await searchPlaces({ sector: s.slug })
   const counts = await getPlaceCounts()
   return (
-    <>
-      <section className="page-intro container compact">
-        <p className="eyebrow">
-          <Link href="/annuaire">{{ fr: 'Annuaire & Adresses', en: 'Directory', ar: 'دليل العناوين' }[lang]}</Link>
-        </p>
-        <h1>{sectorTitle(s.title, lang)}</h1>
-        <p>{{ fr: s.description, en: 'Choose a category or narrow your search by city.', ar: 'اختر فئة أو حدّد المدينة لتضييق نطاق البحث.' }[lang]}</p>
-        <CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} />
-      </section>
-      <Directory places={places.map(listCard)} total={total} sectors={[{ slug: s.slug, title: s.title, categories: s.categories }]} initialSector={s.slug} lockSector />
-    </>
+    <Directory
+      places={places.map(listCard)}
+      total={total}
+      initialSector={s.slug}
+      photo={<HeadPhoto photo={headPhoto(s.slug)} />}
+      intro={
+        <>
+          <p className="eyebrow">
+            <Link href="/annuaire">{{ fr: 'Annuaire & Adresses', en: 'Directory', ar: 'دليل العناوين' }[lang]}</Link>
+          </p>
+          <h1>{sectorTitle(s.title, lang)}</h1>
+          <p className="auth-lead">{{ fr: s.description, en: 'Choose a category or narrow your search by city.', ar: 'اختر فئة أو حدّد المدينة لتضييق نطاق البحث.' }[lang]}</p>
+        </>
+      }
+      nav={<CategoryPhotoTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} />}
+    />
   )
 }
 

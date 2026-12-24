@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { GUIDE_VISUALS, guideView } from '@/modules/contenus'
 import { FavoriteButton } from '@/modules/membres/ui'
 import { getPlaceCounts, searchPlaces } from '@/modules/annuaire'
-import { CategoryGrid, PlaceCards } from '@/modules/annuaire/ui'
+import { CategoryGrid, PlacePanel } from '@/modules/annuaire/ui'
 import { GuideTabs } from './GuideTabs'
 import { GUIDES, SECTORS } from '@/platform/referentiel/catalog'
 import { PHOTOS } from '@/platform/referentiel/photos'
@@ -87,11 +87,11 @@ async function GuidePage({ params }: Props) {
               </Link>
             )}
           </div>
-          <CategoryGrid items={categories.map(({ sector, category, n }) => ({ sector: sector.slug, category, n: NO_COUNT.has(sector.slug) ? undefined : n }))} all={main ? { href: `/annuaire/${main.slug}`, n: counted || undefined } : undefined} />
+          <CategoryGrid items={categories.map(({ sector, category, n }) => ({ sector: sector.slug, category, n: NO_COUNT.has(sector.slug) ? undefined : n }))} />
           {top && top.places.length > 0 && (
             <>
               <h3 className="g-sub">{tx('À découvrir')}</h3>
-              <PlaceCards places={top.places} />
+              <PlacePanel places={top.places} />
             </>
           )}
         </section>

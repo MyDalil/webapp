@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation'
 import { DEMARCHES, demarcheBySlug, procedureBySlug, type Demarche, type GuideFact } from '@/modules/contenus'
 import { OfficialProcedure } from '@/modules/contenus/ui'
 import { offerState, packForGuide } from '@/modules/accompagnement'
-import { SoonButton, Why } from '@/modules/accompagnement/ui'
+import { Why } from '@/modules/accompagnement/ui'
 import { Icon } from '@/platform/ui/Icon'
 import { XpHero } from '@/platform/ui/Xp'
 import { JsonLd } from '@/platform/seo/StructuredData'
@@ -128,19 +128,15 @@ async function DemarchePage({ params }: Props) {
         </ul>
       </section>
 
-      {pack && (
+      {pack && open && (
         <div className="dm-pricebar">
           <p className={pack.priceEur || pack.priceDa ? undefined : 'is-tbd'}>
             <b>{pack.price.main}</b>
             <small>{pack.perPerson ? tx('par personne') : tx('par dossier')}{' '}{tx('· accompagnement')}</small>
           </p>
-          {open ? (
-            <Link href={`/accompagnement/${pack.slug}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : réserver')}>
-              {tx('Réserver')}
-            </Link>
-          ) : (
-            <SoonButton label={tx('Réserver')} />
-          )}
+          <Link href={`/accompagnement/${pack.slug}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : réserver')}>
+            {tx('Réserver')}
+          </Link>
         </div>
       )}
 

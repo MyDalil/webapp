@@ -1,6 +1,7 @@
 import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const metadata: Metadata = { title: 'Se désinscrire', robots: { index: false } }
 
@@ -11,6 +12,7 @@ async function Unsubscribe({ searchParams }: { searchParams: Promise<{ token?: s
   const failed = fait === '0'
   return (
     <section className="page-intro container compact">
+      <HeadPhoto photo={'alger-mer'} />
       <p className="eyebrow">{tx('Newsletter')}</p>
       <h1>{done ? tx('Vous êtes désinscrit.') : failed ? tx('Ce lien n’est pas valable.') : tx('Se désinscrire des nouvelles de DALIL ?')}</h1>
       <p>

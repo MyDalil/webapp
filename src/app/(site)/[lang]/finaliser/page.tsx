@@ -5,6 +5,7 @@ import { currentMember } from '@/modules/membres'
 import { finalizeDraft, finalizeTarget } from '@/modules/pros'
 import { proText as t } from '@/modules/pros/ui'
 import { isLang } from '@/platform/i18n'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const metadata: Metadata = { title: 'Finaliser votre fiche', robots: { index: false }, referrer: 'no-referrer' }
 export const dynamic = 'force-dynamic'
@@ -29,6 +30,7 @@ async function Finaliser({ params, searchParams }: Props) {
   if (!finalizeTarget(jeton))
     return (
       <section className="auth-page auth-narrow container account-page">
+        <HeadPhoto photo={'alger-ville'} />
         {head}
         <p className="auth-msg error">{tx('Lien invalide ou expiré. Demandez un nouveau lien à l’équipe DALIL.')}</p>
       </section>
@@ -37,6 +39,7 @@ async function Finaliser({ params, searchParams }: Props) {
   if (!m?._verified)
     return (
       <section className="auth-page auth-narrow container account-page">
+        <HeadPhoto photo={'alger-ville'} />
         {head}
         <div className="button-row">
           <Link className="button primary" href={`/connexion/professionnel?next=${encodeURIComponent(`/finaliser?jeton=${jeton}`)}`}>
@@ -48,6 +51,7 @@ async function Finaliser({ params, searchParams }: Props) {
   const r = await finalizeDraft(m, jeton)
   return (
     <section className="auth-page auth-narrow container account-page">
+      <HeadPhoto photo={'alger-ville'} />
       {head}
       {'error' in r ? (
         <p className="auth-msg error">{r.error}</p>

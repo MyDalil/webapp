@@ -7,6 +7,7 @@ const P: Record<string, React.ReactNode> = {
     </>
   ),
   hospital: <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4M10 9h4M12 7v4" />,
+  flask: <path d="M9 3h6M10 3v6.2L4.9 17.6A2.3 2.3 0 0 0 6.9 21h10.2a2.3 2.3 0 0 0 2-3.4L14 9.2V3M7.4 15h9.2" />,
   pill: <path d="m4.5 12.5 8-8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1-7-7M8.5 8.5l7 7" />,
   stroller: (
     <>
@@ -239,9 +240,9 @@ export function iconFor(label: string, fallback = 'arrow'): string {
     [/tapis|canapé/, 'sofa'],
     [/voiture/, 'car'],
     [/fin de chantier/, 'wrench'],
+    [/déménagement|débarras|fourgon|transport|encombrant/, 'truck'],
     [/grand ménage/, 'home'],
     [/ménage|nettoyage|lavage/, 'spray'],
-    [/déménagement|débarras|fourgon|transport|encombrant/, 'box'],
     [/meuble|travaux|fixation|climatisation|dépannage|bricol/, 'wrench'],
     [/pelouse|haie|arbre|jardin|promenade|nature|randonn/, 'leaf'],
     [/école|scolaire/, 'school'],
@@ -304,7 +305,7 @@ export function Icon({ name }: { name: keyof typeof P | string }) {
 }
 
 /** Couleur fixe d’un pictogramme (palette --p1…--p8 de v1.css) : un même sujet garde la même couleur partout. */
-const TONE: Record<string, number> = { stethoscope: 8, hospital: 2, pill: 1, stroller: 5, pin: 1, calendar: 4, building: 7, sun: 3, leaf: 1, ticket: 5, cup: 7, utensils: 8, briefcase: 2, book: 4, health: 8, home: 3, school: 2, car: 6, cash: 1, users: 5, mosque: 1, passport: 2, globe: 6, file: 4, shield: 1, heart: 5, list: 6, grid: 3, clock: 4, wrench: 7, bolt: 3, drop: 2, brush: 5, key: 7, spray: 6, iron: 5, window: 2, sofa: 8, chat: 1, pen: 4, tooth: 2, box: 3, phone: 1, mail: 2, laptop: 2, camera: 8, baby: 5, paw: 7, dumbbell: 8, music: 4, shirt: 3, bike: 3, tag: 6, books: 4, truck: 3, star: 3 }
+const TONE: Record<string, number> = { stethoscope: 8, flask: 4, hospital: 2, pill: 1, stroller: 5, pin: 1, calendar: 4, building: 7, sun: 3, leaf: 1, ticket: 5, cup: 7, utensils: 8, briefcase: 2, book: 4, health: 8, home: 3, school: 2, car: 6, cash: 1, users: 5, mosque: 1, passport: 2, globe: 6, file: 4, shield: 1, heart: 5, list: 6, grid: 3, clock: 4, wrench: 7, bolt: 3, drop: 2, brush: 5, key: 7, spray: 6, iron: 5, window: 2, sofa: 8, chat: 1, pen: 4, tooth: 2, box: 3, phone: 1, mail: 2, laptop: 2, camera: 8, baby: 5, paw: 7, dumbbell: 8, music: 4, shirt: 3, bike: 3, tag: 6, books: 4, truck: 3, star: 3 }
 export function iconTone(name: string): string {
   const n = TONE[name] ?? ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 8) + 1
   return `var(--p${n})`
@@ -321,7 +322,7 @@ const METIER: [string, string][] = [
   ['baby', 'Crèche'],
   ['hospital', 'Hôpital,Clinique'],
   ['pill', 'Pharmacie'],
-  ['health', 'Laboratoire'],
+  ['flask', 'Laboratoire'],
   ['paw', 'Vétérinaire'],
   ['utensils', 'Traiteur,Pizzeria'],
   ['cup', 'Pâtisserie,Boulangerie,Glacier'],

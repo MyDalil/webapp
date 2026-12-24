@@ -9,6 +9,12 @@ import { CATEGORIES, DEALS, category, classifiedCounts, searchClassifieds, type 
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { PhotoTiles } from '@/platform/ui/PhotoTiles'
+import { PHOTOS, type PhotoKey } from '@/platform/referentiel/photos'
+
+/** Photo de chaque rubrique d’annonces : tuile et en-tête. */
+const HEAD_PHOTO: Record<string, PhotoKey | undefined> = { immobilier: 'alger-ville', emploi: 'svc-artisans', vehicules: 'annonces-vehicules', objets: 'marche' }
 
 const WILAYA_LIST = [...WILAYAS].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const day = (iso: string) => new Intl.DateTimeFormat(LOCALE[pageLang()], { day: 'numeric', month: 'short', timeZone: 'Africa/Algiers' }).format(new Date(iso))
@@ -52,6 +58,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
   return (
     <div className="praticiens annonces">
       <section className="praticiens-hero">
+        <HeadPhoto photo={(current && HEAD_PHOTO[current.value]) || 'ghardaia-marche'} />
         <div className="container">
           <p className="eyebrow">{tx('Annonces')}</p>
           <h1>{current ? `${tx(current.label)}.` : tx('Achetez, vendez, louez, recrutez.')}</h1>
@@ -107,20 +114,16 @@ export async function Browse({ q, fixedCategory, lang }: { q: SearchQuery; fixed
 
       {!current && (
         <section className="section container">
-          <ul className="service-tiles">
-            {CATEGORIES.map((c) => (
-              <li key={c.value}>
-                <Link href={`/annonces/${c.value}`} className="service-tile has-icon">
-                  <span className="rl-icon" style={{ ['--ic' as string]: iconTone(CLASSIFIED_ICON[c.value] ?? 'grid') }} aria-hidden="true">
-                    <Icon name={CLASSIFIED_ICON[c.value] ?? 'grid'} />
-                  </span>
-                  <b>{tx(c.label)}</b>
-                  <span>{c.subs.slice(0, 3).map(([, l]) => tx(l)).join(' · ')}</span>
-                  {!!counts.byCategory[c.value] && <small>{tx(counts.byCategory[c.value] > 1 ? '{n} annonces' : '{n} annonce', { n: counts.byCategory[c.value] })}</small>}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <PhotoTiles
+            label={tx('Annonces')}
+            items={CATEGORIES.map((c) => ({
+              href: `/annonces/${c.value}`,
+              title: tx(c.label),
+              sub: counts.byCategory[c.value] ? tx(counts.byCategory[c.value] > 1 ? '{n} annonces' : '{n} annonce', { n: counts.byCategory[c.value] }) : c.subs.slice(0, 2).map(([, l]) => tx(l)).join(' · '),
+              photo: PHOTOS[HEAD_PHOTO[c.value] ?? 'marche'].src,
+              icon: CLASSIFIED_ICON[c.value] ?? 'grid',
+            }))}
+          />
         </section>
       )}
 

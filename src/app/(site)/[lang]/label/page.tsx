@@ -2,6 +2,7 @@ import { serverTx, withLang } from '@/platform/i18n/site'
 import { pageMetadata } from '@/platform/seo/pages'
 import Link from '@/platform/ui/Link'
 import { Legacy } from '@/modules/contenus/ui'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = pageMetadata('/label')
 
@@ -18,6 +19,7 @@ function LabelPage() {
   return (
     <>
       <section className="excellence-hero container">
+        <HeadPhoto photo={'djamaa'} />
         <div className="excellence-copy">
           <p className="eyebrow gold">{tx('Qualité · Confiance · Algérie')}</p>
           <h1>{tx('Le label indépendant qui distingue l’excellence.')}</h1>

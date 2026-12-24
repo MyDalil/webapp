@@ -2,7 +2,9 @@ import { withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import { asLang, factualDescription, ficheMetadata } from '@/platform/seo/metadata'
 import { notFound } from 'next/navigation'
-import { firstHeading, firstParagraph, getPage, ROUTES } from '@/modules/contenus'
+import { firstHeading, firstParagraph, getPage, ROUTES, type Node } from '@/modules/contenus'
+import { PHOTOS } from '@/platform/referentiel/photos'
+import { routePhoto } from '@/platform/referentiel/headPhotos'
 import { Tree } from '@/modules/contenus/ui'
 
 type Props = { params: Promise<{ slug: string[]; lang: string }> }
@@ -31,6 +33,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return title ? ficheMetadata({ lang: asLang((await params).lang), path: route, title, description: factualDescription([firstParagraph(page.content)]), image: '/og.png' }) : {}
 }
 
+/** Photo derrière l’en-tête de la page, comme partout ailleurs. */
+const withPhoto = (nodes: Node[], route: string): Node[] =>
+  nodes.map((n) => {
+    if (!Array.isArray(n) || n[0] !== 'el' || !String(n[2].className ?? '').includes('subpage-hero')) return n
+    const p = PHOTOS[routePhoto(route)]
+    const photo: Node = ['el', 'div', { className: 'head-photo', 'aria-hidden': 'true', style: { backgroundImage: `url(${p.src})` } }, []]
+    return ['el', n[1], n[2], [photo, ...n[3], ['el', 'small', { className: 'head-credit' }, [p.credit]]]]
+  })
+
 async function LegacyPage({ params }: Props) {
   const route = routeOf((await params).slug)
   const page = await getPage(route)
@@ -38,7 +49,7 @@ async function LegacyPage({ params }: Props) {
   return (
     <>
       <div className="legacy">
-        <Tree nodes={page.content} />
+        <Tree nodes={withPhoto(page.content, route)} />
       </div>
     </>
   )

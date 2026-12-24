@@ -3,6 +3,7 @@
 import NextLink from 'next/link'
 import { forwardRef, type ComponentProps } from 'react'
 import { langPath } from '../i18n'
+import { directCategory } from '../referentiel/slugify'
 import { useLang } from './lang'
 
 /**
@@ -13,7 +14,7 @@ import { useLang } from './lang'
  */
 const Link = forwardRef<HTMLAnchorElement, ComponentProps<typeof NextLink>>(function Link({ href, prefetch = false, ...rest }, ref) {
   const lang = useLang()
-  const to = typeof href === 'string' ? langPath(lang, href) : href.pathname ? { ...href, pathname: langPath(lang, href.pathname) } : href
+  const to = typeof href === 'string' ? langPath(lang, directCategory(href) ?? href) : href.pathname ? { ...href, pathname: langPath(lang, href.pathname) } : href
   return <NextLink ref={ref} href={to} prefetch={prefetch} {...rest} />
 })
 

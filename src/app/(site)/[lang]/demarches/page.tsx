@@ -5,7 +5,7 @@ import Link from '@/platform/ui/Link'
 import { searchPlaces } from '@/modules/annuaire'
 import { DEMARCHES, GUIDE_VISUALS, OFFICIAL_SITES, OFFICIAL_SITES_CHECKED, THEMES, listPlatforms, themesWithContent } from '@/modules/contenus'
 import { offerState, packsByGuide } from '@/modules/accompagnement'
-import { SoonButton, Transparency, Why } from '@/modules/accompagnement/ui'
+import { Transparency, Why } from '@/modules/accompagnement/ui'
 import { NearMe } from '@/modules/recherche/ui'
 import { GUIDES } from '@/platform/referentiel/catalog'
 import { PHOTOS, type PhotoKey } from '@/platform/referentiel/photos'
@@ -62,24 +62,15 @@ async function Demarches() {
       href: `/demarches/${d.slug}`,
       title: tx(d.short),
       sub: tx(d.where),
-      chip: tx('Guide gratuit'),
       photo: d.image,
       icon: d.icon,
-      footer: (
-        <>
-          <Link href={`/demarches/${d.slug}#guide`} className="sr-pill">
-            <IconLabel label={tx('Guide gratuit')} icon="book" />
+      // La carte ouvre déjà le guide gratuit : un bouton dessous seulement quand l’accompagnement est ouvert.
+      footer:
+        pack && open ? (
+          <Link href={`/accompagnement/${pack}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : {short}', { short: tx(d.short) })}>
+            <IconLabel label={tx('Se faire accompagner')} icon="users" />
           </Link>
-          {pack &&
-            (open ? (
-              <Link href={`/accompagnement/${pack}`} className="sr-pill is-primary" aria-label={tx('Pack Accompagnement Premium : {short}', { short: tx(d.short) })}>
-                <IconLabel label={tx('Se faire accompagner')} icon="users" />
-              </Link>
-            ) : (
-              <SoonButton label={tx('Pack')} />
-            ))}
-        </>
-      ),
+        ) : undefined,
     }
   })
   const essentials: Tile[] = entries.map((e) => ({ href: e.href, title: e.title, sub: e.count ? `${tx(e.sub)} · ${tx('{n} adresses', { n: e.count.toLocaleString('fr-FR') })}` : e.sub, photo: photo(ESSENTIAL_PHOTO[e.title])?.src, icon: e.icon }))

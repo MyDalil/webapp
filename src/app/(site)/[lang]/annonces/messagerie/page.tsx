@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { currentMember } from '@/modules/annonces'
 import { ClassifiedChat } from '@/modules/annonces/ui'
 import { payload } from '@/platform/http'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Messagerie des annonces', robots: { index: false } }
@@ -26,6 +27,7 @@ async function Messagerie({ searchParams }: Props) {
   if (!c || !buyer || author !== me.id) redirect('/mon-compte#annonces')
   return (
     <section className="auth-page container account-page">
+      <HeadPhoto photo={'marche'} />
       <Link className="back-link" href="/mon-compte#annonces">
         <BackArrow /> {tx('Mes annonces')}
       </Link>
