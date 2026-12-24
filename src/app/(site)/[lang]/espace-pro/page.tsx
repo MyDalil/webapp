@@ -14,6 +14,7 @@ import { isLang } from '@/platform/i18n'
 import { WILAYAS } from '@/platform/referentiel/catalog'
 import { ProEspace } from '@/modules/pros/ui'
 import { loadPro, proMeta } from './pro'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = ({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> => proMeta(params, L('Espace pro'))
 export const dynamic = 'force-dynamic'
@@ -45,6 +46,7 @@ async function ProPage({ params, searchParams }: { params: Promise<{ lang: strin
   const wilayas = WILAYAS.map(({ code, name }) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   return (
     <section className="auth-page container account-page">
+      <HeadPhoto photo={'ghardaia-marche'} />
       <p className="eyebrow">Espace professionnel</p>
       <h1>{space === 'services' ? 'Vos demandes et votre fiche.' : space === 'praticien' ? 'Votre agenda et votre fiche.' : 'Quelle est votre activité ?'}</h1>
       {!m._verified ? (

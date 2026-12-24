@@ -6,6 +6,7 @@ import { currentMember } from '@/modules/membres'
 import { claimTarget } from '@/modules/pros'
 import { ClaimForm, isClaimTarget, proText as t } from '@/modules/pros/ui'
 import { isLang } from '@/platform/i18n'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const metadata: Metadata = { title: 'Revendiquer une fiche', robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,7 @@ async function Revendiquer({ params }: Props) {
   const m = await currentMember()
   return (
     <section className="auth-page auth-narrow container account-page">
+      <HeadPhoto photo={'ghardaia-marche'} />
       <p className="eyebrow">{t('Revendiquer cette fiche', lang)}</p>
       <h1>{target.name}</h1>
       <p className="muted-line">

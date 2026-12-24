@@ -14,6 +14,13 @@ import { communeName, communesOf } from '@/platform/referentiel/communes'
 import { LANGUAGES } from '@/platform/referentiel/languages'
 import { IconLabel, iconFor } from '@/platform/ui/Icon'
 import { lazyBg } from '@/platform/ui/lazyBg'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { PhotoTiles } from '@/platform/ui/PhotoTiles'
+
+const SERVICE_ICON: Record<string, string> = {
+  menage: 'spray', bricolage: 'wrench', demenagement: 'truck', jardinage: 'leaf', 'garde-enfants': 'baby', 'garde-animaux': 'paw', informatique: 'laptop',
+  'aide-domicile': 'heart', 'cours-particuliers': 'school', 'cours-coraniques': 'book', 'coach-sportif': 'dumbbell',
+}
 
 /** Photo de chaque métier (Wikimedia Commons, crédits sur /credits-photos). */
 const SERVICE_PHOTO: Record<string, PhotoKey | undefined> = {
@@ -110,6 +117,7 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
   return (
     <div className="praticiens services">
       <section className="praticiens-hero">
+        <HeadPhoto photo={(cat && SERVICE_PHOTO[cat]) || 'svc-artisans'} />
         <div className="container">
           <p className="eyebrow">{current ? tx('Services') : tx('Services à domicile')}</p>
           <h1>{current ? `${tx(current.label)}.` : tx('Trouvez le bon prestataire, près de chez vous.')}</h1>
@@ -181,18 +189,16 @@ export async function Browse({ q, fixedCategory, lang }: { q: BrowseQuery; fixed
 
       {!fixedCategory && !q.categorie && (
         <section className="section container">
-          <ul className="service-tiles">
-            {CATEGORIES.map((c) => (
-              <li key={c.value}>
-                <Link href={`/services/${c.value}`} className="service-tile has-photo">
-                  {SERVICE_PHOTO[c.value] && <i className="service-tile-img" {...lazyBg(PHOTOS[SERVICE_PHOTO[c.value]!].src)} aria-hidden="true" />}
-                  <b>{tx(c.label)}</b>
-                  <span>{c.activities.slice(0, 3).map(([, l]) => tx(l)).join(' · ')}</span>
-                  {!!counts[c.value] && <small>{tx(counts[c.value] > 1 ? '{n} prestataires' : '{n} prestataire', { n: counts[c.value] })}</small>}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <PhotoTiles
+            label={tx('Services')}
+            items={CATEGORIES.map((c) => ({
+              href: `/services/${c.value}`,
+              title: tx(c.label),
+              sub: counts[c.value] ? tx(counts[c.value] > 1 ? '{n} prestataires' : '{n} prestataire', { n: counts[c.value] }) : c.activities.slice(0, 2).map(([, l]) => tx(l)).join(' · '),
+              photo: SERVICE_PHOTO[c.value] ? PHOTOS[SERVICE_PHOTO[c.value]!].src : null,
+              icon: SERVICE_ICON[c.value] ?? 'wrench',
+            }))}
+          />
         </section>
       )}
 

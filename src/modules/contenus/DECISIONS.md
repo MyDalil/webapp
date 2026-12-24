@@ -47,3 +47,6 @@ Corriger à l’affichage les formulations historiques du formulaire professionn
 - `/conditions` (ancienne page du prototype) redirige vers `/conditions-utilisation`.
 - « 7 900 personnes » retiré de `/rejoindre` : aucun chiffre public sans source.
 - Plan du site : les pages générales y figurent dans les trois langues.
+
+## 2026-12-24 — Direction artistique de l’accueil sur toutes les pages (demande de Rad)
+- « Un arrière avec une image, même s’il y a le formulaire » ; « ressembler à la DA de la main page et pas juste une liste ». Photo d’en-tête partout (`HeadPhoto`), tuiles photo pour choisir (`PhotoTiles`), listes au dessin de `/praticiens`, page modèle qui ne change pas. Règles et contrôle : `docs/regles-ui-ux.md`, `e2e/presentation.spec.ts`.

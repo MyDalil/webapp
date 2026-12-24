@@ -2,7 +2,8 @@ import { pageLang, serverTx, withLang } from '@/platform/i18n/site'
 import { pageMetadata } from '@/platform/seo/pages'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { listCard, searchPlaces } from '@/modules/annuaire'
-import { Directory, SectorChips } from '@/modules/annuaire/ui'
+import { Directory, SectorTiles } from '@/modules/annuaire/ui'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = pageMetadata('/annuaire')
 
@@ -16,6 +17,7 @@ async function AnnuairePage() {
     <Directory
       places={places.map(listCard)}
       total={total}
+      photo={<HeadPhoto photo={'alger-ville'} />}
       intro={
         <>
           <p className="eyebrow">{tx('Annuaire & Adresses')}</p>
@@ -23,7 +25,7 @@ async function AnnuairePage() {
           <p className="auth-lead">{tx('Des lieux utiles et des professionnels présentés avec des critères lisibles. Choisissez un secteur ou recherchez directement.')}</p>
         </>
       }
-      nav={<SectorChips lang={pageLang()} sectors={SECTORS.map(({ slug, title }) => ({ slug, title }))} />}
+      nav={<SectorTiles lang={pageLang()} sectors={SECTORS.map(({ slug, title }) => ({ slug, title }))} />}
     />
   )
 }

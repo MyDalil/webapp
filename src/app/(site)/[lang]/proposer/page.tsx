@@ -1,6 +1,7 @@
 import { serverTx, withLang } from '@/platform/i18n/site'
 import { pageMetadata } from '@/platform/seo/pages'
 import { Legacy } from '@/modules/contenus/ui'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = pageMetadata('/proposer')
 
@@ -9,6 +10,7 @@ function ProposerPage() {
   return (
     <>
       <section className="page-intro container compact">
+        <HeadPhoto photo={'alger-mer'} />
         <p className="eyebrow">{tx('Contribuer')}</p>
         <h1>{tx('Aidez-nous à mieux documenter l’Algérie.')}</h1>
         <p>{tx('Proposez un lieu, corrigez une information ou partagez un média. Chaque contribution est vérifiée avant publication.')}</p>

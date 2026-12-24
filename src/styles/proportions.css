@@ -36,21 +36,6 @@
 .praticiens .activity-chips { margin-top: 16px; }
 .praticiens .praticiens-search { border-radius: 16px; }
 
-/* Choix d’une catégorie : petite tuile, image à gauche, texte centré à droite */
-.service-tiles, .vm-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
-.service-tile, .service-tile.has-photo, .vm-tile { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; column-gap: 14px; height: 100%; min-height: 80px; padding: 0; overflow: hidden; border-radius: 16px; }
-.service-tile, .service-tile.has-photo { grid-template-rows: 1fr auto auto auto 1fr; row-gap: 2px; }
-.service-tile > *, .service-tile.has-photo > :not(.service-tile-img) { grid-column: 2; margin: 0; padding: 0; padding-inline-end: 14px; }
-.service-tile > b { grid-row: 2; } .service-tile > span { grid-row: 3; } .service-tile > small { grid-row: 4; margin: 0; }
-.service-tile > .service-tile-img, .service-tile > .rl-icon { grid-row: 1 / -1; grid-column: 1; padding: 0; }
-.service-tile-img, .vm-img { align-self: stretch; aspect-ratio: auto; height: auto; min-height: 80px; margin: 0; }
-.service-tile > .rl-icon { justify-self: center; margin-inline-start: 8px; }
-.service-tile b, .vm-body b { font-size: 1rem; line-height: 1.3; }
-.service-tile > span:not(.rl-icon), .vm-body small { display: -webkit-box; overflow: hidden; font-size: .84rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.service-tile small { font-size: .8rem; }
-.service-tile:hover, .vm-tile:hover { transform: none; box-shadow: none; border-color: var(--green); }
-.vm-body { padding: 10px 0; padding-inline-end: 14px; }
-
 /* Photos d’une fiche : bloc sous l’identité, la carte reste en haut */
 .dd-photos, .dd-photos .pg { min-width: 0; }
 .dd-photos { grid-template-columns: minmax(0, 1fr); }
@@ -105,8 +90,6 @@ main .section { padding-block: 48px; }
   .praticiens .praticiens-hero { padding: 22px 0 16px; }
   .praticiens .section { padding-block: 20px; }
   main .section { padding-block: 32px; }
-  .service-tiles, .vm-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .vm-tile { grid-template-columns: 80px minmax(0, 1fr); }
   .split-hero, .excellence-hero { gap: 20px; padding-block: 24px; }
   .split-photo { min-height: 190px; }
   .seal-wrap { padding-bottom: 8px; }
@@ -199,7 +182,7 @@ html[data-theme="dark"] .moderation-note .eyebrow { color: #006b3c; }
 .xp-body .place-panel, .list-block .place-panel { width: 100%; }
 @media (max-width: 720px) { .place-panel { width: min(100% - 28px, 1240px); } }
 @media (min-width: 901px) { .xp-few .carousel-track { width: min(1240px, calc(100% - 48px)); max-width: none; padding-inline: 0; } }
-.legacy:has(.form-page, .join-section) .subpage-hero > * { max-width: none; width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+.legacy:has(.form-page, .join-section) .subpage-hero > :not(.head-photo, .head-credit) { max-width: none; width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
 .legacy .subpage-hero { padding-block: 36px 24px; }
 .legacy .portal-section h2 ~ p { margin-inline: 0; }
 .legacy .feedback-page li { color: var(--text); font-size: 15px; }
@@ -210,3 +193,87 @@ html[data-theme="dark"] .moderation-note .eyebrow { color: #006b3c; }
   body:not(:has(.join-circle)) .assistant-dock:not(.expanded) { left: auto; right: 16px; }
   [dir="rtl"] body:not(:has(.join-circle)) .assistant-dock:not(.expanded) { left: 16px; right: auto; }
 }
+
+/* ——— Photo derrière chaque en-tête (24 déc. 2026, demande de Rad) : jamais une page fade ou en deux couleurs ——— */
+main#app { overflow-x: clip; }
+:is(.praticiens-hero, .page-intro, .auth-page, .excellence-hero, .sr-head, .legacy .subpage-hero):has(> .head-photo) { position: relative; isolation: isolate; border: 0; background: none; color: #fff; }
+.head-photo { position: absolute; inset-block: 0; left: 50%; z-index: -1; width: 100vw; transform: translateX(-50%); background: #0b1410 center 42% / cover no-repeat; }
+.head-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 14, 10, .84) 0%, rgba(5, 14, 10, .62) 50%, rgba(5, 14, 10, .3) 100%), linear-gradient(180deg, rgba(5, 14, 10, .1), rgba(5, 14, 10, .45)); }
+[dir="rtl"] .head-photo::after { background: linear-gradient(270deg, rgba(5, 14, 10, .84) 0%, rgba(5, 14, 10, .62) 50%, rgba(5, 14, 10, .3) 100%), linear-gradient(180deg, rgba(5, 14, 10, .1), rgba(5, 14, 10, .45)); }
+#app .head-credit { position: absolute; inset-inline-end: calc(50% - 50vw + 16px); bottom: 6px; max-width: 60vw; overflow: hidden; color: rgba(255, 255, 255, .85); font: 400 12px/1.3 Inter, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+#app :has(> .head-photo) :is(h1, .auth-lead, .sr-meta, .sr-eyebrow), #app .page-intro:has(> .head-photo) > p, #app .auth-page:has(> .head-photo) > p, #app .subpage-hero:has(> .head-photo) :is(h1, p), #app .excellence-hero:has(> .head-photo) .excellence-copy > p { color: #fff; }
+#app :has(> .head-photo) :is(.eyebrow, .kicker, .section-label) { color: #8ff0bd; }
+#app .excellence-hero:has(> .head-photo) .eyebrow.gold { color: #f0cf74; }
+#app :has(> .head-photo) .eyebrow a { color: inherit; }
+.praticiens .praticiens-hero:has(> .head-photo) { padding: 52px 0 40px; }
+.praticiens-hero:has(> .head-photo) .button-row { display: flex; flex-wrap: wrap; gap: 10px; }
+:has(> .head-photo) .button-row .button.outline { border-color: rgba(255, 255, 255, .7); background: rgba(5, 14, 10, .35); color: #fff; }
+.page-intro:has(> .head-photo) { margin-bottom: 32px; padding-block: 52px 44px; }
+.auth-page:has(> .head-photo) { padding-block: 48px 64px; }
+.excellence-hero:has(> .head-photo) { padding-block: 44px 48px; }
+.excellence-hero:has(> .head-photo) .seal { background: rgba(5, 14, 10, .55); }
+.sr-head:has(> .head-photo) { margin-bottom: 18px; padding-block: 32px 34px; }
+.legacy .subpage-hero:has(> .head-photo) { margin-bottom: 28px; padding-block: 48px 44px; }
+@media (max-width: 760px) {
+  .praticiens .praticiens-hero:has(> .head-photo) { padding: 30px 0 34px; }
+  .page-intro:has(> .head-photo), .excellence-hero:has(> .head-photo) { padding-block: 30px 36px; }
+  .auth-page:has(> .head-photo) { padding-block: 28px 44px; }
+  .head-photo::after { background: linear-gradient(180deg, rgba(5, 14, 10, .62), rgba(5, 14, 10, .72)); }
+}
+
+/* Couleurs des métiers partout : chaque case a la sienne, comme les praticiens */
+.journey-card > span { background-color: color-mix(in srgb, var(--ic, var(--p1)) 62%, #07140f 38%); background-image: linear-gradient(145deg, rgba(255, 255, 255, .1), transparent 55%); color: #fff; }
+.journey-card > svg { color: var(--ic, var(--p1)); }
+.step-list a > b, .pillar > span, .legacy .join-section article > b { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background-color: color-mix(in srgb, var(--ic, var(--p1)) 62%, #07140f 38%); background-image: linear-gradient(145deg, rgba(255, 255, 255, .1), transparent 55%); color: #fff; font: 700 15px/1 Manrope, Inter, sans-serif; }
+.legacy .join-section article { border-radius: 14px; }
+.legacy .join-section article > b { margin-bottom: 8px; }
+
+/* ——— Direction artistique de l’accueil sur les pages de liste (24 déc. 2026, demande de Rad) ——— */
+
+/* Tuiles photo */
+.photo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.photo-tiles.is-row { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.photo-tile { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-height: 100%; aspect-ratio: 4 / 3; padding: 16px; overflow: hidden; border-radius: 20px; background: #0f2a1e; color: #fff; text-decoration: none; box-shadow: 0 22px 44px -30px rgba(10, 30, 20, .6); transition: transform .3s var(--ease-soft), box-shadow .3s ease; }
+.photo-tile:hover { transform: translateY(-4px); box-shadow: 0 30px 60px -30px rgba(10, 30, 20, .75); }
+.photo-tile-img { position: absolute; inset: 0; z-index: -2; background: center / cover no-repeat; transition: transform 1s var(--ease-soft); }
+.photo-tile:hover .photo-tile-img { transform: scale(1.05); }
+.photo-tile-img.is-icon { background: radial-gradient(120% 90% at 30% 15%, color-mix(in srgb, var(--ic, var(--p5)) 78%, #fff 6%), color-mix(in srgb, var(--ic, var(--p5)) 42%, #07140f 58%)); }
+.photo-tile::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5, 12, 9, .05) 25%, rgba(5, 12, 9, .82)); }
+.photo-tile-icon { position: absolute; top: 12px; inset-inline-start: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 12px; background: color-mix(in srgb, var(--ic) 72%, rgba(5, 12, 9, .5)); backdrop-filter: blur(6px); }
+.photo-tile-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.photo-tile b { font: 700 1.12rem/1.2 Manrope, Inter, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.photo-tiles.is-row .photo-tile { padding: 13px; border-radius: 18px; } .photo-tiles.is-row .photo-tile b { font-size: .98rem; }
+.photo-tile small { display: -webkit-box; overflow: hidden; color: rgba(255, 255, 255, .88); font-size: .82rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* Recherche posée sur la photo, effet verre */
+:has(> .head-photo) .praticiens-search { border: 1px solid rgba(255, 255, 255, .28); background: rgba(12, 28, 20, .42); box-shadow: 0 24px 60px -28px rgba(0, 0, 0, .7); backdrop-filter: blur(16px) saturate(1.2); }
+:has(> .head-photo) .praticiens-search label > span:first-child { color: #fff; }
+:has(> .head-photo) .praticiens-search :is(input, select, .more-filters) { border-color: transparent; background-color: var(--surface); }
+.head-photo::after { background: linear-gradient(90deg, rgba(5, 14, 10, .78) 0%, rgba(5, 14, 10, .48) 52%, rgba(5, 14, 10, .12) 100%), linear-gradient(180deg, rgba(5, 14, 10, .05), rgba(5, 14, 10, .4)); }
+[dir="rtl"] .head-photo::after { background: linear-gradient(270deg, rgba(5, 14, 10, .78) 0%, rgba(5, 14, 10, .48) 52%, rgba(5, 14, 10, .12) 100%), linear-gradient(180deg, rgba(5, 14, 10, .05), rgba(5, 14, 10, .4)); }
+
+/* Cercle d’inscription de l’accueil : le texte tient dans le cercle */
+.join-circle { width: 118px; letter-spacing: 0; }
+.join-circle small { letter-spacing: 0; }
+
+@media (max-width: 760px) {
+  .head-photo::after, [dir="rtl"] .head-photo::after { background: linear-gradient(180deg, rgba(5, 14, 10, .5), rgba(5, 14, 10, .62)); }
+  .photo-tiles:not(.is-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .photo-tiles:not(.is-row) .photo-tile { aspect-ratio: 1; padding: 13px; }
+  .photo-tiles.is-row { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 146px; margin-inline: calc(50% - 50vw); padding: 2px calc(50vw - 50%) 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .photo-tiles.is-row::-webkit-scrollbar { display: none; }
+  .photo-tiles.is-row > li { scroll-snap-align: center; }
+  .photo-tiles.is-row .photo-tile { aspect-ratio: 1; }
+  .join-circle { width: 104px; }
+}
+@media (min-width: 1000px) { .photo-tiles, .photo-tiles.is-row { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); } }
+.hub-hero .hub-hero-content { width: min(1240px, calc(100% - 48px)); }
+@media (max-width: 760px) { .hub-hero .hub-hero-content { width: min(1240px, calc(100% - 28px)); } }
+.legacy .join-section article { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 2px 14px; }
+.legacy .join-section article > b { grid-row: 1 / span 2; margin: 0; } .legacy .join-section article :is(h3, p) { margin: 0; }
+.sr:has(.sr-head > .head-photo) { padding-top: 0; }
+.excellence-hero:has(> .head-photo) .seal { border-color: #e2ba4f; background: rgba(5, 14, 10, .6); color: #f0cf74; box-shadow: inset 0 0 0 7px rgba(5, 14, 10, .6), inset 0 0 0 8px #e2ba4f; }
+.excellence-hero:has(> .head-photo) .seal :is(span, strong, i) { color: #f0cf74; }
+.excellence-hero .seal i { display: none; }
+.legacy .newsletter button { display: grid; place-items: center; padding: 0; }
+.legacy .join-section { padding-top: 28px; }

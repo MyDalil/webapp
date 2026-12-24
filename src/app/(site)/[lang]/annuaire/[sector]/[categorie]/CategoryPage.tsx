@@ -7,6 +7,8 @@ import { CategoryTiles, CityLinks, Directory } from '@/modules/annuaire/ui'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
 import { categoryBySlug, categoryPath, wilayaBySlug } from '@/platform/referentiel/slug'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { headPhoto } from '@/platform/referentiel/headPhotos'
 
 /**
  * Page d’une catégorie de l’annuaire, nationale ou dans une wilaya (référencement : « Hôpitaux à Oran »).
@@ -31,6 +33,7 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
         initialSector={s.slug}
         initialCategory={here.total || national?.total ? category : ''}
         initialWilaya={here.total && w ? w.name : ''}
+        photo={<HeadPhoto photo={headPhoto(s.slug, category)} />}
         intro={
           <>
         <p className="eyebrow">

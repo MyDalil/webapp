@@ -4,6 +4,7 @@ import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { listPacks } from '@/modules/accompagnement'
 import { Transparency, Why } from '@/modules/accompagnement/ui'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 import { Icon } from '@/platform/ui/Icon'
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ async function Accompagnement() {
   return (
     <section className="sr ac-page" aria-label={tx('Accompagnement')}>
       <header className="sr-head">
+        <HeadPhoto photo="grande-poste-jour" />
         <p className="sr-eyebrow">{tx('Accompagnement')}</p>
         <h1>{tx('Un conseiller pour votre démarche.')}</h1>
         <p className="sr-meta">{tx('Le guide reste gratuit. Le pack ajoute une aide humaine et la vérification de votre dossier.')}</p>

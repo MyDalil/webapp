@@ -29,11 +29,11 @@ const STEP = 60
  * La catégorie se choisit par les pastilles seulement : chacune a sa page. Données : collection « Adresses » (Neon).
  */
 export function Directory({
-  places: initial, total: initialTotal, initialSector = '', initialCategory = '', initialWilaya = '', intro, nav, sponsored, foot,
+  places: initial, total: initialTotal, initialSector = '', initialCategory = '', initialWilaya = '', photo, intro, nav, sponsored, foot,
 }: {
   places: ListCard[]; total?: number; initialSector?: string; initialCategory?: string; initialWilaya?: string
-  /** Titre de la page, choix de la catégorie, mises en avant et liens par ville : rendus par le serveur, placés ici. */
-  intro: ReactNode; nav?: ReactNode; sponsored?: ReactNode; foot?: ReactNode
+  /** Photo d’en-tête, titre de la page, choix de la catégorie, mises en avant et liens par ville : rendus par le serveur, placés ici. */
+  photo: ReactNode; intro: ReactNode; nav?: ReactNode; sponsored?: ReactNode; foot?: ReactNode
 }) {
   // Fiches reçues du serveur pour le périmètre courant (secteur, spécialité, wilaya, texte) ; les autres filtres s’appliquent ici.
   const lang = useLang()
@@ -155,6 +155,7 @@ export function Directory({
   return (
     <div className="praticiens dir">
       <section className="praticiens-hero">
+        {photo}
         <div className="container">
           {intro}
           <div className="praticiens-search dir-search" role="search">

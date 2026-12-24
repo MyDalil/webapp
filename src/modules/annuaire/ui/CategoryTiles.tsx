@@ -3,6 +3,9 @@ import { categoryLabel, sectorTitle, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { Icon, IconLabel } from '@/platform/ui/Icon'
 import { categoryPath } from '@/platform/referentiel/slug'
+import { PhotoTiles } from '@/platform/ui/PhotoTiles'
+import { PHOTOS } from '@/platform/referentiel/photos'
+import { categoryHeadPhoto, headPhoto } from '@/platform/referentiel/headPhotos'
 
 /** Pictogramme d’une sous-catégorie ; sans entrée ici, celui de la rubrique. */
 const ICON: Record<string, string> = {
@@ -106,16 +109,31 @@ export function CategoryTiles({ sector, categories, active, wilaya, counts, lang
   )
 }
 
-/** Rubriques de l’annuaire en pastilles (page /annuaire). */
-export function SectorChips({ sectors, lang = 'fr' }: { lang?: Lang; sectors: { slug: string; title: string }[] }) {
+/** Rubriques de l’annuaire en tuiles photo (page /annuaire), dans le style de l’accueil. */
+export function SectorTiles({ sectors, lang = 'fr' }: { lang?: Lang; sectors: { slug: string; title: string }[] }) {
   return (
-    <nav className="activity-chips" aria-label={{ fr: 'Rubriques', en: 'Sections', ar: 'الأقسام' }[lang]}>
-      {sectors.map((s) => (
-        <Link key={s.slug} className="chip chip-plain" href={`/annuaire/${s.slug}`}>
-          <IconLabel label={sectorTitle(s.title, lang)} icon={SECTOR_ICON[s.slug] ?? 'pin'} />
-        </Link>
-      ))}
-    </nav>
+    <PhotoTiles
+      row
+      label={{ fr: 'Rubriques', en: 'Sections', ar: 'الأقسام' }[lang]}
+      items={sectors.map((s) => ({ href: `/annuaire/${s.slug}`, title: sectorTitle(s.title, lang), photo: PHOTOS[headPhoto(s.slug)].src, icon: SECTOR_ICON[s.slug] ?? 'pin' }))}
+    />
+  )
+}
+
+/** Catégories d’une rubrique en tuiles photo ; sans photo propre à la catégorie, dégradé de sa couleur et pictogramme. */
+export function CategoryPhotoTiles({ sector, categories, counts, lang = 'fr' }: { lang?: Lang; sector: string; categories: string[]; counts?: Record<string, number> }) {
+  const tiles: [string, string][] = [...categories.map((c): [string, string] => [sector, c]), ...(ALSO[sector] ?? [])]
+  return (
+    <PhotoTiles
+      row
+      label={{ fr: 'Catégories', en: 'Categories', ar: 'الفئات' }[lang]}
+      items={tiles
+        .filter(([, c]) => !counts || (counts[c] ?? 0) > 0)
+        .map(([s, c]) => {
+          const own = categoryHeadPhoto(c)
+          return { href: categoryPath(s, c), title: lang === 'fr' ? (LABEL[c] ?? c) : categoryLabel(c, lang), photo: own ? PHOTOS[own].src : null, icon: ICON[c] ?? SECTOR_ICON[s] ?? 'pin' }
+        })}
+    />
   )
 }
 

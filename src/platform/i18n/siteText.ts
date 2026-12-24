@@ -978,6 +978,7 @@ export const SITE_CLIENT: SiteDict = {
   "Annonce": ["Listing", "إعلان"],
 }
 export const SITE_SERVER: SiteDict = {
+  "Par spécialité": ["By specialty", "حسب التخصص"],
   "Proposez vos services.": ["Offer your services.", "اعرض خدماتك."],
   "Exemples de fiches": ["Sample listings", "أمثلة على البطاقات"],
   "Médecins et cabinets": ["Doctors and practices", "أطباء وعيادات"],

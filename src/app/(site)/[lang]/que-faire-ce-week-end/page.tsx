@@ -3,6 +3,7 @@ import { pageMetadata } from '@/platform/seo/pages'
 import { getPlaces, getUpcomingEvents, weekendPool } from '@/modules/annuaire'
 import { WeekendExplorer } from '@/modules/annuaire/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = pageMetadata('/que-faire-ce-week-end')
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
@@ -14,6 +15,7 @@ async function Weekend() {
   return (
     <div className="praticiens">
       <section className="praticiens-hero">
+        <HeadPhoto photo={'concert'} />
         <div className="container">
           <p className="eyebrow">{tx('Sorties & découvertes')}</p>
           <h1>{tx('Que faire ce week-end ?')}</h1>

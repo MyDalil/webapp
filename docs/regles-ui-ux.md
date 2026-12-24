@@ -13,7 +13,8 @@ Une règle marquée **contrôlée** est vérifiée par `e2e/presentation.spec.ts
 ## 2. Une liste = des lignes
 - Un seul dessin : `Line` (`src/platform/ui/Line.tsx`) ou `ResultLine`. Pictogramme en couleur ou petite photo, nom, métier · ville, un détail, l’action.
 - Pas de grosse case, pas de case dans une case. Hauteur d’une ligne : 220 px au plus au téléphone, 190 px à l’ordinateur. **Contrôlée.**
-- Un choix de catégorie = une petite tuile (80 px), image ou pictogramme à gauche.
+- Un choix de rubrique ou de catégorie = des tuiles photo (`PhotoTiles`), comme sur l’accueil. Sans photo propre : la couleur du métier. Jamais une tuile seule sur la dernière ligne à l’ordinateur.
+- **La page `/praticiens` est le modèle des listes : on la copie, on ne la modifie jamais sans demande de Rad** (24 déc. 2026). Toute autre liste reprend son dessin de ligne, ses couleurs et son regroupement par ville.
 - Liste nationale : adresses groupées par ville, grandes villes d’abord (`byCity`). Jamais de villes mélangées.
 - Un exemple est annoncé comme exemple et n’est jamais compté comme un résultat.
 
@@ -23,6 +24,8 @@ Une règle marquée **contrôlée** est vérifiée par `e2e/presentation.spec.ts
 - Une donnée absente n’a pas de ligne.
 
 ## 3 bis. Toutes les pages, sans exception
+- La page d’accueil donne la direction artistique : grandes photos, tuiles photo, dégradés de couleur, recherche en verre. Jamais une page fade en deux couleurs.
+- Une photo derrière le titre de chaque page, même avec un formulaire (`HeadPhoto`, choix dans `headPhotos.ts`), auteur affiché. **Contrôlée.** Exceptions : `/praticiens` (modèle), fiches (carte en haut) et parcours connecté.
 - Une correction de présentation vaut pour toutes les pages du même modèle et pour tous les liens qui y mènent. **Contrôlée** : chaque lien du menu et chaque catégorie de l’annuaire est ouvert et vérifié.
 - Une catégorie n’a qu’une adresse et qu’une présentation. **Contrôlée.**
 - Un seul grand titre par page, 52 px au plus ; en-tête photo de 520 px au plus (sauf l’accueil). **Contrôlée.**

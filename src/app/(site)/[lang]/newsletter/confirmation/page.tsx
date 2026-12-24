@@ -1,6 +1,7 @@
 import { serverTx, withLang } from '@/platform/i18n/site'
 import type { Metadata } from 'next'
 import Link from '@/platform/ui/Link'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const metadata: Metadata = { title: 'Inscription à la newsletter', robots: { index: false } }
 
@@ -9,6 +10,7 @@ async function NewsletterConfirmation({ searchParams }: { searchParams: Promise<
   const invalid = (await searchParams).lien === 'invalide'
   return (
     <section className="page-intro container compact">
+      <HeadPhoto photo={'alger-mer'} />
       <p className="eyebrow">{tx('Newsletter')}</p>
       <h1>{invalid ? tx('Ce lien n’est plus valable.') : tx('Inscription confirmée.')}</h1>
       <p>

@@ -9,6 +9,7 @@ import { HubHero } from '@/platform/ui/HubHero'
 import { PHOTOS, wikiPhoto } from '@/platform/referentiel/photos'
 import { lazyBg } from '@/platform/ui/lazyBg'
 import { withSectionGate } from '@/platform/ui/SectionGate'
+import { PhotoTiles } from '@/platform/ui/PhotoTiles'
 
 export const generateMetadata = pageMetadata('/vie-musulmane')
 export const revalidate = 604800 // 7 jours : la publication rafraîchit déjà la page à la demande (offre gratuite Vercel)
@@ -55,24 +56,16 @@ async function VieMusulmane() {
               </Link>
             )}
           </div>
-          <ul className="vm-grid">
-            {tiles.map((t) => (
-              <li key={t.href}>
-                <Link href={t.href} className="vm-tile">
-                  <span className={`vm-img${t.photo ? '' : ' is-icon'}`} {...lazyBg(wikiPhoto(t.photo))}>
-                    {!t.photo && <Icon name={t.icon} />}
-                  </span>
-                  <span className="vm-body">
-                    <b>{tx(t.title)}</b>
-                    <small>
-                      {tx(t.sub)}
-                      {t.count ? ` · ${tx(t.count > 1 ? '{n} adresses' : '{n} adresse', { n: t.count.toLocaleString('fr-FR') })}` : ''}
-                    </small>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <PhotoTiles
+            label={tx('Vie musulmane')}
+            items={tiles.map((t) => ({
+              href: t.href,
+              title: tx(t.title),
+              sub: t.count ? tx(t.count > 1 ? '{n} adresses' : '{n} adresse', { n: t.count.toLocaleString('fr-FR') }) : tx(t.sub),
+              photo: t.photo ? wikiPhoto(t.photo) : null,
+              icon: t.icon,
+            }))}
+          />
         </div>
       </section>
     </div>

@@ -9,6 +9,7 @@ import { categoryPath } from '../src/platform/referentiel/slug'
  * 4. Fiche avec position : la carte est en haut, les photos dessous. 5. Aucun prix hors des annonces.
  * Toute rubrique, toute catégorie et tout lien du menu : une seule présentation (`liens du menu et catégories`).
  * 6. Boutons de 44 px au moins au téléphone (Apple, WCAG 2.5.5). 7. Texte lisible, contraste 4,5:1 (WCAG 1.4.3). 8. Lisible à 320 px (WCAG 1.4.10).
+ * 9. Une photo derrière le titre de chaque page, formulaire compris (hors fiches).
  * Les règles et leurs sources : docs/regles-ui-ux.md.
  */
 const PAGES = [
@@ -22,6 +23,9 @@ const PAGES = [
   '/securite', '/mentions-legales', '/conditions-utilisation', '/confidentialite', '/cookies', '/charte-professionnels', '/credits-photos', '/connexion', '/connexion/particulier', '/onboarding',
 ]
 const SANS_PRIX = /^\/(praticiens|services|prestataires|accompagnement)/
+
+/** Page modèle /praticiens, fiches (carte en haut, photos dessous) et parcours connecté : pas d’en-tête photo. */
+const SANS_ENTETE = /^\/(praticiens(\/.+)?$|prestataires\/.+|annonces\/[^/]+\/.+|onboarding)/
 
 const releve = (page: Page) =>
   page.evaluate(() => {
@@ -51,6 +55,7 @@ const releve = (page: Page) =>
       })(),
       titres: [...main.querySelectorAll('h1')].filter(vu).map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize))),
       entete: Math.round(main.querySelector('.xp-hero, .hub-hero')?.getBoundingClientRect().height ?? 0),
+      photo: !!main.querySelector('.head-photo, .xp-hero, .hub-hero'),
       anciens: [...main.querySelectorAll('.directory-shell, .filter-panel, .cat-tile, .praticien-card, .classified-card, .cs-card, a[href*="?category="]')].length,
     }
   })
@@ -71,6 +76,7 @@ for (const chemin of PAGES)
     expect(x.titres.length, 'un seul grand titre').toBe(1)
     if (chemin !== '/') {
       expect(x.titres[0], 'taille du grand titre').toBeLessThanOrEqual(52)
+      if (!SANS_ENTETE.test(new URL(page.url()).pathname)) expect(x.photo, 'photo derrière le titre').toBe(true)
       expect(x.entete, 'en-tête photo trop haut').toBeLessThanOrEqual(520)
     }
     if (SANS_PRIX.test(chemin)) expect(x.texte, 'aucun prix').not.toMatch(/\d[\d\s.,]*\s?(DA|DZD|€)(?![a-zA-Zé])/)

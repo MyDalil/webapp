@@ -4,6 +4,7 @@ import Link from '@/platform/ui/Link'
 import { Icon } from '@/platform/ui/Icon'
 import { Legacy } from '@/modules/contenus/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
 
 export const generateMetadata = pageMetadata('/installation')
 
@@ -26,12 +27,13 @@ const STEPS: [string, string, string, string][] = [
 function InstallationPage() {
   const tx = serverTx()
   return (
-    <>
-      <section className="split-hero container">
-        <div>
+    <div className="praticiens installation">
+      <section className="praticiens-hero">
+        <HeadPhoto photo="oran" />
+        <div className="container">
           <p className="eyebrow">{tx('S’installer & Vivre')}</p>
           <h1>{tx('Avancez, étape par étape.')}</h1>
-          <p>{tx('Des parcours concrets selon votre situation, votre ville et vos priorités.')}</p>
+          <p className="auth-lead">{tx('Des parcours concrets selon votre situation, votre ville et vos priorités.')}</p>
           <div className="button-row">
             <Link className="button primary" href="/diagnostic">
               {tx('Construire mon parcours')}
@@ -39,12 +41,6 @@ function InstallationPage() {
             <Link className="button outline" href="/guides/choisir-sa-ville">
               {tx('Choisir une ville')}
             </Link>
-          </div>
-        </div>
-        <div className="split-photo photo-oran">
-          <div className="photo-caption">
-            <span>{tx('Oran')}</span>
-            <strong>{tx('Vivre près de la Méditerranée')}</strong>
           </div>
         </div>
       </section>
@@ -95,7 +91,7 @@ function InstallationPage() {
         </div>
       </section>
       <Legacy route="/installation" skip={['portal-hero', 'process-section']} />
-    </>
+    </div>
   )
 }
 

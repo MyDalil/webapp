@@ -5,8 +5,10 @@ import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { SECTORS } from '@/platform/referentiel/catalog'
 import { getPlaceCounts, listCard, searchPlaces } from '@/modules/annuaire'
-import { CategoryTiles, Directory } from '@/modules/annuaire/ui'
+import { CategoryPhotoTiles, Directory } from '@/modules/annuaire/ui'
 import { withSectionGate } from '@/platform/ui/SectionGate'
+import { HeadPhoto } from '@/platform/ui/HeadPhoto'
+import { headPhoto } from '@/platform/referentiel/headPhotos'
 
 type Props = { params: Promise<{ sector: string; lang: string }> }
 
@@ -36,6 +38,7 @@ async function SectorPage({ params }: Props) {
       places={places.map(listCard)}
       total={total}
       initialSector={s.slug}
+      photo={<HeadPhoto photo={headPhoto(s.slug)} />}
       intro={
         <>
           <p className="eyebrow">
@@ -45,7 +48,7 @@ async function SectorPage({ params }: Props) {
           <p className="auth-lead">{{ fr: s.description, en: 'Choose a category or narrow your search by city.', ar: 'اختر فئة أو حدّد المدينة لتضييق نطاق البحث.' }[lang]}</p>
         </>
       }
-      nav={<CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} />}
+      nav={<CategoryPhotoTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} />}
     />
   )
 }
