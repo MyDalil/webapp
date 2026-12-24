@@ -40,11 +40,14 @@ export async function addDrops(m: MLMap, glyphs: Map<string, string>): Promise<v
 type At = { pos: [number, number] | null }
 export const kmOf = (a: [number, number], b: [number, number]) => 111.32 * Math.hypot(a[0] - b[0], Math.cos((a[0] * Math.PI) / 180) * (a[1] - b[1]))
 /**
- * Où ouvrir la carte d’une liste : au niveau des rues, dans le quartier qui a le plus d’adresses (à égalité, le premier de la
- * liste). Pas de quartier assez fourni : null, la carte montre toute la liste.
+ * Où ouvrir la carte d’une liste : au niveau des rues, dans le quartier le plus fourni du début de la liste. Pas de quartier assez fourni : null, la carte montre toute la liste.
  */
 export function densest(list: At[]): { center: [number, number]; zoom: number } | null {
-  const pts = list.flatMap((p) => (p.pos ? [p.pos] : [])).slice(0, 400)
+  const all = list.flatMap((p) => (p.pos ? [p.pos] : [])).slice(0, 400)
+  // D’abord les adresses du début de la liste, celles que l’on lit : la liste commence par Alger, la carte aussi.
+  return around(all.slice(0, 60)) ?? around(all)
+}
+function around(pts: [number, number][]): { center: [number, number]; zoom: number } | null {
   for (const [radius, min, zoom] of [[1.2, 4, 14], [5, 4, 12]] as const) {
     let best: { at: [number, number]; n: number } | null = null
     for (const a of pts) {
