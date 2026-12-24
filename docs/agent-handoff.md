@@ -168,8 +168,9 @@
 
 
 ## 24 déc. 2026 — Règles strictes de présentation
-- Branche `bot/voix` vers `preview`. Règles : `docs/regles-ui-ux.md`. Contrôle : `e2e/presentation.spec.ts` (29 pages, ordinateur et téléphone).
+- Branche `bot/voix` vers `preview`. Règles : `docs/regles-ui-ux.md`. Contrôle : `e2e/presentation.spec.ts` (54 pages types, tous les liens du menu et toutes les catégories, ordinateur et téléphone).
 - Fait : lignes uniques (`Line`), carte en haut de toutes les fiches, aucun prix hors annonces, filtres repliés au téléphone, un seul bouton par action, contrastes et tailles aux normes.
+- 24 déc. (soir) : annuaire refait sur le même modèle, liens de catégorie unifiés, en-têtes et anciennes pages alignés.
 - Suite : accord de Rad avant `main`. Aucune migration.
 
 ## 23 déc. 2026 (nuit) — mise en règle, sur preview

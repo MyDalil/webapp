@@ -26,7 +26,7 @@ a.login-button, .login-button { height: 32px; border-radius: 999px; padding-inli
 .hamburger span:nth-child(2) { display: none; }
 
 /* Titres : plus fins, échelle plus calme. */
-.eyebrow { margin-bottom: 12px; font-size: .72rem; font-weight: 600; letter-spacing: .14em; }
+.eyebrow { margin-bottom: 12px; font-size: .75rem; font-weight: 600; letter-spacing: .14em; }
 .xp-hero-content h1 { max-width: 14ch; margin-bottom: 14px; font-size: clamp(2.1rem, 4.2vw, 3.75rem); line-height: 1.04; letter-spacing: -.035em; }
 .xp-lead { max-width: 46ch; margin-bottom: 26px; font-size: clamp(.95rem, 1.2vw, 1.06rem); line-height: 1.55; color: rgba(255, 255, 255, .74); }
 .section-head h2 { font-size: clamp(1.5rem, 2.8vw, 2.5rem); line-height: 1.1; letter-spacing: -.03em; }
@@ -76,9 +76,9 @@ a.login-button, .login-button { height: 32px; border-radius: 999px; padding-inli
 .motion [data-reveal] { transform: translateY(14px); transition-duration: .85s; transition-timing-function: var(--ease-soft); }
 
 /* Rond « Créer mon compte » : vert plus foncé, plus discret. */
-.join-circle { width: 92px; background: #0a5c34; font-size: .62rem; letter-spacing: .06em; box-shadow: 0 12px 32px -10px rgba(10, 92, 52, .55); }
-.join-circle small { font-size: .52rem; letter-spacing: .08em; }
-@media (max-width: 720px) { .join-circle { width: 84px; right: 14px; bottom: 14px; font-size: .58rem; } .join-circle small { font-size: .5rem; } }
+.join-circle { width: 92px; background: #0a5c34; font-size: .75rem; letter-spacing: .06em; box-shadow: 0 12px 32px -10px rgba(10, 92, 52, .55); }
+.join-circle small { font-size: .75rem; letter-spacing: .08em; }
+@media (max-width: 720px) { .join-circle { width: 84px; right: 14px; bottom: 14px; font-size: .75rem; } .join-circle small { font-size: .75rem; } }
 
 @media (prefers-reduced-motion: reduce) {
   .site-header, .city-tile-img, .button, .xp-suggest a, .city-tile { transition: none; }

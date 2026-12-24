@@ -4,7 +4,7 @@ import { useTx } from '@/platform/ui/text'
 import { useMemo, useState } from 'react'
 import { useLang } from '@/platform/ui/lang'
 import { dialNumber } from '@/platform/phone'
-import { Icon, IconLabel } from '@/platform/ui/Icon'
+import { Icon, iconTone } from '@/platform/ui/Icon'
 import { MicButton } from '@/platform/ui/MicButton'
 
 export type Rep = { slug: string; name: string; country: string; city: string; kind: string; continent?: string | null; address?: string | null; phone?: string | null; email?: string | null; website?: string | null; jurisdiction?: string | null; onlineServices?: { title: string; url: string }[] | null }
@@ -39,45 +39,48 @@ export function ConsulatFinder({ reps }: { reps: Rep[] }) {
       {byCountry.map(([country, list]) => (
         <section key={country} className="cs-country" aria-label={tx(country)}>
           <h2>{tx(country)}</h2>
-          <ul className="cs-grid">
+          <ul className="sr-list">
             {list.map((r) => (
-              <li key={r.slug} id={r.slug} className="cs-card">
-                <span className="cs-kind">{tx(KIND[r.kind] ?? r.kind)}</span>
-                <h3>{lang === 'fr' ? r.name : `${tx(KIND_OF[r.kind] ?? r.name)} — ${r.city}`}</h3>
-                {r.address && <p className="cs-line">{r.address}</p>}
-                {r.jurisdiction && (
-                  <p className="cs-line is-muted">
-                    <b>{tx('Territoire :')}</b> {r.jurisdiction}
-                  </p>
-                )}
-                <div className="cs-actions">
-                  {r.website && (
-                    <a className="sr-pill is-primary" href={r.website} target="_blank" rel="noopener noreferrer">
-                      <IconLabel label={tx('Site officiel ↗')} icon="globe" />
-                    </a>
-                  )}
-                  {r.phone && (
-                    <a className="sr-pill" href={`tel:${dialNumber(r.phone) ?? ''}`}>
-                      <IconLabel label={r.phone} icon="phone" />
-                    </a>
-                  )}
-                  {r.email && (
-                    <a className="sr-pill" href={`mailto:${r.email}`}>
-                      <IconLabel label={tx('Email')} icon="mail" />
-                    </a>
-                  )}
-                </div>
-                {!!r.onlineServices?.length && (
-                  <ul className="cs-online">
-                    {r.onlineServices.map((s) => (
-                      <li key={s.url}>
-                        <a href={s.url} target="_blank" rel="noopener noreferrer">
-                          {tx(s.title)} ↗
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <li key={r.slug} id={r.slug}>
+                <article className="rl rl-full">
+                  <span className="rl-icon" style={{ ['--ic' as string]: iconTone('passport') }} aria-hidden="true">
+                    <Icon name="passport" />
+                  </span>
+                  <div className="rl-main">
+                    <h3>{lang === 'fr' ? r.name : `${tx(KIND_OF[r.kind] ?? r.name)} — ${r.city}`}</h3>
+                    <p className="rl-type">
+                      {tx(KIND[r.kind] ?? r.kind)} · <bdi>{r.city}</bdi>
+                    </p>
+                    {r.address && <p>{r.address}</p>}
+                    {r.jurisdiction && (
+                      <p>
+                        <b>{tx('Territoire :')}</b> {r.jurisdiction}
+                      </p>
+                    )}
+                    {!!r.onlineServices?.length && (
+                      <p>
+                        {r.onlineServices.map((s) => (
+                          <a key={s.url} className="list-link" href={s.url} target="_blank" rel="noopener noreferrer">
+                            {tx(s.title)} ↗
+                          </a>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                  <span className="rl-actions">
+                    {r.phone && (
+                      <a className="is-primary" href={`tel:${dialNumber(r.phone) ?? ''}`} aria-label={`${tx('Appeler')} ${r.phone}`}>
+                        {tx('Appeler')}
+                      </a>
+                    )}
+                    {r.website && (
+                      <a href={r.website} target="_blank" rel="noopener noreferrer">
+                        {tx('Site officiel ↗')}
+                      </a>
+                    )}
+                    {r.email && <a href={`mailto:${r.email}`}>{tx('Email')}</a>}
+                  </span>
+                </article>
               </li>
             ))}
           </ul>

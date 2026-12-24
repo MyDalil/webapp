@@ -40,7 +40,7 @@
 .req-days { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .req-days::-webkit-scrollbar { display: none; }
 .req-day { flex: 0 0 58px; display: grid; gap: 2px; padding: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .8rem; text-transform: capitalize; cursor: pointer; scroll-snap-align: start; }
-.req-day span { color: var(--muted); font-size: .72rem; }
+.req-day span { color: var(--muted); font-size: .75rem; }
 .req-day[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: #fff; }
 .req-day[aria-pressed="true"] span { color: #fff; }
 .req-day:disabled { opacity: .35; cursor: default; }
@@ -52,7 +52,7 @@
 .mission-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .mission-card h1 { margin: 10px 0 4px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; }
 .mission-head { display: flex; gap: 8px; align-items: center; }
-.mission-status { justify-self: start; width: max-content; padding: 4px 10px; border-radius: 99px; font-size: .74rem; font-weight: 700; }
+.mission-status { justify-self: start; width: max-content; padding: 4px 10px; border-radius: 99px; font-size: .75rem; font-weight: 700; }
 .mission-status.is-pending { background: var(--gold-soft); color: var(--gold); }
 .mission-status.is-ok { background: var(--green-soft); color: var(--green); }
 .mission-status.is-off { background: var(--surface-2); color: var(--muted); }
@@ -71,7 +71,7 @@
 .chat-msg.is-mine { align-self: flex-end; border-radius: 18px 18px 6px 18px; background: var(--green); color: #fff; }
 .chat-msg.is-mine p, .chat-msg.is-mine time { color: #fff; }
 .chat-msg p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.chat-msg time { display: block; margin-top: 4px; font-size: .68rem; opacity: .7; }
+.chat-msg time { display: block; margin-top: 4px; font-size: .75rem; opacity: .7; }
 .chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .chat-form textarea { resize: none; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
 .review-form { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border-radius: 16px; background: var(--surface-2); }

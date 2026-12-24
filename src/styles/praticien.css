@@ -34,7 +34,7 @@
 .dd-tag { color: var(--green); font-size: 12px; font-weight: 600; }
 .dd-who h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font: 700 26px/1.1 Manrope, Inter, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
 html:not([dir="rtl"]) .dd-who bdi { text-align: left; }
-.dd-demo { padding: 3px 8px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font: 700 10px/1.2 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.dd-demo { padding: 3px 8px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font: 700 12px/1.2 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .dd-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
 .dd-status.is-verified { color: var(--green); font-weight: 600; }
 
@@ -89,7 +89,7 @@ div.dd-acts > .button.saved > svg { fill: currentColor; }
 .dd-facts li > span:nth-child(2) { flex: 1; color: var(--muted); }
 .dd-facts b { font-weight: 500; text-align: end; }
 .dd-info > div { display: grid; gap: 4px; padding: 12px 0; border-bottom: .5px solid var(--line); }
-.dd-info dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.dd-info dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .dd-info dd { display: grid; gap: 4px; margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .dd-info dd small { color: var(--muted); font-size: 12px; font-weight: 400; }
 :is(.dd-facts, .dd-info) > :last-child { border-bottom: 0; }

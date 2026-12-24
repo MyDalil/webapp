@@ -22,6 +22,13 @@ Une règle marquée **contrôlée** est vérifiée par `e2e/presentation.spec.ts
 - Seule exception : une annonce avec photos les montre en haut, car on achète l’objet. Sans photo, elle montre la carte de sa ville.
 - Une donnée absente n’a pas de ligne.
 
+## 3 bis. Toutes les pages, sans exception
+- Une correction de présentation vaut pour toutes les pages du même modèle et pour tous les liens qui y mènent. **Contrôlée** : chaque lien du menu et chaque catégorie de l’annuaire est ouvert et vérifié.
+- Une catégorie n’a qu’une adresse et qu’une présentation. **Contrôlée.**
+- Un seul grand titre par page, 52 px au plus ; en-tête photo de 520 px au plus (sauf l’accueil). **Contrôlée.**
+- Aucun texte sous 12 px. **Contrôlée.** Aucun bouton inactif (« À venir »).
+- Chaque catégorie a son pictogramme ; un métier garde la même couleur partout.
+
 ## 4. Prix
 - Aucun prix public en santé, services et accompagnement. **Contrôlée.** Les annonces gardent leur prix : il fait partie de l’objet.
 

@@ -3,7 +3,7 @@ import { categoryLabel, sectorTitle, type Lang } from '@/platform/i18n'
 import Link from '@/platform/ui/Link'
 import { notFound } from 'next/navigation'
 import { getPlaceCounts, listCard, searchPlaces } from '@/modules/annuaire'
-import { CategoryTiles, Directory } from '@/modules/annuaire/ui'
+import { CategoryTiles, CityLinks, Directory } from '@/modules/annuaire/ui'
 import { FaqBlock } from '@/modules/contenus/ui'
 import { SponsoredList } from '@/modules/pros/ui'
 import { categoryBySlug, categoryPath, wilayaBySlug } from '@/platform/referentiel/slug'
@@ -25,7 +25,14 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
   const counts = await getPlaceCounts()
   return (
     <>
-      <section className="page-intro container compact">
+      <Directory
+        places={shown.places.map(listCard)}
+        total={shown.total}
+        initialSector={s.slug}
+        initialCategory={here.total || national?.total ? category : ''}
+        initialWilaya={here.total && w ? w.name : ''}
+        intro={
+          <>
         <p className="eyebrow">
           <Link href="/annuaire">{{ fr: 'Annuaire', en: 'Directory', ar: 'دليل العناوين' }[lang]}</Link> › <Link href={`/annuaire/${s.slug}`}>{sectorTitle(s.title, lang)}</Link>
           {w && (
@@ -36,24 +43,18 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
           )}
         </p>
         <h1>{categoryLabel(category, lang)}{w ? ` — ${w.name}` : { fr: ' en Algérie', en: ' in Algeria', ar: ' في الجزائر' }[lang]}</h1>
-        <p>
+        <p className="auth-lead">
           {here.total
             ? { fr: s.description, en: 'Filter by location or search by name.', ar: 'حدّد الموقع أو ابحث بالاسم.' }[lang]
             : national?.total
               ? tx('Pas encore d’adresse « {category} » dans la wilaya de {name}. Voici celles du reste du pays.', { category, name: w!.name })
               : tx('Pas encore d’adresse « {category} ». Voici les autres adresses de la rubrique {title}.', { category, title: s.title })}
         </p>
-        <CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} active={category} wilaya={w ? Number(w.code) : null} />
-        <SponsoredList lang={lang} collection="places" wilaya={w ? w.code : null} where={{ category: { equals: category } }} />
-      </section>
-      <Directory
-        places={shown.places.map(listCard)}
-        total={shown.total}
-        sectors={[{ slug: s.slug, title: s.title, categories: s.categories }]}
-        initialSector={s.slug}
-        lockSector
-        initialCategory={here.total || national?.total ? category : ''}
-        initialWilaya={here.total && w ? w.name : ''}
+          </>
+        }
+        nav={<CategoryTiles lang={lang} counts={counts.category} sector={s.slug} categories={s.categories} active={category} wilaya={w ? Number(w.code) : null} />}
+        sponsored={<SponsoredList lang={lang} collection="places" wilaya={w ? w.code : null} where={{ category: { equals: category } }} />}
+        foot={<CityLinks lang={lang} sector={s.slug} active={category} wilaya={w ? Number(w.code) : null} />}
       />
       <FaqBlock lang={lang} path={categoryPath(s.slug, category, w ? w.code : undefined)} />
     </>

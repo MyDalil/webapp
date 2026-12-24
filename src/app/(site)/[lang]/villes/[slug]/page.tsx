@@ -50,7 +50,7 @@ async function City({ params }: Props) {
   const ordered = [...groups.entries()].sort((a, b) => Number(visit(b[1])) - Number(visit(a[1])))
   return (
     <div className="xp">
-      <section className="xp-hero xp-hero-city">
+      <section className="xp-hero xp-hero-page xp-hero-city">
         <div className="xp-hero-img" data-parallax="0.12" style={{ backgroundImage: `url(${hero.cover})` }} />
         <div className="xp-hero-shade" />
         <div className="xp-hero-content container">

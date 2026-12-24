@@ -20,14 +20,10 @@ export function JoinCircle() {
       .then((me) => setHidden(Boolean(me.member)))
       .catch(() => {})
   }, [pathname])
-  // Fiches détaillées : un seul bouton flottant (l’assistant) ; la bulle d’inscription s’efface.
-  const detail = /^\/(adresses|prestataires|missions)\/|^\/praticiens\/[^/]+|^\/annonces\/[^/]+\/[^/]+|^\/guides\/[^/]+/.test(pathname ?? '')
-  // Résultats de recherche aussi : la bulle masquait les dernières fiches sur mobile.
-  // Tableaux de bord (/mon-compte, /espace-pro) : jamais de cercle d’inscription.
-  const dash = /^\/(mon-compte|espace-pro)(\/|$)/.test(pathname ?? '')
-  if (hidden || detail || dash || pathname?.startsWith('/connexion') || pathname?.startsWith('/recherche')) return null
+  // Accueil seulement, téléphone et ordinateur (24 déc. 2026) : ailleurs, « Connexion » est déjà dans l’en-tête et le cercle cachait les listes.
+  if (hidden || pathname !== '/') return null
   return (
-    <Link href="/connexion/particulier?tab=signup" className={`join-circle${away ? ' is-away' : ''}${pathname === '/' ? ' is-home' : ''}`} aria-label={t.joinAria}>
+    <Link href="/connexion/particulier?tab=signup" className={`join-circle${away ? ' is-away' : ''} is-home`} aria-label={t.joinAria}>
       <span>
         {t.joinA}
         <br />

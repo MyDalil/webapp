@@ -15,7 +15,7 @@ import { Slideshow, type Slide } from './Slideshow'
 export function XpHero({ slides, photo, credit, eyebrow, title, lead, back, compact = false, children }: { slides?: Slide[]; photo?: string; credit?: string | null; eyebrow: string; title: ReactNode; lead?: string; back?: { href: string; label: string }; compact?: boolean; children?: ReactNode }) {
   const tx = serverTx()
   return (
-    <section className={`xp-hero${compact ? ' xp-hero-city' : ''}`}>
+    <section className={`xp-hero xp-hero-page${compact ? ' xp-hero-city' : ''}`}>
       {slides && slides.length > 1 ? (
         <Slideshow slides={slides} />
       ) : photo || slides?.[0]?.src ? (

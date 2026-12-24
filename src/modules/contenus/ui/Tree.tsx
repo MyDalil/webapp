@@ -28,8 +28,25 @@ const localized = (p: Record<string, unknown>) => {
 }
 
 /** Rend un arbre de contenu extrait du prototype. */
+/** Titres dans l’ordre pour les lecteurs d’écran : un niveau sauté (h1 puis h3) est annoncé au bon niveau, le dessin ne change pas. */
+function levels(nodes: Node[], seen = { last: 1 }): Node[] {
+  return nodes.map((n) => {
+    if (!Array.isArray(n)) return n
+    const at = n.length - 1
+    const m = n[0] === 'el' ? /^h([1-6])$/.exec(String(n[1])) : null
+    const copy = [...n] as unknown[]
+    if (m) {
+      const level = Math.min(Number(m[1]), seen.last + 1)
+      seen.last = level
+      if (level !== Number(m[1])) copy[2] = { ...(n[2] as object), 'aria-level': level }
+    }
+    if (Array.isArray(n[at]) && n[0] !== 'client') copy[at] = levels(n[at] as Node[], seen)
+    return copy as unknown as Node
+  })
+}
+
 export function Tree({ nodes, overrides }: { nodes: Node[]; overrides?: Record<string, Record<string, unknown>> }) {
-  return <>{nodes.map((n, i) => render(n, i, overrides))}</>
+  return <>{levels(nodes).map((n, i) => render(n, i, overrides))}</>
 }
 
 function render(n: Node, key: number, overrides?: Record<string, Record<string, unknown>>): ReactNode {

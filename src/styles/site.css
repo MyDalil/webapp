@@ -60,9 +60,9 @@ a.login-button { display: inline-flex; align-items: center; }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
 .map-popup { display: grid; gap: 2px; color: var(--text); text-decoration: none; }
-.map-popup small { color: var(--muted); font-size: .72rem; }
+.map-popup small { color: var(--muted); font-size: .75rem; }
 .map-popup strong { font-family: Manrope, Inter, sans-serif; font-size: .95rem; }
-.map-popup em { color: var(--gold); font-size: .72rem; font-style: normal; }
+.map-popup em { color: var(--gold); font-size: .75rem; font-style: normal; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
 
 /* Liste de l’annuaire : texte centré verticalement sur la vignette, lignes régulières */
@@ -85,7 +85,7 @@ a.login-button { display: inline-flex; align-items: center; }
 .place-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 28px; }
 .place-gallery figure { margin: 0; }
 .place-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); display: block; }
-.place-gallery figcaption { margin-top: 4px; color: var(--muted); font-size: .72rem; }
+.place-gallery figcaption { margin-top: 4px; color: var(--muted); font-size: .75rem; }
 .place-practical { display: block; }
 .practical-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
 .practical-list li { display: grid; gap: 3px; align-content: start; }
@@ -98,7 +98,7 @@ a.login-button { display: inline-flex; align-items: center; }
 @media (max-width: 760px) { .place-gallery { grid-template-columns: 1fr 1fr; } }
 
 /* Crédit obligatoire des photos sous licence libre */
-.photo-caption .photo-credit { display: block; margin-top: 4px; font-size: .68rem; opacity: .75; color: #fff; text-decoration: none; }
+.photo-caption .photo-credit { display: block; margin-top: 4px; font-size: .75rem; opacity: .75; color: #fff; text-decoration: none; }
 .photo-caption .photo-credit:hover { opacity: 1; text-decoration: underline; }
 .place-gallery figcaption a { color: inherit; }
 

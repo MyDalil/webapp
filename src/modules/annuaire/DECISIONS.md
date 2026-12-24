@@ -2,6 +2,7 @@
 
 Format : `- AAAA-MM-JJ — décision — raison`. Ne jamais réécrire une entrée : en ajouter une nouvelle qui la remplace.
 
+- **24 déc. 2026 — Annuaire refait (demande de Rad)** : recherche en haut, catégories en pastilles, lignes, carte à côté. Une catégorie n’a qu’une page : tout lien `?category=` ouvre `/annuaire/<rubrique>/<catégorie>` (`directCategory`, `src/categoryLinks.test.ts`). Erreur à ne pas refaire : contrôler des pages types et oublier celles que le menu ouvre ; le contrôle suit maintenant tous les liens du menu et toutes les catégories.
 - **24 déc. 2026 — Présentation (demande de Rad)** : Fiche : carte toujours en haut, photos dans un bloc dessous. Liste nationale d’un métier groupée par ville, grandes wilayas d’abord (`byCity`). Règles : `docs/regles-ui-ux.md`.
 - 2026-10-06 — module créé lors de la réorganisation par métiers — chaque métier évolue indépendamment avec sa mémoire.
 - 2026-10-06 — le champ de statut s’appelle `verification`, pas `status` — `status` entrait en collision avec l’enum `_status` des brouillons Payload.

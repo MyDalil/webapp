@@ -66,7 +66,7 @@
   .place-row { grid-template-columns: 64px 1fr 38px; gap: 12px; padding: 14px; }
   .place-row .place-thumb { width: 64px; height: 62px; }
   .place-row h3 { font-size: 1rem; line-height: 1.3; }
-  .place-type { font-size: .7rem; }
+  .place-type { font-size: .75rem; }
   input, select, textarea { font-size: 16px; }
 }
 .praticiens-empty .place-panel, .praticiens-empty .place-row { text-align: start; }
@@ -145,7 +145,7 @@
 .cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .cs-card { display: grid; align-content: start; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); scroll-margin-top: 90px; }
 .cs-card:target { border-color: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 20%, transparent); }
-.cs-kind { color: var(--green); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cs-kind { color: var(--green); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .cs-card h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
 .cs-line { margin: 0; font-size: .9rem; line-height: 1.45; }
 .cs-line.is-muted { color: var(--muted); }
@@ -350,7 +350,7 @@ html[data-theme="dark"] .sr-icon.is-online { color: #05140d; }
 .xp-sublink-txt { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
 @media (max-width: 720px) {
   .xp-tile-footer { gap: 6px; }
-  .xp-tile-footer > .xp-sublink { padding: 4px 8px 4px 4px; gap: 5px; font-size: .74rem; }
+  .xp-tile-footer > .xp-sublink { padding: 4px 8px 4px 4px; gap: 5px; font-size: .75rem; }
   .xp-sublink-ico { width: 26px; height: 26px; }
   .xp-sublink-ico svg { width: 14px; height: 14px; }
 }
