@@ -38,15 +38,21 @@ export function oauthConfig(): OAuthConfig | null {
   return cached
 }
 
-/** Compte équipe avec l’empreinte du mot de passe (champ caché) ; null s’il n’existe pas. */
-export async function loadUser(id: number): Promise<UserRecord | null> {
+/** La consultation des accès doit signaler toute panne sans exposer l’erreur technique à l’utilisateur. */
+export async function requireUserRecord(id: number): Promise<UserRecord> {
   try {
     const p = await payload()
     const u = await p.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, showHiddenFields: true })
-    return (u as unknown as UserRecord) ?? null
+    if (u) return u as unknown as UserRecord
   } catch {
-    return null
+    // Même message si le compte a disparu ou si la base est indisponible.
   }
+  throw new Error('Impossible de vérifier le compte. Réessayez dans quelques instants.')
+}
+
+/** Pour authentifier un jeton, une lecture impossible entraîne toujours un refus. */
+export async function loadUser(id: number): Promise<UserRecord | null> {
+  return requireUserRecord(id).catch(() => null)
 }
 
 /** Usage unique d’un code ou d’un jeton de rafraîchissement (compteur dans la table rate_limits, sans nouvelle table). */
@@ -54,12 +60,7 @@ export async function consumeOnce(kind: 'code' | 'refresh', jti: string, ttlSec:
   return (await hit(`oauth-${kind}`, jti, 1, ttlSec)) === 0
 }
 
-/** Famille de jetons compromise (jeton de rafraîchissement ou code réutilisé) : marquée pour la durée du rafraîchissement. */
-export async function revokeFamily(fam: string, ttlSec: number) {
-  await hit('oauth-fam', fam, 0, ttlSec)
-}
-
-/** Lecture sans effet de bord : la famille est-elle révoquée ? */
+/** Couverture des anciens jetons et des rejeux en parallèle de la création de la connexion. */
 export async function familyRevoked(fam: string) {
   return (await peek('oauth-fam', fam)) > 0
 }

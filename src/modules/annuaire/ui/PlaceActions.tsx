@@ -3,7 +3,7 @@
 import { useTx } from '@/platform/ui/text'
 import { useEffect } from 'react'
 import { ACTION_LABELS, contactActions, shareMessage, whatsappShareUrl } from '@/platform/seo/share'
-import { sendMetric, sendViewOnce, type BeaconTarget } from '@/platform/metrics/beacon'
+import { sendMetric, sendViewOnGesture, type BeaconTarget } from '@/platform/metrics/beacon'
 import { useLang } from '@/platform/ui/lang'
 
 /**
@@ -11,7 +11,7 @@ import { useLang } from '@/platform/ui/lang'
  * [Partager] comme validé, puis [Appeler] [WhatsApp] [Itinéraire] seulement si la fiche porte le champ.
  * Partage : feuille native du téléphone, sinon WhatsApp avec un message pré-rempli.
  * Libellés et message dans la langue de la page (FR/EN/AR) ; le nom de la fiche n’est jamais traduit.
- * Mesure (`target`, fiches adresse, praticien, prestataire) : une vue par session du navigateur, clics Appeler, WhatsApp,
+ * Mesure (`target`, fiches adresse, praticien, prestataire) : une vue par session du navigateur, au premier geste, clics Appeler, WhatsApp,
  * Itinéraire (y compris le bouton Itinéraire propre à la page, dans `.pl-actions`) et Partager ; compteurs agrégés, sans cookie.
  */
 export function PlaceActions({
@@ -37,14 +37,17 @@ export function PlaceActions({
   const key = target ? `${target.collection}:${target.id}` : ''
   useEffect(() => {
     if (!target) return
-    sendViewOnce(target)
+    const stop = sendViewOnGesture(target)
     // Bouton Itinéraire affiché par la page elle-même (fiche adresse) : compté au clic, sans le modifier.
     const onClick = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.('.pl-actions a[href]') as HTMLAnchorElement | null
       if (a && !a.dataset.metric && /maps|geo:|itin/i.test(a.href)) sendMetric(target, 'directions')
     }
     document.addEventListener('click', onClick, true)
-    return () => document.removeEventListener('click', onClick, true)
+    return () => {
+      stop()
+      document.removeEventListener('click', onClick, true)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   async function share() {

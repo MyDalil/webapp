@@ -25,6 +25,19 @@ function scripted(turns: string[]) {
 }
 
 describe('agent conversationnel : niveaux de risque', () => {
+  it('un résultat bloqué ne produit ni faux succès ni boutons de validation', async () => {
+    const s = scripted(['{"action":"traiter_signalement","input":{}}', '{"final":"Fait."}'])
+    const result = {
+      ok: false, summary: 'Correction bloquée. Service indisponible.', cause: 'Service indisponible.', prochaineAction: 'Relancez la demande.',
+      collection: 'places', id: 77, aConfirmer: { name: 'publier_fiche', input: { id: 77 } },
+    }
+    const out = (await runAgent('Corrige', ACTIONS, [], { ...s.deps, run: async () => result }))!
+    expect(out.steps[0].ok).toBe(false)
+    expect(out.text).not.toContain('Fait')
+    expect(out.text.match(/Service indisponible/g)).toHaveLength(1)
+    expect(out.text).toContain('Relancez la demande.')
+    expect([out.drafts, out.results, out.confirms]).toEqual([[], [], []])
+  })
   it('lire = libre ; modifier = brouillon ; publier et envoyer = proposés à un humain, jamais exécutés', async () => {
     const s = scripted([
       '{"action":"chercher_lieu","input":{"texte":"mairie Batna"}}',

@@ -1,0 +1,65 @@
+name: Suivi des livraisons MyDalil
+# Seul ce fichier sur la branche principale peut appeler MyDalil. Aucun checkout, artefact ou script du dépôt.
+on:
+  workflow_run:
+    workflows: ['CI', 'Signal Preview MyDalil']
+    types: [completed]
+permissions:
+  id-token: write
+jobs:
+  notifier:
+    if: >-
+      github.repository == 'MyDalil/webapp' && github.repository_id == '1370604911' &&
+      github.ref == 'refs/heads/main' && github.event.workflow_run.head_repository.id == 1370604911 &&
+      ((github.event.workflow_run.name == 'CI' &&
+        github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        startsWith(github.event.workflow_run.head_branch, 'dalil/dev-')) ||
+       (github.event.workflow_run.name == 'Signal Preview MyDalil' &&
+        github.event.workflow_run.path == '.github/workflows/preview-vercel.yml' &&
+        github.event.workflow_run.event == 'deployment_status' &&
+        github.event.workflow_run.display_title == 'Preview MyDalil terminée' &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Demander la relecture des livraisons à MyDalil
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          const endpoint = 'https://www.mydalil.com/api/mcp/github'
+          const dev = branch => typeof branch === 'string' && /^dalil\/dev-[1-9][0-9]*$/.test(branch)
+          async function concerned(run) {
+            if (run.name === 'CI') return dev(run.head_branch)
+            // Le SHA du déploiement doit être celui d’une fusion de ce dépôt vers preview.
+            if (!/^[0-9a-f]{40}$/.test(run.head_sha)) return false
+            const url = 'https://api.github.com/repos/MyDalil/webapp/commits/' + run.head_sha + '/pulls'
+            const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000) })
+            if (!response.ok) throw new Error()
+            const pulls = await response.json()
+            return pulls.some(pr => pr.base?.repo?.id === 1370604911 && pr.head?.repo?.id === 1370604911 &&
+              pr.base.ref === 'preview' && dev(pr.head.ref) && pr.merged_at && pr.merge_commit_sha === run.head_sha)
+          }
+          try {
+            const { workflow_run } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
+            if (!await concerned(workflow_run)) process.exit(0)
+            const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+            url.searchParams.set('audience', endpoint)
+            const identity = await fetch(url, {
+              headers: { authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
+              redirect: 'error', signal: AbortSignal.timeout(10000),
+            })
+            if (!identity.ok) throw new Error()
+            const { value } = await identity.json()
+            if (typeof value !== 'string' || !value) throw new Error()
+            const response = await fetch(endpoint, {
+              method: 'POST', headers: { authorization: 'Bearer ' + value },
+              redirect: 'error', signal: AbortSignal.timeout(200000),
+            })
+            if (response.status !== 204) throw new Error()
+          } catch {
+            console.error('Suivi de livraison indisponible. Relancer cette vérification depuis GitHub Actions.')
+            process.exitCode = 1
+          }
+          JS

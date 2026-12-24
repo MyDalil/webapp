@@ -42,3 +42,11 @@ export function filterPlaces<T extends Filterable>(places: T[], f: PlaceFilters)
 
 /** Critères vérifiés conformes sur au moins un lieu : les seuls qu’on propose comme filtre. */
 export const verifiedCriteria = (places: Pick<ListCard, 'verified'>[]) => [...new Set(places.flatMap((p) => p.verified))].sort((a, b) => a.localeCompare(b, 'fr'))
+
+export type GroupeVille<T> = { wilaya: string | null; places: T[] }
+/** Liste nationale rangée par wilaya, dans l’ordre reçu (grandes villes d’abord) : le modèle de « Trouver un praticien ». */
+export function parWilaya<T extends { wilaya: string | null }>(places: T[]): GroupeVille<T>[] {
+  const by = new Map<string | null, T[]>()
+  for (const p of places) by.set(p.wilaya, [...(by.get(p.wilaya) ?? []), p])
+  return [...by].map(([wilaya, l]) => ({ wilaya, places: l }))
+}

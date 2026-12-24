@@ -19,8 +19,27 @@ export function sendMetric(target: BeaconTarget | null | undefined, kind: Metric
   }
 }
 
+const GESTES = ['pointerdown', 'pointermove', 'touchstart', 'keydown', 'wheel', 'scroll'] as const
+
+/**
+ * Vue comptée au premier geste d’une personne (toucher, souris, clavier, défilement). Un robot déguisé en navigateur ouvre la page
+ * sans geste : il ne fausse plus les vues et ne réveille plus la base (24 déc. 2026 : 630 vues de robot par jour).
+ * Rend la fonction qui annule l’attente (page quittée).
+ */
+export function sendViewOnGesture(target: BeaconTarget | null | undefined): () => void {
+  if (!target) return () => {}
+  const stop = () => GESTES.forEach((g) => window.removeEventListener(g, vue, true))
+  function vue(e: Event) {
+    if (!e.isTrusted) return
+    stop()
+    sendViewOnce(target)
+  }
+  GESTES.forEach((g) => window.addEventListener(g, vue, { capture: true, passive: true }))
+  return stop
+}
+
 /** Une vue par fiche et par session du navigateur (sessionStorage) ; navigation privée stricte : une vue par chargement. */
-export function sendViewOnce(target: BeaconTarget | null | undefined) {
+function sendViewOnce(target: BeaconTarget | null | undefined) {
   if (!target) return
   const key = `dalil:vu:${target.collection}:${target.id}`
   try {

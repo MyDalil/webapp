@@ -69,6 +69,70 @@ beforeEach(() => {
   understand.mockReset()
 })
 
+describe('connexions MCP sur Telegram', () => {
+  const connection = { id: 12, client: 'Claude Code', rights: 'Lecture', lastUsedAt: '2026-12-01T10:00:00Z', expiresAt: '2027-01-01T10:00:00Z' }
+  async function choisir() {
+    const { sent, deps, out } = setup()
+    const runAction = vi.fn(async (name: string, _input: unknown, _ctx: unknown) =>
+      name === 'mes_connexions_mcp' ? [connection] : { summary: 'Connexion coupée.' })
+    const send = async (id: string, extra: Record<string, unknown>) => {
+      await handleInbound(payload, msg(id, extra), { ...deps, runAction }, out)
+      return sent.at(-1)!
+    }
+    const list = await send('111', { text: '/acces' })
+    expect(list.text).toContain('Claude Code')
+    const next = list.buttons?.flat().find((b) => b.data)?.data
+    expect((await send('222', { callback: next })).text).toContain('compte')
+    const prompt = await send('111', { callback: next })
+    expect(prompt.text).toContain('Claude Code')
+    expect(runAction.mock.calls.map(([name]) => name)).toEqual(['mes_connexions_mcp', 'mes_connexions_mcp'])
+    const choose = (word: string) => prompt.buttons?.flat().find((b) => b.text.includes(word))?.data
+    return { send, runAction, confirm: choose('Confirmer'), cancel: choose('Annuler') }
+  }
+  it('réserve le clic à son propriétaire, demande une confirmation et bloque le rejeu', async () => {
+    const { send, runAction, confirm } = await choisir()
+    expect(confirm).toBeTruthy()
+    expect((await send('222', { callback: confirm })).text).toContain('compte')
+    expect((await send('111', { callback: confirm + 'a' })).text).toContain('invalide')
+    expect((await send('111', { callback: confirm })).text).toContain('coupée')
+    expect(runAction).toHaveBeenLastCalledWith('couper_connexion_mcp', { id: 12 }, expect.objectContaining({ confirmed: true, principal: expect.objectContaining({ userId: 1 }) }))
+    expect((await send('111', { callback: confirm })).text).toContain('Déjà utilisé')
+    expect(runAction).toHaveBeenCalledTimes(3)
+  })
+  it('annuler invalide le bouton de confirmation sans couper la connexion', async () => {
+    const { send, runAction, confirm, cancel } = await choisir()
+    expect((await send('111', { callback: cancel })).text).toContain('conservée')
+    expect((await send('111', { callback: confirm })).text).toContain('Déjà utilisé')
+    expect(runAction).toHaveBeenCalledTimes(2)
+  })
+  it('donne accès aux anciennes connexions sur le téléphone même au-delà de huit applications', async () => {
+    const t = setup()
+    const rows = Array.from({ length: 10 }, (_, index) => ({ ...connection, id: index + 1 }))
+    const deps = { ...t.deps, runAction: async () => rows }
+    await handleInbound(payload, msg('111', { text: '/acces' }), deps, t.out)
+    const next = t.sent[0].buttons?.flat().find((b) => b.text.startsWith('Voir la suite'))?.data
+    expect(t.sent[0].text).not.toContain('N° 9')
+    await handleInbound(payload, msg('111', { callback: next }), deps, t.out)
+    expect(t.sent[1].text).toContain('N° 9')
+    expect(t.sent[1].text).toContain('N° 10')
+    expect(t.sent[1].buttons?.flat().filter((b) => b.data)).toHaveLength(2)
+  })
+  it('refuse une confirmation via WhatsApp même pour le même titulaire', async () => {
+    const t = setup()
+    const callback = signCallback('d', '1-12-123456789abc')!
+    await handleInbound(payload, { channel: 'whatsapp', chatId: '213555000111', sender: { phone: '213555000111' }, callback }, t.deps, t.out)
+    expect(t.calls).toEqual([])
+    expect(t.sent[0].text).toContain('Telegram privée')
+  })
+  it('refuse la liste dans un groupe, hors de la discussion privée ou sans compte', async () => {
+    const t = setup()
+    for (const m of [msg('111', { inGroup: true }), msg('111', { chatId: '222' }), msg('999', {})]) {
+      await handleInbound(payload, { ...m, text: '/acces' }, t.deps, t.out)
+    }
+    expect(t.calls).toEqual([])
+  })
+})
+
 describe('routage public / équipe', () => {
   it('visiteur : texte libre = menu fixe à 3 boutons, sans action ni IA', async () => {
     const t = setup()
@@ -127,6 +191,29 @@ describe('routage public / équipe', () => {
 })
 
 describe('confirmation des actions d’administration', () => {
+  it('lancer_developpement bloqué reste un échec avec la cause et la suite, même en confirmation gardée', async () => {
+    const { applySigned } = await import('./core')
+    const agent = { kind: 'staff', role: 'patron', userId: 1, name: 'Test' } as const
+    const user = { id: 1, name: agent.name, role: agent.role }
+    const definition = def('lancer_developpement', 'admin', false)
+    const failure = { ok: false, summary: 'Demande n° 2 bloquée.', cause: 'GitHub indisponible.', prochaineAction: 'Reprendre le lancement n° 2.' }
+    const deps = { ...setup().deps, actionsFor: () => [definition], runAction: async () => failure }
+    const update = vi.fn(async () => ({}))
+    const store = {
+      findByID: async () => ({ statut: 'attente', createdAt: new Date().toISOString(), action: definition.name, entree: { id: 2 } }),
+      update,
+    } as never
+    for (const ref of ['r-2', 'p-6']) {
+      const result = await applySigned(store, { ok: true, op: 'x', ref, at: Math.floor(Date.now() / 1000), sig: ref }, agent, user, deps, 'telegram')
+      expect(result.ok).toBe(false)
+      expect(result.text).not.toContain('Fait')
+      expect(result.text).toContain(failure.summary)
+      expect(result.text).toContain(failure.cause)
+      expect(result.text).toContain(failure.prochaineAction)
+    }
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ statut: 'echec' }) }))
+    expect(notify).not.toHaveBeenCalled()
+  })
   it('référence de confirmation : aller-retour, refus des entrées douteuses', async () => {
     const { confirmRef, readConfirmRef } = await import('./core')
     expect(confirmRef('envoyer_newsletter', { id: 12 })).toBe('n-12')

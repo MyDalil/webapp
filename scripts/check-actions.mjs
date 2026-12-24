@@ -25,7 +25,7 @@ const PUBLIC = {
   'admin/[...rest]': 'administration Payload (droits propres)',
 }
 const WRITE = /export\s+(async\s+function|const)\s+(POST|PUT|PATCH|DELETE)\b/
-const GUARD = /currentMember\(|readSession\(|\.auth\(|apiKey|SECRET|isStaff|requireStaff/
+const GUARD = /currentMember\(|readSession\(|\.auth\(|apiKey|SECRET|isStaff|requireStaff|verifyGitHubWorkflow\(/
 const REFUSE = /\b40[13]\b/
 
 const files = []

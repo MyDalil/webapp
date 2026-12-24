@@ -3,13 +3,14 @@ import type { Principal } from '@/platform/actions/types'
 import { PUBLIC, principalFromUser } from '@/platform/actions/context'
 import { payload } from '@/platform/http'
 import { verifyOAuthToken } from '@/platform/oauth/verify'
+import type { Scope } from '@/platform/oauth/scopes'
 import { KEY_PREFIX, bearerOf, matchKey, parseKeys } from './apiKeyCore'
 
 /**
  * Qui appelle ? Clé API nominative (DALIL_MCP_KEYS), sinon jeton OAuth (lot B2), sinon public.
  * Le rôle est relu en base à chaque appel : un compte rétrogradé ou supprimé perd ses droits aussitôt.
  */
-export async function resolvePrincipal(req: Request): Promise<Principal> {
+export async function resolvePrincipal(req: Request): Promise<Principal & { oauthScope?: Scope }> {
   const token = bearerOf(req.headers.get('authorization'))
   if (!token) return PUBLIC
   if (token.startsWith(KEY_PREFIX)) {

@@ -1,3 +1,9 @@
+# Reprise — 24 décembre 2026, pilotage de l’équipe
+
+- Branche `codex/pilotage-lancement`. Les deux migrations ajoutent le registre des connexions et les contraintes de la file de développement. Aucun changement de rythme des sauvegardes ni d’indexation.
+- Parcours, limites et reprise dans [le guide MCP](mcp.md). Contrôler la CI, la migration sur base neuve et la Preview. Le passage en production reste coordonné avec la validation du chantier d’interface.
+- Sur chaque ordinateur, autoriser chaque application individuellement. La présence d’une configuration ne prouve ni le consentement ni le renouvellement. Garder les données privées hors du dépôt public.
+
 # Reprise — 23 décembre 2026, après-midi (voix en direct, résultats clairs)
 
 - Demande de Rad : texte en direct sans choix de langue, résultats bien présentés, noms uniformes, fiches mal rangées. Images validées avant (exemple A) ; « ne prends pas de décision seule » : rien n’est fusionné sans son oui.

@@ -14,6 +14,9 @@ export class ActionError extends Error {
   }
 }
 
+export const blocked = (result: unknown) =>
+  typeof result === 'object' && result !== null && 'ok' in result && result.ok === false
+
 export type ActionAudit = { def: ActionDef; ctx: ActionContext; ok: boolean; summary: string; consumed: boolean }
 
 export type RunnerDeps = {
@@ -101,10 +104,14 @@ export function createRunner(deps: RunnerDeps) {
     try {
       const result = await def.run(value, ctx)
       const { consumed } = closeReqContext(ctx.actionId)
+      const ok = !blocked(result)
       const summary = summaryOf(result)
-      await safely(() => deps.notify(teamNotice(who, def.title, summary, true), { actionId: ctx.actionId, userId: actorId }))
-      await safely(() => deps.audit({ def, ctx, ok: true, summary, consumed }))
-      if (deps.trace) await safely(() => deps.trace!({ def, ctx, ok: true, summary, consumed, result }))
+      // Un contrôle silencieux et un rejeu sont audités, sans doubler une alerte ou une trace Telegram.
+      const replay = typeof result === 'object' && result !== null && 'rejoue' in result && result.rejoue === true
+      const quiet = (def.name === 'suivre_livraisons_dev' && ok) || replay
+      if (!quiet) await safely(() => deps.notify(teamNotice(who, def.title, summary, ok), { actionId: ctx.actionId, userId: actorId }))
+      await safely(() => deps.audit({ def, ctx, ok, summary, consumed }))
+      if (!quiet && deps.trace) await safely(() => deps.trace!({ def, ctx, ok, summary, consumed, result }))
       return result
     } catch (e) {
       const { consumed } = closeReqContext(ctx.actionId)

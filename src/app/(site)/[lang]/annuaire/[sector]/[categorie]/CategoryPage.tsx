@@ -33,6 +33,7 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
         initialSector={s.slug}
         initialCategory={here.total || national?.total ? category : ''}
         initialWilaya={here.total && w ? w.name : ''}
+        counts={w ? undefined : Object.fromEntries(Object.entries(counts.wilayaCategory).flatMap(([name, by]) => (by[category] ? [[name, by[category]]] : [])))}
         photo={<HeadPhoto photo={headPhoto(s.slug, category)} />}
         intro={
           <>
@@ -48,7 +49,9 @@ export async function CategoryPage({ sector, categorie, wilaya, lang = 'fr' }: {
         <h1>{categoryLabel(category, lang)}{w ? ` — ${w.name}` : { fr: ' en Algérie', en: ' in Algeria', ar: ' في الجزائر' }[lang]}</h1>
         <p className="auth-lead">
           {here.total
-            ? { fr: s.description, en: 'Filter by location or search by name.', ar: 'حدّد الموقع أو ابحث بالاسم.' }[lang]
+            ? w
+              ? tx('Appelez, ou lancez l’itinéraire en un geste.')
+              : tx('Dans {n} wilayas. Appelez, ou lancez l’itinéraire en un geste.', { n: Object.values(counts.wilayaCategory).filter((by) => by[category]).length })
             : national?.total
               ? tx('Pas encore d’adresse « {category} » dans la wilaya de {name}. Voici celles du reste du pays.', { category, name: w!.name })
               : tx('Pas encore d’adresse « {category} ». Voici les autres adresses de la rubrique {title}.', { category, title: s.title })}

@@ -59,4 +59,5 @@ export const CRITICAL_ACTIONS: readonly string[] = [
   'retirer_compte_equipe', // retirer un compte
   'modifier_compte_equipe', 'creer_compte_equipe', // changer un rôle (créer un compte = donner un rôle)
   'arreter_le_site', // arrêt du site
+  'lancer_developpement', 'reprendre_demande_dev', // issue publique et autorisation d’un travail de code
 ]

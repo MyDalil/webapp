@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   ACCESS_TTL, CODE_TTL, checkAuthorize, checkConsent, clientRef, consentHash, exchange, issueCode, issueConsent, makeConfig,
   normalizeRedirectUri, parseClient, pkceOk, registerClient, s256, sign, staffPrincipal, userStamp, verify, verifyAccess,
-  type TokenDeps, type UserRecord,
+  revocableFamily, REFRESH_TTL, type TokenDeps, type UserRecord,
 } from './core'
 
 const SECRET = 'secret-de-test-assez-long-0123456789'
@@ -24,6 +24,8 @@ function deps(u: UserRecord | null = user) {
     loadUser: async (id) => (u && Number(u.id) === id ? u : null),
     revokeFamily: async (fam) => void revoked.add(fam),
     familyRevoked: async (fam) => revoked.has(fam),
+    saveConnection: async ({ fam }) => !revoked.has(fam),
+    alertOwner: async () => {},
     revoked,
   }
   return d
@@ -48,8 +50,8 @@ describe('jetons signés', () => {
     expect(makeConfig('court', '1', ISSUER)).toBeNull()
   })
   it('jeton d’accès : audience et émetteur', () => {
-    const ok = sign(cfg, 'access', { sub: '7', st: 'x', aud: cfg.resource, iss: ISSUER }, ACCESS_TTL, T)
-    expect(verifyAccess(cfg, ok, T)).toEqual({ userId: 7, stamp: 'x', fam: null })
+    const ok = sign(cfg, 'access', { sub: '7', st: 'x', aud: cfg.resource, iss: ISSUER, fam: 'a', scope: 'mcp' }, ACCESS_TTL, T)
+    expect(verifyAccess(cfg, ok, T)).toEqual({ userId: 7, stamp: 'x', fam: 'a', scope: 'mcp', issued: T })
     expect(verifyAccess(cfg, sign(cfg, 'access', { sub: '7', st: 'x', aud: 'https://autre.example/mcp', iss: ISSUER }, ACCESS_TTL, T), T)).toBeNull()
     expect(verifyAccess(cfg, sign(cfg, 'access', { sub: '7', st: 'x', aud: cfg.resource, iss: 'https://evil.example' }, ACCESS_TTL, T), T)).toBeNull()
     expect(cfg.resource).toBe('https://www.mydalil.com/api/mcp/admin')
@@ -67,7 +69,7 @@ describe('redirect_uri', () => {
     expect(registerClient(cfg, { redirect_uris: ['https://evil.example/cb'] })).toHaveProperty('error', 'invalid_redirect_uri')
     expect(registerClient(cfg, { redirect_uris: [] })).toHaveProperty('error')
     const c = client()
-    expect(parseClient(cfg, c.client_id, T)).toEqual({ redirectUris: [CB], name: 'Claude' })
+    expect(parseClient(cfg, c.client_id, T)).toEqual({ redirectUris: [CB], name: 'Claude', scope: 'mcp' })
   })
 })
 
@@ -89,6 +91,27 @@ describe('demande d’autorisation', () => {
     const r = checkAuthorize(cfg, base(), T)
     expect(r.ok).toBe(true)
   })
+  it.each([
+    ['Codex', 'http://127.0.0.1:39118/callback/identifiant', 'mcp mcp:read mcp:draft mcp:publish mcp:dev mcp:full'],
+    ['Claude Code', 'http://localhost:52013/callback', undefined],
+    ['Claude Code', 'http://127.0.0.1:52013/callback', 'mcp:dev'],
+  ])('inscription dynamique et consentement %s sur %s', (name, redirect, scope) => {
+    const c = registerClient(cfg, {
+      client_name: name, redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'], token_endpoint_auth_method: 'none', scope,
+    }, T)
+    if (!c.client_id) throw new Error('Inscription refusée')
+    const req = { ...base(), client_id: c.client_id, redirect_uri: redirect, resource: cfg.resource }
+    const r = checkAuthorize(cfg, { ...req, scope }, T + 5)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const h = consentHash(r)
+    expect(checkConsent(cfg, issueConsent(cfg, 7, h, T + 5), 7, h, T + 7)).toBe(true)
+    if (scope === 'mcp:dev') {
+      expect(checkAuthorize(cfg, req, T + 5)).toMatchObject({ ok: true, scope })
+      expect(checkAuthorize(cfg, { ...req, scope: 'mcp:full' }, T + 5)).toHaveProperty('redirect')
+    }
+  })
   it('client inconnu ou adresse non déclarée : page d’erreur, jamais de redirection', () => {
     expect(checkAuthorize(cfg, { ...base(), client_id: 'x.y.z' }, T)).toHaveProperty('page')
     expect(checkAuthorize(cfg, { ...base(), redirect_uri: 'https://chatgpt.com/autre' }, T)).toHaveProperty('page')
@@ -106,6 +129,7 @@ describe('demande d’autorisation', () => {
     const t = issueConsent(cfg, 7, h, T)
     expect(checkConsent(cfg, t, 7, h, T + 5)).toBe(true)
     expect(checkConsent(cfg, t, 8, h, T + 5)).toBe(false)
+    expect(checkConsent(cfg, t, 7, consentHash({ ...r, scope: 'mcp:read' }), T + 5)).toBe(false)
     expect(checkConsent(cfg, t, 7, consentHash({ ...r, redirectUri: 'http://localhost:1/cb' }), T + 5)).toBe(false)
     expect(checkConsent(cfg, t, 7, h, T + 601)).toBe(false)
   })
@@ -114,7 +138,7 @@ describe('demande d’autorisation', () => {
 describe('point de jeton', () => {
   const setup = () => {
     const { client_id } = client()
-    const code = issueCode(cfg, { clientId: client_id, redirectUri: CB, challenge, userId: 7, stamp: userStamp(cfg, user) }, T)
+    const code = issueCode(cfg, { clientId: client_id, redirectUri: CB, challenge, userId: 7, stamp: userStamp(cfg, user), scope: 'mcp:read' }, T)
     return { client_id, code, req: { grant_type: 'authorization_code', client_id, code, redirect_uri: CB, code_verifier: verifier } }
   }
 
@@ -123,14 +147,69 @@ describe('point de jeton', () => {
     const d = deps()
     const r = await exchange(cfg, req, d, T + 10)
     expect(r.status).toBe(200)
+    expect(r.body.scope).toBe('mcp:read')
     const access = String(r.body.access_token)
     expect(verifyAccess(cfg, access, T + 20)?.userId).toBe(7)
     expect(verifyAccess(cfg, access, T + 10 + ACCESS_TTL + 1)).toBeNull()
     const r2 = await exchange(cfg, { grant_type: 'refresh_token', client_id, refresh_token: String(r.body.refresh_token) }, d, T + 100)
     expect(r2.status).toBe(200)
+    expect(verifyAccess(cfg, r2.body.access_token, T + 101)?.scope).toBe('mcp:read')
     expect(r2.body.refresh_token).not.toBe(r.body.refresh_token)
     // L’ancien jeton de rafraîchissement ne sert plus.
     expect((await exchange(cfg, { grant_type: 'refresh_token', client_id, refresh_token: String(r.body.refresh_token) }, d, T + 101)).body.error).toBe('invalid_grant')
+  })
+
+  it('lie le périmètre à chaque famille et refuse une élévation au renouvellement sans consommer le jeton', async () => {
+    const { req, client_id } = setup()
+    const d = deps()
+    const pair = await exchange(cfg, req, d, T + 10)
+    const refresh = { grant_type: 'refresh_token', client_id, refresh_token: String(pair.body.refresh_token) }
+    expect((await exchange(cfg, { ...refresh, scope: 'mcp:full' }, d, T + 11)).body.error).toBe('invalid_scope')
+    expect((await exchange(cfg, { ...refresh, scope: 'mcp' }, d, T + 12)).body.scope).toBe('mcp:read')
+  })
+
+  it('une déconnexion accepte les deux jetons signés de ce client, jamais un code ou un autre client', async () => {
+    const { req, client_id, code } = setup()
+    const pair = await exchange(cfg, req, deps(), T + 10)
+    const access = String(pair.body.access_token)
+    const refresh = String(pair.body.refresh_token)
+    const fam = verifyAccess(cfg, access, T + 11)!.fam
+    expect(revocableFamily(cfg, { client_id, token: refresh }, T + 11)).toBe(fam)
+    expect(revocableFamily(cfg, { token: access }, T + 11)).toBe(fam)
+    expect(revocableFamily(cfg, { client_id, token: code }, T + 11)).toBeNull()
+    expect(revocableFamily(cfg, { client_id: 'autre', token: refresh }, T + 11)).toBeNull()
+    expect(revocableFamily(cfg, { token: refresh + 'x' }, T + 11)).toBeNull()
+  })
+
+  it('bloque l’émission en cas de coupure simultanée et ne signale jamais un renouvellement non signé', async () => {
+    const { req, client_id } = setup()
+    const d = deps()
+    const pair = await exchange(cfg, req, d, T + 10)
+    const refresh = { grant_type: 'refresh_token', client_id, refresh_token: String(pair.body.refresh_token) }
+    d.alertOwner = vi.fn(async () => {})
+    await exchange(cfg, { ...refresh, refresh_token: refresh.refresh_token + 'x' }, d, T + 11)
+    expect(d.alertOwner).not.toHaveBeenCalled()
+    d.saveConnection = async () => false
+    expect((await exchange(cfg, refresh, d, T + 12)).body.error).toBe('invalid_grant')
+    expect(d.alertOwner).toHaveBeenCalledOnce()
+    expect((await exchange(cfg, refresh, d, T + REFRESH_TTL + 11)).body.error).toBe('invalid_grant')
+    expect(d.alertOwner).toHaveBeenCalledTimes(2)
+  })
+
+  it('un ancien renouvellement mcp reste dans sa famille et conserve son périmètre', async () => {
+    const { client_id } = setup()
+    const refresh_token = sign(cfg, 'refresh', { sub: '7', cid: clientRef(client_id), st: userStamp(cfg, user), scope: 'mcp', fam: 'avant', jti: 'unique' }, REFRESH_TTL, T)
+    const result = await exchange(cfg, { grant_type: 'refresh_token', client_id, refresh_token }, deps(), T + 10)
+    expect(verifyAccess(cfg, result.body.access_token, T + 11)).toMatchObject({ scope: 'mcp', fam: 'avant' })
+  })
+
+  it('un serveur antérieur aux profils ne peut pas valider les nouveaux codes ni les jetons limités', async () => {
+    const { req, code } = setup()
+    const pair = await exchange(cfg, req, deps(), T + 10)
+    const before = { ...cfg, key: (p: Parameters<typeof cfg.key>[0]) => cfg.key(p.replace('-profile', '') as Parameters<typeof cfg.key>[0]) }
+    expect(verify(before, 'code', code, T + 11)).toBeNull()
+    expect(verify(before, 'access', pair.body.access_token, T + 11)).toBeNull()
+    expect(verify(before, 'refresh', pair.body.refresh_token, T + 11)).toBeNull()
   })
 
   it('code rejoué : refusé et toute la famille issue du code est révoquée', async () => {

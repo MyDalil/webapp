@@ -5,6 +5,8 @@ import { sql } from '@payloadcms/db-postgres'
 import { scorePlace } from './ranking'
 import { exclusionReason } from './exclusions'
 import { WILAYA_ALIASES, WILAYAS } from '@/platform/referentiel/catalog'
+import { SECTORS } from '@/platform/referentiel/catalog'
+import { introDuMetier, metierEcrit, nomDuCollege } from './metierEcrit'
 import { expectedHealthCategory } from './healthCategory'
 
 /** Fiche prête à importer (recherche documentaire ou OpenStreetMap). Faits seulement, textes rédigés par DALIL. */
@@ -136,7 +138,10 @@ export async function importPlaces(payload: Payload, req: PayloadRequest | undef
   for (const record of records) {
     // Santé : la catégorie suit le nom quand il la contredit (vétérinaire, pharmacie, laboratoire, cabinet médical).
     const fixed = record.sector === 'sante-soins' ? expectedHealthCategory(record.name ?? '', record.category) : null
-    const r = fixed ? { ...record, category: fixed } : record
+    // Toutes rubriques : le métier écrit dans le nom l’emporte sur la catégorie de la source (24 déc. 2026).
+    const ecrit = metierEcrit(record.name ?? '', record.nameAr, fixed ?? record.category)
+    const rubrique = ecrit ? SECTORS.find((s) => s.categories.includes(ecrit))?.slug : undefined
+    const r = ecrit && rubrique ? { ...record, sector: rubrique, category: ecrit, name: nomDuCollege(record.name, ecrit), intro: introDuMetier(record.intro ?? null, record.city || record.wilaya || '', ecrit) } : fixed ? { ...record, category: fixed } : record
     const wilaya = code(r.wilaya)
     // Lieux exclus de DALIL (musique, zaouïas, chiisme, alcool) : jamais importés.
     if (!wilaya || !r.name || !r.city && !r.wilaya || exclusionReason(r)) {

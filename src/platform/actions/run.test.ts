@@ -143,3 +143,13 @@ describe('message à l’équipe après une action (7 déc. 2026)', () => {
     expect(teamNotice('Rad (admin)', 'Créer un compte', 'Email invalide.', false)).toBe('❌ Rad : Créer un compte — refusé : Email invalide.')
   })
 })
+
+it('une réponse métier bloquée reste structurée et ne produit aucun succès', async () => {
+  const result = { ok: false, etat: 'bloqué', summary: 'Agent en attente' }
+  const audit = vi.fn(), notify = vi.fn(), trace = vi.fn()
+  const run = createRunner({ actions: () => [{ ...def('ordre', 'staff', false), run: async () => result }], audit, notify, trace })
+  expect(await run('ordre', {}, ctx(admin))).toEqual(result)
+  expect(notify.mock.calls[0][0]).toContain('❌')
+  expect(audit).toHaveBeenCalledWith(expect.objectContaining({ ok: false }))
+  expect(trace).toHaveBeenCalledWith(expect.objectContaining({ ok: false }))
+})

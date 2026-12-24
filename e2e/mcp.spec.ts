@@ -97,8 +97,12 @@ test.describe('MCP admin', () => {
   })
   test('navigateur : page lisible au lieu d’une erreur brute', async ({ request }) => {
     const res = await request.get('/api/mcp/admin', { headers: { accept: 'text/html' } })
-    expect(res.status()).toBe(405)
-    expect(await res.text()).toContain('Serveur MCP de DALIL')
+    expect(res.status()).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('https://www.mydalil.com/api/mcp/admin')
+    expect(html).toContain('/admin#acces-mcp')
+    expect(html).not.toContain('Bearer')
+    expect((await request.get('/api/mcp/admin', { headers: { accept: 'text/event-stream' } })).status()).toBe(405)
   })
 })
 

@@ -10,8 +10,11 @@ import { SITE } from '@/platform/site'
  * Secret : REMOTE_SIGNING_SECRET (32 caractères au moins) ; en production (VERCEL_ENV=production) il est obligatoire,
  * sans repli sur PAYLOAD_SECRET : sans lui, aucun bouton (null) et une alerte. En preview et en local, repli sur PAYLOAD_SECRET.
  */
-export type CallbackOp = 'p' | 'c' | 'r' | 't' | 'x' | 'v'
-const OPS: readonly string[] = ['p', 'c', 'r', 't', 'x', 'v']
+/** Commande privée /acces : choisir (a), déconnecter (d) ou annuler (n). */
+const CONNECTION_OPS = ['a', 'd', 'n'] as const
+export type CallbackOp = 'p' | 'c' | 'r' | 't' | 'x' | 'v' | typeof CONNECTION_OPS[number]
+const OPS: readonly string[] = ['p', 'c', 'r', 't', 'x', 'v', ...CONNECTION_OPS]
+export const isConnectionOp = (op: CallbackOp) => CONNECTION_OPS.some((value) => op === value)
 const REF = /^[A-Za-z0-9-]{1,40}$/
 export const CALLBACK_MAX = 64
 /** Validité d’un bouton : 7 jours. */
@@ -56,7 +59,7 @@ export type CallbackRead =
   | { ok: true; op: CallbackOp; ref: string; /** émission, secondes Unix */ at: number; sig: string }
   | { ok: false; reason: 'invalide' | 'expire' }
 
-/** Vérifie signature et validité (7 jours). La signature (`sig`) sert de clé d’usage unique. */
+/** Vérifie signature et validité (5 minutes pour /acces, 7 jours sinon). */
 export function readCallback(data: unknown, now = nowSec()): CallbackRead {
   const key = signingSecret()
   if (!key || typeof data !== 'string' || Buffer.byteLength(data) > CALLBACK_MAX) return { ok: false, reason: 'invalide' }
@@ -68,7 +71,8 @@ export function readCallback(data: unknown, now = nowSec()): CallbackRead {
   const got = Buffer.from(sig)
   if (got.length !== want.length || !timingSafeEqual(got, want)) return { ok: false, reason: 'invalide' }
   const at = parseInt(ts, 36)
-  if (at > now + 300 || now - at > CALLBACK_TTL) return { ok: false, reason: 'expire' }
+  const ttl = isConnectionOp(op as CallbackOp) ? 5 * 60 : CALLBACK_TTL
+  if (at > now + 300 || now - at > ttl) return { ok: false, reason: 'expire' }
   return { ok: true, op: op as CallbackOp, ref, at, sig }
 }
 

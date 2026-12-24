@@ -10,6 +10,7 @@ import { SECTORS, WILAYAS } from '@/platform/referentiel/catalog'
 import { RESULT_LABEL, STATUS_LABEL } from '@/modules/confiance'
 import { keptSlug } from './duplicates'
 import { appellation } from './appellation'
+import { adresseCourte } from './adresseCourte'
 import { categoryPhoto } from './listings'
 import { dialNumber } from '@/platform/phone'
 import { directionsUrl } from '@/platform/maps'
@@ -17,6 +18,8 @@ import { lieuEcrit } from './lieuEcrit'
 import { latinCity } from '@/platform/referentiel/communes'
 import { coverCredit, coverOf, external, mediaUrl, sized } from './photos'
 import { localize } from '@/platform/i18n/content'
+import { partagee } from '@/platform/lecture'
+import { ETIQUETTES, etiquettesListe } from './etiquettes'
 
 /** Centre des principales villes : position approximative tant que la fiche n’a pas de coordonnées exactes. */
 const CITY_CENTER: Record<string, [number, number]> = {
@@ -151,39 +154,44 @@ async function client() {
  * Vivier des fiches les mieux classées (accueil, vitrines, week-end). Plafonné : l’annuaire complet passe par searchPlaces.
  * Mis en cache pour la durée d’une requête (plusieurs blocs de la même page le lisent).
  */
-export const getPlaces = cache(async (): Promise<PlaceCard[]> => {
-  try {
-    const payload = await client()
-    const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }] }, depth: 1, select: CARD_SELECT, limit: 1500, sort: '-score', overrideAccess: false })
-    return (docs as unknown as Place[]).map(toCard)
-  } catch {
-    return []
-  }
-})
+const lireVivier = partagee(async (): Promise<PlaceCard[]> => {
+  const payload = await client()
+  const { docs } = await payload.find({ collection: 'places', where: { and: [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }] }, depth: 1, select: CARD_SELECT, limit: 1500, sort: '-score', overrideAccess: false })
+  return (docs as unknown as Place[]).map(toCard)
+}, 'annuaire-vivier', () => [ETIQUETTES.tout])
+export const getPlaces = cache(lireVivier)
 
 export type PlaceSearch = { sector?: string; category?: string; wilaya?: string; q?: string; favorite?: boolean }
 
 /** Recherche dans tout l’annuaire (côté serveur), classée par score : la page ne reçoit que ce qu’elle affiche. */
+async function lireListe(f: PlaceSearch, limit: number): Promise<{ places: PlaceCard[]; total: number }> {
+  const payload = await client()
+  // Fiche au nom provisoire : sa page reste utile sur place, mais elle n’apparaît pas dans les listes.
+  const and: Where[] = [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }]
+  if (f.sector) and.push({ sector: { equals: f.sector } })
+  if (f.category) and.push({ category: { equals: f.category } })
+  const w = f.wilaya ? WILAYAS.find((x) => x.name === f.wilaya || String(x.code) === f.wilaya) : undefined
+  if (w) and.push({ wilaya: { equals: String(w.code) } })
+  if (f.favorite) and.push({ favorite: { equals: true } })
+  const q = f.q?.trim()
+  if (q) and.push({ or: [{ name: { like: q } }, { city: { like: q } }, { category: { like: q } }, { place: { like: q } }] })
+  const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, select: CARD_SELECT, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
+  // Liste nationale d’un métier : adresses groupées par ville, grandes wilayas d’abord. Culture et nature gardent la notoriété.
+  const rows = docs as unknown as Place[]
+  const sorted = f.sector && !w && !q && f.sector !== 'culture-nature-loisirs' ? byCity(rows, (p) => p.wilaya) : rows
+  return { places: await withContact(sorted.map(toCard)), total: totalDocs }
+}
+const listePartagee = partagee(lireListe, 'annuaire-liste', (f) => etiquettesListe(f))
+/**
+ * Un texte libre n’est pas gardé (infinité de recherches). Base injoignable : l’erreur remonte, la dernière bonne page reste
+ * en ligne (24 déc. 2026 : « Aucune adresse » était gardé 7 jours alors que la base était seulement coupée).
+ */
 export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ places: PlaceCard[]; total: number }> {
-  try {
-    const payload = await client()
-    // Fiche au nom provisoire : sa page reste utile sur place, mais elle n’apparaît pas dans les listes.
-    const and: Where[] = [{ _status: { equals: 'published' } }, { name: { not_like: 'nom à compléter' } }]
-    if (f.sector) and.push({ sector: { equals: f.sector } })
-    if (f.category) and.push({ category: { equals: f.category } })
-    const w = f.wilaya ? WILAYAS.find((x) => x.name === f.wilaya || String(x.code) === f.wilaya) : undefined
-    if (w) and.push({ wilaya: { equals: String(w.code) } })
-    if (f.favorite) and.push({ favorite: { equals: true } })
-    const q = f.q?.trim()
-    if (q) and.push({ or: [{ name: { like: q } }, { city: { like: q } }, { category: { like: q } }, { place: { like: q } }] })
-    const { docs, totalDocs } = await payload.find({ collection: 'places', where: { and }, depth: 1, select: CARD_SELECT, limit: Math.min(limit, 600), sort: '-score', overrideAccess: false })
-    // Liste nationale d’un métier : adresses groupées par ville, grandes wilayas d’abord. Culture et nature gardent la notoriété.
-    const rows = docs as unknown as Place[]
-    const sorted = f.sector && !w && !q && f.sector !== 'culture-nature-loisirs' ? byCity(rows, (p) => p.wilaya) : rows
-    return { places: await withContact(sorted.map(toCard)), total: totalDocs }
-  } catch {
-    return { places: [], total: 0 }
-  }
+  const w = f.wilaya ? WILAYAS.find((x) => x.name === f.wilaya || String(x.code) === f.wilaya) : undefined
+  const q = f.q?.trim() || undefined
+  // Même recherche écrite de deux façons (« Alger », « 16 ») : une seule clé.
+  const net: PlaceSearch = { ...(f.sector ? { sector: f.sector } : {}), ...(f.category ? { category: f.category } : {}), ...(w ? { wilaya: String(w.code) } : {}), ...(f.favorite ? { favorite: true } : {}), ...(q ? { q } : {}) }
+  return q ? lireListe(net, limit) : listePartagee(net, limit)
 }
 
 /** Nombre de fiches publiées par secteur et par catégorie (une seule requête), pour les compteurs de l’accueil. */
@@ -191,30 +199,28 @@ export async function searchPlaces(f: PlaceSearch, limit = 400): Promise<{ place
  * Compteurs réels (une seule requête groupée). `wilayaCategory` : nombre exact par wilaya et catégorie — la page d’une
  * wilaya affiche le même total que l’accueil (19 déc. 2026, audit Muse : « Alger 9 063 lieux » à l’accueil, « 600 » sur sa page).
  */
-export const getPlaceCounts = cache(async (): Promise<{ total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number>; wilayaCategory: Record<string, Record<string, number>> }> => {
+type Compteurs = { total: number; favorite: number; sector: Record<string, number>; category: Record<string, number>; wilaya: Record<string, number>; wilayaCategory: Record<string, Record<string, number>> }
+const lireCompteurs = partagee(async (): Promise<Compteurs> => {
   const out = { total: 0, favorite: 0, sector: {} as Record<string, number>, category: {} as Record<string, number>, wilaya: {} as Record<string, number>, wilayaCategory: {} as Record<string, Record<string, number>> }
-  try {
-    const payload = await client()
-    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(sql`SELECT wilaya, sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya, sector, category`)
-    for (const r of rows) {
-      const n = Number(r.n)
-      out.total += n
-      out.favorite += Number(r.fav)
-      out.sector[String(r.sector)] = (out.sector[String(r.sector)] ?? 0) + n
-      out.category[String(r.category)] = (out.category[String(r.category)] ?? 0) + n
-      const name = wilayaName(r.wilaya as string)
-      if (name) {
-        out.wilaya[name] = (out.wilaya[name] ?? 0) + n
-        const byCat = (out.wilayaCategory[name] ??= {})
-        byCat[String(r.category)] = (byCat[String(r.category)] ?? 0) + n
-      }
+  const payload = await client()
+  const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+  const { rows } = await db.execute(sql`SELECT wilaya, sector, category, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE favorite)::int AS fav FROM places WHERE _status = 'published' AND deleted_at IS NULL GROUP BY wilaya, sector, category`)
+  for (const r of rows) {
+    const n = Number(r.n)
+    out.total += n
+    out.favorite += Number(r.fav)
+    out.sector[String(r.sector)] = (out.sector[String(r.sector)] ?? 0) + n
+    out.category[String(r.category)] = (out.category[String(r.category)] ?? 0) + n
+    const name = wilayaName(r.wilaya as string)
+    if (name) {
+      out.wilaya[name] = (out.wilaya[name] ?? 0) + n
+      const byCat = (out.wilayaCategory[name] ??= {})
+      byCat[String(r.category)] = (byCat[String(r.category)] ?? 0) + n
     }
-  } catch {
-    /* compteurs à zéro : l’accueil reste affichable */
   }
   return out
-})
+}, 'annuaire-compteurs', () => [ETIQUETTES.compteurs])
+export const getPlaceCounts = cache(lireCompteurs)
 
 /** Une fiche ; en mode aperçu depuis /admin, la dernière version enregistrée (brouillon compris). `lang` : textes traduits superposés (noms, adresses, horaires jamais traduits). */
 // `cache()` (16 déc. 2026, plan point 24) : la page et ses métadonnées lisent la fiche une seule fois par rendu.
@@ -405,8 +411,7 @@ function toLine(p: Place, joined: boolean): PlaceLine {
   const { titre, metier } = appellation(p.name, p.category, [ville, wilaya])
   // Rue seule : la ville est déjà écrite au-dessus. Un « repère » qui ne dit que la ville n’apporte rien.
   const known = new Set([ville, wilaya, 'Algérie', 'Algeria', 'Algiers'].map((x) => x.toLowerCase()))
-  // Un numéro de téléphone glissé dans l’adresse suit la règle des coordonnées : il n’est pas affiché ici.
-  const parts = (p.address || p.place || '').replace(/(?:\+213|\b0)[\s.-]?\d(?:[\s.-]?\d){7,8}\b/g, ' ').split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !known.has(x.toLowerCase()) && x !== p.name && !/^\d{5}$/.test(x))
+  const parts = adresseCourte(p.address || p.place || '', p.name).split(',').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !known.has(x.toLowerCase()) && x !== p.name && !/^\d{5}$/.test(x))
   return {
     slug: p.slug!,
     titre,
@@ -497,27 +502,19 @@ export async function getUpcomingEvents(): Promise<EventCard[]> {
 
 /** Plan du site : fiches publiées seulement (brouillons exclus), par tranches pour rester sous la limite de 50 000 adresses par fichier. */
 export async function countPublishedPlaces(): Promise<number> {
-  try {
-    const payload = await client()
-    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(sql`SELECT COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL`)
-    return Number(rows[0]?.n ?? 0)
-  } catch {
-    return 0
-  }
+  const payload = await client()
+  const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+  const { rows } = await db.execute(sql`SELECT COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL`)
+  return Number(rows[0]?.n ?? 0)
 }
 
 export async function getPlaceSitemap(offset: number, limit: number): Promise<{ slug: string; updatedAt: string; sector: string | null; category: string | null }[]> {
-  try {
-    const payload = await client()
-    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(
-      sql`SELECT slug, updated_at, sector, category FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL AND name NOT LIKE '%nom à compléter%' ORDER BY id LIMIT ${limit} OFFSET ${offset}`,
-    )
-    return rows.map((r) => ({ slug: String(r.slug), updatedAt: new Date(String(r.updated_at)).toISOString(), sector: r.sector == null ? null : String(r.sector), category: r.category == null ? null : String(r.category) }))
-  } catch {
-    return []
-  }
+  const payload = await client()
+  const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+  const { rows } = await db.execute(
+    sql`SELECT slug, updated_at, sector, category FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL AND name NOT LIKE '%nom à compléter%' ORDER BY id LIMIT ${limit} OFFSET ${offset}`,
+  )
+  return rows.map((r) => ({ slug: String(r.slug), updatedAt: new Date(String(r.updated_at)).toISOString(), sector: r.sector == null ? null : String(r.sector), category: r.category == null ? null : String(r.category) }))
 }
 
 /** Fiches publiées autour d’un point (PostGIS, index spatial), de la plus proche à la plus lointaine. */
@@ -538,16 +535,12 @@ export async function placesNear(lat: number, lng: number, radiusKm = 5, limit =
 
 /** Nombre d’adresses publiées par secteur, catégorie et wilaya (pages « catégorie × wilaya » du plan du site). */
 export async function getCategoryWilayaCounts(): Promise<{ sector: string; category: string; wilaya: string | null; n: number }[]> {
-  try {
-    const payload = await client()
-    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
-    const { rows } = await db.execute(
-      sql`SELECT sector, category, wilaya, COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL AND category IS NOT NULL GROUP BY sector, category, wilaya`,
-    )
-    return rows.map((r) => ({ sector: String(r.sector), category: String(r.category), wilaya: r.wilaya ? String(r.wilaya) : null, n: Number(r.n) }))
-  } catch {
-    return []
-  }
+  const payload = await client()
+  const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> } }).drizzle
+  const { rows } = await db.execute(
+    sql`SELECT sector, category, wilaya, COUNT(*)::int AS n FROM places WHERE _status = 'published' AND deleted_at IS NULL AND slug IS NOT NULL AND category IS NOT NULL GROUP BY sector, category, wilaya`,
+  )
+  return rows.map((r) => ({ sector: String(r.sector), category: String(r.category), wilaya: r.wilaya ? String(r.wilaya) : null, n: Number(r.n) }))
 }
 
 /** Adresses publiées à proximité d’une fiche (PostGIS), au format carte, avec la distance. */

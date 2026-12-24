@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Payload } from 'payload'
 import { A_RELIRE, CASES, isTeam, listHref, shown, type Tache } from './accueil'
 import { ADMIN_CSS } from './styles'
+import { ConnexionsIA } from './ConnexionsIA'
 import { getControls } from '@/platform/controls/Controls'
 import { normalizeOff } from '@/platform/controls/sections'
 
@@ -85,6 +86,7 @@ export async function AccueilEquipe({ payload, user }: Props) {
             <li>Un doute : laissez en brouillon et écrivez à salam@mydalil.com.</li>
           </ol>
         </details>
+        <ConnexionsIA />
       </div>
     </section>
   )

@@ -1,5 +1,6 @@
 import type { ActionDef } from '@/platform/actions/types'
 import { cleanDeep, stripInvisible, UNTRUSTED_RULE } from '@/platform/security/untrusted'
+import { failureText } from './parse'
 
 /**
  * Agent conversationnel de l’équipe DALIL (4 déc. 2026) — remplace le choix d’UNE action par message.
@@ -38,7 +39,7 @@ export const MAX_STEPS = 6
 /** Temps total au plus (le webhook Telegram coupe à 60 s). */
 export const MAX_MS = 45_000
 /** Jamais à la portée de l’agent, même en proposition. */
-export const OUT_OF_REACH = new Set(['arreter_le_site', 'relancer_le_site', 'parler_a_dalil', 'noter_au_fil'])
+export const OUT_OF_REACH = new Set(['arreter_le_site', 'relancer_le_site', 'parler_a_dalil', 'noter_au_fil', 'mes_connexions_mcp', 'couper_connexion_mcp'])
 
 export const needsHuman = (a: ActionDef) => a.access === 'admin' && !a.readOnly
 
@@ -197,6 +198,13 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
     }
     try {
       const result = await deps.run(def.name, turn.input)
+      const failure = failureText(result)
+      if (failure) {
+        out.steps.push({ action: def.name, input: turn.input, ok: false, summary: failure })
+        // Arrêt sans nouvelle tentative ni reformulation d’un refus en succès par le modèle.
+        out.text = failure
+        return out
+      }
       const summary = summaryOf(result)
       out.steps.push({ action: def.name, input: turn.input, ok: true, summary })
       if (!def.readOnly) {
@@ -219,6 +227,7 @@ export async function runAgent(message: string, actions: ActionDef[], history: A
     }
   }
   // Fin sans réponse finale (étapes ou temps épuisés) : compte rendu factuel de ce qui a été fait.
-  out.text = out.steps.length ? `Fait :\n${out.steps.map((s) => `${s.ok ? '✓' : '✗'} ${s.summary}`).join('\n')}` : 'Je n’ai pas abouti. Reformulez ou utilisez une commande (/aide).'
+  const heading = out.steps.every((s) => s.ok) ? 'Fait :' : 'Résultats'
+  out.text = out.steps.length ? `${heading}\n${out.steps.map((s) => `${s.ok ? '✓' : '✗'} ${s.summary}`).join('\n')}` : 'Je n’ai pas abouti. Reformulez ou utilisez une commande (/aide).'
   return out
 }
